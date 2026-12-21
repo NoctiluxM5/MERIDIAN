@@ -1,6 +1,6 @@
 # MERIDIAN 1.2.1 LIVE
 
-**简体中文** · [English](README.en.md)　｜　[公开版本与下载](https://github.com/NoctiluxM5/MERIDIAN/releases) · [1.2.1 更新记录](CHANGELOG.md)
+**简体中文** · [English](README.en.md)　｜　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2.1/MERIDIAN-1.2.1-LIVE-win-x64.zip)** · [1.2.1 更新日志](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.2.1) · [所有版本](https://github.com/NoctiluxM5/MERIDIAN/releases)
 
 **把《星际公民》的飞行仪表放到手机、平板或桌面副屏上。** 起飞时看爬升率，量子抵达前看灯带倒数，交火时看四面护盾。MERIDIAN 在 Windows 上以只读方式连接游戏，自动切换页面，无需额外按键。手机扫码即可在浏览器中使用，无需安装 App。
 
@@ -12,7 +12,7 @@
 
 ## 第一次使用
 
-在游戏电脑上完整解压 `MERIDIAN-1.2.1-LIVE-win-x64.zip`。如果从上方公开下载页获取，请以页面实际列出的版本号为准。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
+在游戏电脑上下载 [`MERIDIAN-1.2.1-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2.1/MERIDIAN-1.2.1-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
 
 **想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 156 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
 

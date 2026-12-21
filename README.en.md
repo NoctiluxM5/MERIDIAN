@@ -1,6 +1,6 @@
 # MERIDIAN 1.2.1 LIVE
 
-[简体中文](README.md) · **English**　|　[Public releases](https://github.com/NoctiluxM5/MERIDIAN/releases) · [1.2.1 changes](CHANGELOG.md)
+[简体中文](README.md) · **English**　|　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2.1/MERIDIAN-1.2.1-LIVE-win-x64.zip)** · [1.2.1 release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.2.1) · [All releases](https://github.com/NoctiluxM5/MERIDIAN/releases)
 
 **Turn your phone, tablet or second monitor into a flight display for Star Citizen.** See your climb rate on takeoff, a countdown as you exit quantum travel and all four shield faces under fire. MERIDIAN switches views using read-only telemetry from your Windows PC. Scan a QR code to open it in your mobile browser. No app required on your phone.
 
@@ -12,7 +12,7 @@
 
 ## Quick start
 
-Extract `MERIDIAN-1.2.1-LIVE-win-x64.zip` on the gaming PC. If downloading from GitHub, check the version listed on the release page. Keep the folders together. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
+Download [`MERIDIAN-1.2.1-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2.1/MERIDIAN-1.2.1-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
 
 **Try it without the game.** Double-click `Start-Demo.cmd` for a 156-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
 
@@ -107,7 +107,7 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 | `LINK HOLD` or `--` | `LINK HOLD` freezes the last readings while frames are missing. After about 2.5 seconds the clock returns. The `--` symbol marks a missing or invalid reading. |
 | CPU temperature or power is missing | Run `Start-SensorBridge.cmd` from the current folder after a reboot or upgrade. Approve the Windows prompt. If a previous helper is still running, check its path in Task Manager before closing that specific instance. Hardware and driver support varies. |
 
-[Full setup guide (Chinese)](docs/START-HERE.md) · [Changelog (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
+[Full setup guide (Chinese)](docs/START-HERE.md) · [1.2.1 changes](docs/releases/1.2.1.md#whats-new-in-121) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
 <details>
 <summary>All Windows launchers</summary>
