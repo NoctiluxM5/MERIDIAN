@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.gif binary
+*.png binary
+*.ico binary
+*.ttf binary
+app/licenses/*-OFL.txt -whitespace
+third_party/sensor-runtime/* -whitespace

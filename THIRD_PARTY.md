@@ -1,0 +1,25 @@
+# 来源与许可
+
+MERIDIAN 1.0 LIVE 是独立制作的副屏仪表。Star Citizen 等名称仅用于说明适配对象。本项目未声明受到游戏厂商、设备厂商或任何第三方的认可、授权或背书。
+
+## 项目许可
+
+除另有说明外，本项目原创的源代码、文档、测试、构建脚本和随附应用资源采用 [Apache License 2.0](LICENSE)。版权与归属声明见 [NOTICE](NOTICE)。`MERIDIAN` 名称、双峰标志和品牌素材的商标使用边界见 [TRADEMARK.md](TRADEMARK.md)。
+
+第三方组件不因本项目的许可而改变其原有许可；本项目的许可也不覆盖下列第三方材料。
+
+## 第三方组成
+
+| 组成 | 许可与位置 |
+| --- | --- |
+| 主程序与仪表 | 本项目原创部分，Apache-2.0。应用版本号为 1.0.0，保留上游 v5 模块目录。 |
+| 双峰标志、字标与品牌素材 | 本版为 MERIDIAN 绘制或制作，随项目按 Apache-2.0 分发；商标使用边界见 TRADEMARK.md。源路径位于 `app/src/renderer/v5/meridian.js`、`app/assets` 和 `docs`。 |
+| 遥测定义 | `app/src/telemetry/proto` 下的 `api.proto` 与 `types.proto` 沿用原测试版本随附的 Star Citizen 遥测接口定义，仅用于读取和互操作。它们不属于本项目原创代码，本项目不为其主张独占权利；如原提供方另有许可或使用条款，从其条款。 |
+| Barlow、Barlow Condensed、Inter、Manrope | SIL Open Font License 1.1。字体在 `app/src/renderer/fonts`，各自的 OFL 文本在 `app/licenses`。 |
+| gRPC 与 Node 依赖 | `app/package-lock.json` 锁定版本。`@grpc/grpc-js`、`@grpc/proto-loader` 为 Apache-2.0，`protobufjs` 为 BSD-3-Clause，其余传递依赖以 MIT、ISC、BSD 等宽松许可为主，确切文本在各已安装包的 `LICENSE*` 文件及锁文件元数据中。源码仓库通过 `npm ci` 获取；便携包的 `runtime/resources/app/node_modules` 保留对应许可文件。 |
+| Electron 45.8.2 及 Chromium | Electron 为 MIT；Chromium 及随附组件为各自的开源许可。便携版 `runtime/LICENSE` 与 `runtime/LICENSES.chromium.html` 保留原文。`app/package.json` 将 Electron 45.8.2 列为开发依赖，方便从源码启动；源码归档本身不包含 Electron 二进制。 |
+| 可选传感器桥（`SensorBridge.exe`） | MERIDIAN 原创桥接程序，Apache-2.0；源码为 `app/tools/sensors/SensorBridge.cs`。 |
+| 可选传感器运行库 | LibreHardwareMonitor、BlackSharp、DiskInfoToolkit、RAMSPDToolkit 为 MPL-2.0；HidSharp 为 Apache-2.0；OxyPlot、TaskScheduler（`Microsoft.Win32.TaskScheduler.dll`）和随附的 Microsoft .NET 库为 MIT；Aga.Controls 为 BSD-3-Clause。完整清单、版本、源码链接和许可全文见 [third_party/sensor-runtime/README.md](third_party/sensor-runtime/README.md)；便携包将其放在 `licenses/sensor-runtime/`。这些二进制不进入 Git 历史，而由 `tools/base-runtime.json` 固定哈希。 |
+| PawnIO | 可选的外部内核驱动；LibreHardwareMonitor 在机器已经安装它时可能使用它。本项目不随包分发 PawnIO，单独安装的副本遵循其自身许可。 |
+
+便携包内现有的 `runtime/LICENSE`、`runtime/LICENSES.chromium.html`、`app/licenses/*-OFL.txt`、`node_modules` 各包的许可文件以及新增的 `LICENSE`、`NOTICE`、`TRADEMARK.md` 和 `licenses/sensor-runtime/` 应随包保留。

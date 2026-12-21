@@ -1,0 +1,234 @@
+'use strict';
+// Display state is advanced from accepted telemetry frames only. Wall-clock sampling below only
+// advances existing animations. End times cannot be renewed by a long series of identical frames.
+const EASE=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*t*(10+t*(6*t-15))};
+const LIFE=(t,a,b,c,d)=>EASE(a,b,t)*(1-EASE(c,d,t));
+const valid=Number.isFinite;
+class Afterburner {
+ constructor(){
+   this.down=false;this.edge=-1e6;this.lastHot=-1e6;this.charge=-1e6;
+   this.from={};this.low=false;this.fillAt=null;
+   this.regenAt=-1e6;this.lastRise=-1e6;this.lastAmount=null;this.lastTick=-1e6;
+ }
+ sample(now){
+   const e=now-this.edge,p=+this.down,r=now-this.charge;
+   const lerp=(f,a,b,to=p)=>{let v=this.from[f]||0;return v+(to-v)*EASE(a,b,e)};
+   const width=lerp('width',p?28:40,p?470:426);
+   const ready=Math.min(1-width,Math.max(lerp('ready',p?28:0,p?470:350,0),LIFE(r,74,535,1055,1460)));
+   const fan=Math.max(lerp('fan',p?0:70,p?385:565),LIFE(r,0,434,1160,1610),ready);
+   const full=Math.max(lerp('full',0,155,0),LIFE(r,195,495,1040,1317));
+   const thick=lerp('thick',p?0:86,p?290:480);
+   const on=lerp('on',0,p?195:270);
+   const regen=this.down?0:EASE(0,270,now-this.regenAt)*(1-EASE(130,530,now-this.lastRise));
+   return {width,ready,full,thick,on,fan,regen,held:this.down,r:r*.001,down:this.edge*.001}
+ }
+ change(held,now){
+   if(held===this.down)return;
+   this.from=this.sample(now);this.edge=now;this.down=held;
+   if(held){this.charge=-1e6;this.fillAt=null;this.lastRise=-1e6}
+ }
+ ingest(m,now){
+   const f=m.flight?.boost,amount=m.resources?.boost;
+   if(now-this.lastTick>500&&this.lastTick>0)Object.assign(this,new Afterburner());
+   this.lastTick=now;
+   const held=!!f?.engaged;
+   if(held)this.lastHot=now;
+   this.change(held||this.down&&now-this.lastHot<75,now);
+   if(!valid(amount)){
+     this.lastAmount=null;this.fillAt=null;this.low=false;this.charge=-1e6;this.lastRise=-1e6;
+     return
+   }
+   if((this.down||this.edge>=0&&now-this.edge<500)&&amount<99.4)this.low=true;
+   if(!this.down&&this.lastAmount!=null&&amount>this.lastAmount+.0001){
+     if(now-this.lastRise>510)this.regenAt=now;
+     this.lastRise=now;
+     if(this.lastAmount<=98&&now-this.edge<25000&&this.edge>=0)this.low=true
+   }
+   if(!this.down&&this.low&&amount>=99.5){
+     this.fillAt??=now;
+     if(now-this.fillAt>=250&&now-this.edge>=370){
+       this.low=false;this.charge=now;this.lastRise=-1e6;this.fillAt=null;
+     }
+   }else this.fillAt=null;
+   if(amount<98)this.charge=-1e6;
+   this.lastAmount=amount
+ }
+}
+class Motion {
+ constructor(){
+   const Router=typeof AutoDirector!=='undefined'?AutoDirector:require('./director.js').AutoDirector;
+   this.router=new Router();this.cues=new Events();this.started=-1e6;this.previous=null;this.active=null;this.dur=1;
+   this.prevView=null;this.prevModel=null;this.last=0;this.beats=0;
+   this.clear()
+ }
+ clear(){
+   this.flash=null;this.blocked=0;this.armTime=null;this.overlay=null;
+   this.thermals=[];this.envCooldown=0;this.tempCooldown=0;this.pressureSince=null;this.lowAir=false;this.previousBreathable=null;
+   this.boarded=false;this.shipAt=-1e6;this.shipSeen=-1e6;this.offSince=null;
+   this.thrust=new Afterburner();this.recentG=[];this.g=null;this.gAt=0;
+   this.weaponKey='';this.nextGroup=null;this.swapAt=0;this.lastWeapon=-1e6;
+ }
+ offer(key,now,duration,urgent=false){
+   if(!urgent&&(now<this.blocked||this.flash||this.overlay))return;
+   this.flash={key,start:now,end:now+duration};this.blocked=now+duration+2400;
+   if(urgent)this.overlay=null
+ }
+ flight(m,v,now){
+   this.thrust.ingest(m,now);
+   const a=m.flight?.gForce;
+   if(valid(a)){
+     if(now-this.gAt>500){this.g=null;this.recentG=[]}
+     this.recentG.push(a);if(this.recentG.length>5)this.recentG.shift();
+     const arr=[...this.recentG].sort((x,y)=>x-y);
+     const median=arr[Math.floor((arr.length-1)/2)];
+     this.g=this.g==null?median:this.g+(median-this.g)*(1-Math.exp(-(now-this.gAt)/240));
+     this.gAt=now
+   }else {this.g=null;this.recentG=[]}
+   // The channel may stay in COMBAT for an entire flight. Only changing the preset is an event.
+   const w=m.weapons;
+   const group=w&&w.available!==false&&w.list?.length?(valid(w.groupIndex)?'i'+w.groupIndex:(w.preset||'')):'';
+   if(!group||!this.weaponKey||group===this.weaponKey){
+     this.weaponKey=group;this.nextGroup=null;return;
+   }
+   if(this.nextGroup!==group){this.nextGroup=group;this.swapAt=now;return}
+   if(now-this.swapAt<180)return;
+   this.weaponKey=group;this.nextGroup=null;
+   if(v.dial==='compass'&&!this.thrust.down&&m.flight.masterMode!=='NAV'&&!v.arrivalBlocked&&!this.cues.ann?.major&&
+     !v.notice&&now-this.lastWeapon>5500&&!this.overlay&&now-this.shipAt>3300){
+      this.offer('weapons',now,1430);
+      if(this.flash?.key==='weapons')this.lastWeapon=now
+   }
+ }
+ boarding(m,v,now){
+   const seat=['pilot','gunner','crew'].includes(v.home)&&m.flags?.hasVehicle;
+   if(v.home==='quantum'){this.boarded=true;this.overlay=null;return}
+   if(!seat){
+     this.offSince??=now;
+     if(now-this.offSince>1500){this.boarded=false;this.shipSeen=-1e6}
+     if(this.overlay?.kind==='welcome')this.overlay=null;
+     return
+   }
+   this.offSince=null;
+   if(this.shipSeen<0)this.shipSeen=now;
+   if(this.boarded)return;
+   // Ignore a reconnect at speed and wait briefly for an actual vehicle name.
+   if(now-this.shipSeen>2200||m.flight?.boost?.engaged||v.dial==='approach'||v.dial==='calibration'||
+      !m.flags?.landed&&Math.abs(m.flight?.speedMps||0)>45){
+     this.boarded=true;return
+   }
+   const name=m.ship?.name?.trim();
+   if(!name)return;
+   this.boarded=true;
+   if(now-this.shipAt<7500||v.alarms.some(z=>/^(MISSILE|HP |HULL |PROXIMITY)/.test(z)))return;
+   const long=[...name].length>15;this.shipAt=now;
+   this.overlay={kind:'welcome',start:now,end:now+(long?3160:2830),name,maker:m.ship.manufacturer||''}
+ }
+ environment(m,v,now){
+   const a=m.vitals||{},p=a.pressure,T=a.envTemp;
+   const eligible=['foot','eva'].includes(v.home);
+   if(!eligible){
+     this.thermals=[];this.lowAir=false;this.pressureSince=null;this.previousBreathable=null;
+     if(this.overlay?.kind!=='welcome')this.overlay=null;
+     return
+   }
+   if(valid(p)&&p>=.95){this.lowAir=false;this.pressureSince=null}
+   if(valid(p)&&p<.80){this.pressureSince??=now}
+   else this.pressureSince=null;
+   const low=this.pressureSince!==null&&now-this.pressureSince>=100;
+   const unbreathable=a.breathable===false&&this.previousBreathable===true;
+   if(a.breathable!=null)this.previousBreathable=a.breathable;
+   const urgent=v.alarms.some(x=>/^(HP |O2 )/.test(x))||v.notice?.id==='health';
+   if(urgent){this.overlay=null;this.thermals=[]}
+   if(this.overlay?.kind==='thermal'&&!valid(T))this.overlay=null;
+   if(this.overlay?.kind==='pressure'&&valid(p)&&p>=.95&&a.breathable!==false)this.overlay=null;
+   const lowEdge=low&&!this.lowAir;
+   if(low)this.lowAir=true;
+   if((lowEdge||unbreathable)&&!urgent&&now>=this.envCooldown){
+     this.flash=null;
+     this.overlay={kind:'pressure',start:now,end:now+2460,unsafe:!low&&!(p<.8)};
+     this.envCooldown=now+9500;this.tempCooldown=Math.max(this.tempCooldown,now+4200);this.thermals=[]
+   }
+   if(!valid(T)||urgent||this.overlay?.kind==='pressure'||this.pressureSince!=null&& !this.lowAir){
+     this.thermals=[];return
+   }
+   const history=this.thermals;
+   while(history.length&&now-history[0].at>2400)history.shift();
+   const from=history[0];
+   if(from&&Math.abs(T-from.T)>=20&&now>=this.tempCooldown&&!this.overlay&&!this.flash&&now>=this.blocked){
+     this.overlay={kind:'thermal',start:now,end:now+2350,from:from.T,hot:T>from.T};
+     this.tempCooldown=now+9800;history.length=0
+   }
+   if(!history.length||now-history[history.length-1].at>=48)history.push({at:now,T})
+ }
+ step(m,now){
+   const b=this.router,last=b.last;b.ingest(m,now);
+   const accepted=!!m&&b.last===now&&(last!==now||m===b.page)&&b.page===m;
+   const v=b.view(now),model=v.model,prev=this.prevView,old=this.prevModel;
+   this.beats+=Math.max(0,Math.min(.15,(now-this.last)*.001))*(model?.vitals?.heartRate??0)/60;this.last=now;
+   if(now>=this.overlay?.end)this.overlay=null;
+   if(now>=this.flash?.end||prev?.home!==v.home)this.flash=null;
+   if(v.home==='standby'||v.stale){
+     // A brief link hold must not re-arm the welcome or environmental page.
+     if(v.home==='standby'&&prev?.home!=='standby')this.clear();
+     if(v.stale&&!prev?.stale){
+       this.overlay=null;this.flash=null;this.thermals=[];this.pressureSince=null;
+       this.thrust=new Afterburner();this.nextGroup=null;this.weaponKey=''
+     }
+   }else if(accepted){
+     if(v.home==='pilot')this.flight(model,v,now);
+     else if(prev?.home==='pilot'){this.thrust=new Afterburner();this.g=null;this.recentG=[];this.weaponKey='';this.nextGroup=null}
+     this.boarding(model,v,now);
+     this.environment(model,v,now)
+   }
+   let key='clock',n=v.notice;
+   const missile=v.alarms.includes('MISSILE');
+   if(v.home!=='pilot'||v.dial!=='calibration')this.armTime=null;
+   if(v.home==='quantum'){key='tunnel';this.flash=null;this.overlay=null}
+   else if(v.home==='eva')key='eva';
+   else if(v.home==='crew')key=now-v.since>=2000?'systems':'pulse';
+   else if(v.home==='gunner')key='weapons';
+   else if(v.home==='surface')key='road';
+   else if(v.home==='foot'){
+     key=model.context.menuOpen&&model.telemetry?.fps?'diagnostics':'pulse';
+   }else if(v.home==='pilot'){
+     if(v.dial==='calibration')this.armTime??=now;
+     key=v.dial==='park'?'park':v.dial==='approach'?'landing':
+       v.dial==='calibration'&&(now-this.armTime<5200)?'align':'flight';
+
+     if(this.overlay?.kind==='welcome'&&(model.flight.boost.engaged||key==='align'||key==='landing'))this.overlay=null
+   }
+   const base=key;
+   if(v.home!=='quantum'&&v.home!=='standby'&&!v.stale){
+     if(!missile&&model.defense?.hull<30&&old?.defense?.hull>=30&&model.flags.hasVehicle)this.offer('hull',now,1450,true);
+     const id=this.flash?.key;
+     if(id==='missile'&&!missile||id==='hull'&&model.defense.hull>35||id==='contact'&&base!=='park'||
+        id==='mission'&&(base!=='pulse'||v.alarms.length)||id==='weapons'&&(base!=='flight'||v.arrivalBlocked||this.thrust.down))this.flash=null;
+     if(n){this.flash=null;this.overlay=null}
+     if(this.overlay&&v.alarms.some(z=>/^(MISSILE|PROXIMITY|HP |O2 |HULL )/.test(z)))this.overlay=null;
+     const event=n?{key:n.id,end:n.end}:this.flash;
+     if(event&&now<event.end-300)key=event.key
+   }
+   this.cues.observe(v,now,accepted,key,this.overlay);
+   if(this.cues.page&&this.flash?.key==='weapons'){this.flash=null;key=base}
+   if(key!==this.active){
+     const exiting=key===base&&['planet','ended','health','hit','mission','hull','contact','missile','weapons'].includes(this.active);
+     let duration=exiting?300:key==='planet'?570:key==='hit'?265:key==='health'?288:key==='tunnel'?720:key!==base?362:704;
+     if(v.stale||key==='clock')duration=360;
+     this.previous=this.active&&prev?{key:this.active,v:prev,at:this.started,beats:this.beats,boost:this.lastThrust,g:this.lastG}:null;
+     this.started=now;this.active=key;this.dur=duration
+   }
+   this.prevView=v;this.prevModel=model;this.lastThrust=this.thrust.sample(now);this.lastG=this.g;
+   if(now-this.started>=this.dur)this.previous=null
+ }
+ sample(now){
+   const v=this.router.view(now);
+   const current={key:this.active,v,at:this.started,beats:this.beats+(now-this.last)*.001*(v.model?.vitals?.heartRate||0)/60,
+      g:this.g,boost:this.thrust.sample(now),overlay:this.overlay&&now<this.overlay.end&&!v.stale?this.overlay:null};
+   const extra=this.cues.sample(now,v,current.boost);
+   current.extra=extra;current.boost=extra.boost;
+   if(v.model&&!valid(v.model.flight.heading)&&valid(extra.lastHeading))
+     current.v={...v,model:{...v.model,flight:{...v.model.flight,heading:extra.lastHeading}}};
+   return {current,old:this.previous,p:this.previous?Math.min(1,Math.max(0,(now-this.started)/this.dur)):1}
+ }
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={Motion,Afterburner};

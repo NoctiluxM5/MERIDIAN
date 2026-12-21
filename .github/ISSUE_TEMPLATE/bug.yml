@@ -1,0 +1,32 @@
+name: 仪表异常
+description: 报告读数、触发或动画问题
+title: "[仪表] "
+body:
+  - type: markdown
+    attributes:
+      value: 请勿提交密码、口令、个人日志、原始帧或未脱敏的完整截图。
+  - type: input
+    id: version
+    attributes:
+      label: MERIDIAN 版本、游戏版本与屏幕缩放
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 模式
+      options:
+        - LIVE
+        - DEMO
+        - 两者都有
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 当时的动作、页面、期望表现与实际表现
+      placeholder: 例如驾驶席从 SCM 切入 NAV，随后右侧航向盘…
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: 可选的演示秒数或匿名化数值

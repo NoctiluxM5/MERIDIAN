@@ -1,0 +1,22 @@
+"""Audit tracked paths. Does not inspect the user's profile."""
+from pathlib import PurePosixPath
+import json
+import subprocess
+from package import ROOT, APP, file_list, PIN
+files=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().rstrip('\0').split('\0'))
+if not files or '' in files:
+    raise SystemExit('Run in a checkout with tracked source files')
+for f in files:
+    p=PurePosixPath(f.lower())
+    if (set(p.parts)&{'runtime','node_modules','telemetry-samples','evidence','personal-info','logs'} or
+        p.name.startswith(('.env','sensor-live','telemetry-auth')) or p.name in ('attributes.xml','display.json') or
+        p.suffix in ('.log','.bin','.zip','.exe','.dll','.pdb','.mp4','.dmp','.bak','.pem','.key')):
+        raise SystemExit('Private or generated file in index: '+f)
+for _,p in file_list():
+    if p.relative_to(ROOT).as_posix() not in files:
+        raise SystemExit('Missing source '+str(p))
+package=json.loads((APP/'package.json').read_text(encoding='utf8'))
+lock=json.loads((APP/'package-lock.json').read_text(encoding='utf8'))
+if lock['version']!=package['version'] or lock['packages']['']['dependencies']!=package['dependencies']:
+    raise SystemExit('Version/dependency mismatch')
+print(len(files),'tracked files and',len(PIN),'pinned runtime entries')

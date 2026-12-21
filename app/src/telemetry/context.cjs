@@ -1,0 +1,47 @@
+'use strict';
+// Extend the incoming telemetry frame with the controls and states needed for automatic routing.
+// Keep missing values distinct from known zeros. Never synthesize a time, position or arrival.
+function withContext(model,raw){
+ const state=raw.vehicle?.state, actor=raw.actor?.state, inst=state?.flight?.instruments;
+ const shorten=(s,prefix)=>typeof s==='string'?s.replace(prefix,''):undefined;
+ const lamps={};
+ for(const [key,val] of Object.entries(state?.annunciators||{}))
+   lamps[key]=shorten(val,'ANNUNCIATOR_STATE_');
+ const mode=shorten(state?.masterMode?.mode,'VEHICLE_MASTER_MODE_');
+ const f=model.flight, nav=mode==='NAVIGATION';
+ f.masterMode=nav?'NAV':mode==='SCM'||mode==='STEALTH'?mode:undefined;
+ if(!Number.isFinite(inst?.heading))f.heading=undefined;
+ for(const [name,prop] of [['coupled','ifcsCoupled'],['gSafe','ifcsGSafe']]){
+   if(!state?.flight?.settings?.[prop])f.ifcs[name]=undefined;
+ }
+ if(!state?.power)for(const s of model.systems)s.online=null;
+ if(!raw.actor?.environment)model.vitals.breathable=undefined;
+ if(!inst?.boost)f.boost.output=0;
+ // Some parked/uninitialized frames emit FLT_MAX (3.4028235e38) for radar altitude.
+ // It is finite but not a distance; treating it as metres breaks the bottom readout.
+ if(!Number.isFinite(inst?.radarAltitude)||inst.radarAltitude<0||inst.radarAltitude>1e9)f.radarAltitude=undefined;
+ if(model.quantum.remainingM<0)model.quantum.remainingM=null;
+ if(state?.quantumTravel?.etaSeconds<0)model.quantum.etaSeconds=null;
+ if(!state?.quantumTravel)model.quantum.state=undefined;
+ model.contract.id=actor?._contract?.contractId||'';
+ model.telemetry.frameTime=raw.game?.debug?.frameTimeMs;
+ model.weapons.available=!!raw.weapons;
+ // Return only the information used on the display.
+ const {flight,defense,flags,location,resources,systems,quantum,weapons,vitals,telemetry,source,timestamp}=model;
+ const title=String(state?.name||'').trim()||String(state?.className||'').replace(/_/g,' ').trim();
+ const ship=state?{name:title.slice(0,180),manufacturer:String(state.manufacturer||'').trim().slice(0,100)}:null;
+ return {flight,defense,flags,location,resources,systems,quantum,weapons,vitals,telemetry,source,timestamp,ship,
+   contract:{id:model.contract.id,completed:model.contract.completed,total:model.contract.total,objective:model.contract.objective},
+   frameSeq:raw.header?.sequence==null?undefined:String(raw.header.sequence),
+   context:{
+    menuOpen:raw.game?.menuOpen,
+    game:shorten(raw.game?.state,'GAME_STATE_'),
+    motion:shorten(actor?.locomotion,'ACTOR_LOCOMOTION_STATE_'),
+    role:shorten(actor?.crewRole,'ACTOR_CREW_ROLE_'),
+    op:shorten(actor?.operatorMode,'ACTOR_OPERATOR_MODE_'),
+    turret:!!raw.turret,
+    kind:shorten(state?.type,'VEHICLE_TYPE_'),
+    gear:shorten(state?.flight?.state?.gear,'VEHICLE_COMPONENT_DEPLOYMENT_STATE_'),lamps
+   }}
+}
+module.exports={withContext};

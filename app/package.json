@@ -1,0 +1,21 @@
+{
+  "name": "meridian-flight-instruments",
+  "productName": "MERIDIAN",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "MERIDIAN 1.0 LIVE · Read-only flight instruments for a 960 × 640 display",
+  "main": "src/main.cjs",
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1"
+  },
+  "scripts": {
+    "test": "node ../tests/run.cjs",
+    "start": "electron . --live",
+    "demo": "electron . --demo --windowed"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

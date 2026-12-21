@@ -1,0 +1,52 @@
+"""Check a MERIDIAN distribution without executing any of its contents."""
+from pathlib import Path, PurePosixPath
+import argparse
+import hashlib
+import json
+import re
+from zipfile import ZipFile
+from package import APP_DIR, LAUNCHERS, PIN, SENSOR_LICENSE_DIR, file_list, VERSION, LABEL
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def verify(archive):
+    expected=set(PIN)|{name for name,_ in file_list()}|{'INTEGRITY-SHA256.txt'}
+    with ZipFile(archive) as z:
+        paths=z.namelist()
+        require(len(paths)==len(set(k.lower() for k in paths)), 'Duplicate entries')
+        parts={n.split('/')[0] for n in paths}
+        require(parts=={LABEL},'Invalid root folder or release version')
+        prefix=next(iter(parts))+'/'
+        names={n[len(prefix):] for n in paths}
+        require(names==expected, 'Unexpected or missing files '+repr(expected^names))
+        def read(n):
+            return z.read(prefix+n)
+        checks=read('INTEGRITY-SHA256.txt').decode().splitlines()
+        mapped={n:h for h,n in (line.split('  ',1) for line in checks)}
+        require(len(mapped)==len(checks)==len(names)-1,'Manifest count mismatch')
+        require(set(mapped)==names-{'INTEGRITY-SHA256.txt'},'Incomplete manifest')
+        for n,h in mapped.items():
+            require(hashlib.sha256(read(n)).hexdigest()==h==PIN.get(n,h),f'Bad checksum {n}')
+        require(read('runtime/MERIDIAN.exe')[:2]==b'MZ','Missing Windows runtime')
+        for name in LAUNCHERS:
+            require(b'\r\n' in read(name),f'Bad line endings {name}')
+        app=json.loads(read(APP_DIR+'package.json'))
+        require(APP_DIR+app['main'] in names,'Missing app main')
+        require(app['version']==VERSION and app['productName']=='MERIDIAN','Unexpected release metadata')
+        require(app.get('license')=='Apache-2.0','Unexpected app license')
+        for required in ('LICENSE','NOTICE','TRADEMARK.md',SENSOR_LICENSE_DIR+'README.md',SENSOR_LICENSE_DIR+'MPL-2.0.txt'):
+            require(required in names,f'Missing legal notice {required}')
+        for entry in ('index','demo','settings'):
+            base=APP_DIR+'src/renderer/'
+            html=read(base+entry+'.html').decode()
+            for script in re.findall(r'script src="([^"]+)"',html):
+                require(base+script in names,f'Missing script {script}')
+            require(('v5/feed.js' in html)==(entry=='demo'),'Mixed entry points')
+        print(f'OK {len(names)} files, {len(PIN)} pinned dependencies, version {app["version"]}')
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('zip',type=Path)
+    verify(p.parse_args().zip)
