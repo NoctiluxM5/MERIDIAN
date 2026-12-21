@@ -6,7 +6,27 @@
 
 为《星际公民》和一块五寸副屏设计。离地时看高度，巡航时看速度，加力时罗盘收成扇面，能量条随之展开。临时提醒沿用原有刻度和数字，结束后自动退回主表。所有切换都由数据驱动，无需专门的操作键。1.1 补上起降共用停泊剪影、四面盾与独立加力条、A 版警示三角和 60 秒新动效预览。
 
-<p align="center"><img src="docs/instruments.gif" width="540" height="360" alt="MERIDIAN 1.1 新动效选段：400i 登舰、离地收轮、单面受击、四面盾与加力条、导弹与诱饵、护盾恢复、进近与接地"></p>
+## 1.1 动效预览
+
+下面三段 GIF 都取自 1.1 自带的 60 秒新动效时间轴（`Start-1.1-Demo.cmd`），按仪表页面拆开，方便看清每一页的设计和动画。
+
+### Flight · 起航、飞行与着陆
+
+从 `400i` 登舰欢迎到离地收轮；巡航段里护盾恢复会点亮罗盘外弧；进近时放下起落架，接地后转入橙色 `Landed`。
+
+<p align="center"><img src="docs/demo-flight.gif" width="540" height="360" alt="MERIDIAN Flight 页 1.1 动效：400i 登舰、离地收轮、护盾恢复点亮罗盘外弧、放下起落架进近、接地 Landed"></p>
+
+### Defense · 护盾与加力
+
+单面受击放大受损方向，多面受击展开四面盾；加力条从低量、耗尽到回充，单面受击时仍可与加力同屏。
+
+<p align="center"><img src="docs/demo-defense.gif" width="540" height="360" alt="MERIDIAN Defense 页 1.1 动效：单面受击放大、四面盾展开、加力耗尽与回充、单面受击与加力条同屏"></p>
+
+### Missile · 导弹与诱饵
+
+导弹警报按来袭状态保持；四面盾上的加力条可与导弹同屏，独立导弹页显示诱饵计数和散射，两者共用 A 版警示三角。
+
+<p align="center"><img src="docs/demo-missile.gif" width="540" height="360" alt="MERIDIAN Missile 页 1.1 动效：四面盾上的导弹警报与加力、独立导弹页、诱饵计数与散射"></p>
 
 ## 在电脑上使用
 
