@@ -69,13 +69,14 @@ function zoneShade(y,h,invert=false){
  g.addColorStop(invert?1:0,BG);g.addColorStop(invert?.45:.6,BG);g.addColorStop(invert?0:1,BG+'00');
  rect(0,y,W,h,g);
 }
+const contoursShip=["M0 -24 L19 -24 L46 -9 L111 -9 L127 -30 L146 -30 L139 -9 L197 -3 L198 3 L131 8 L122 24 L92 24 L84 11 L48 11 L25 28 L0 28 Z", "M0 -16 H17 L31 -7 L21 -2 H0 Z", "M97 6 H124 L119 16 H100 Z"];
 function struts(cx,y,t,down,settled){
  ctx.save();ctx.translate(cx,y);
  for(const sign of [1,-1]){
    ctx.save();ctx.scale(sign,1);
-   shape('M0 -24 L19 -24 L46 -9 L111 -9 L127 -30 L146 -30 L139 -9 L197 -3 L198 3 L131 8 L122 24 L92 24 L84 11 L48 11 L25 28 L0 28 Z',0,0,1,INK);
-   shape('M0 -16 H17 L31 -7 L21 -2 H0 Z',0,0,1,BG);
-   shape('M97 6 H124 L119 16 H100 Z',0,0,1,BG);
+   shape(contoursShip[0],0,0,1,INK);
+   shape(contoursShip[1],0,0,1,BG);
+   shape(contoursShip[2],0,0,1,BG);
    ln(98,11,120,11,down<.99?SIGNAL:METAL,4.2);
    const x=51+26*down,foot=26+39*down-4*settled;
    ln(42,10,x,foot,down===1?INK:SIGNAL,5.2);

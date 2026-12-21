@@ -219,24 +219,72 @@ function damage(s,t,e,p){
  const fillIdx=g=>faces.length===1?0:faces.length===2?(g===0?0:g===2?1:null):[0,3,1,2][g];
  const loss=max(0,round(e.before-actual));
  const leftData=()=>{
-   label(left,50,151,hot,'left',28,2.45);
-   if(down){
-    glyph('Breach',42,294,126,INK,'left',463);
-    nums('0',51,344,56,hot);type('%',99,398,38,hot,'left',0,400,'M');
-    label('SHIELD DOWN',166,393,METAL,'left',26,2.35)
-   }else{
-    const value=String(max(1,round(actual))),last=String(round(e.prev));
-    const hh=value.length===3?139:149;
-    if(!quiet&&last.length===value.length&&now-e.tick<280)roll(last,value,(now-e.tick)/285,44,331-hh,hh,INK,8.8,9.6,null,true);
-    else nums(value,44,331-hh,hh,INK,'left',8.8,9.6);
-    type('%',65+numw(value,hh,9.6),330,65,METAL,'left',0,400,'M');
-    type(round(e.before)+'%',51,404,30,METAL,'left',1,600,'B',86);
-    let w=110*(quiet?1:out(now-e.start,160,670));ln(151,393,151+w,393,HAIR,2);
-    ln(151+w*.43,393,151+w,393,hot,3);if(w>10)shape('M-8 -7 L0 0 L-8 7',151+w,393,1,hot,2.9);
-    label((loss?'−'+loss:'0')+' PT',284,405,hot,'left',29,1.6)
-   }
+    const name=face==='ALL'?'SHIELD':face;
+    const dt=(now-e.tick)*.001,age=(now-e.start)*.001,tail=(e.end-now)*.001;
+    const first=quiet?1:out(age,.015,.20),last=quiet?1:smo(tail,.134,.356);
+    const load=quiet?1:smo(age,.052,.281)*last;
+    const change=e.pulses.length===1;
+    const j=quiet||!change?1:out(dt,0,.218);
+    // A single fixed landing position. A repeat hit leaves the direction locked.
+    const dx=face==='RIGHT'?20:face==='LEFT'?-13:0,dy=face==='FRONT'?-15:face==='REAR'?15:0;
+    const held=quiet?0:bell(dt-.081,.084);
+    isolate(first*last,()=>{
+      ctx.translate(dx*(1-j),dy*(1-j));
+      const t0=down?WARN:SIGNAL;
+      type(name,43,236,140,color(t0,PEARL,.28*held),'left',-1.45,600,'B',461)
+    });
+    const primary=String(down?0:max(1,round(actual)));
+    const step=(now-e.tick)*.001;
+    const prev=String(round(e.prev)),nH=primary.length===3?95:110;
+    const amount=quiet?1:load*(change?.40+.60*j:1);
+    isolate(amount,()=>{
+      ctx.translate(0,21*(1-load));
+      const w=numw(primary,nH,8.6);
+      if(!quiet&&!change&&!down&&prev.length===primary.length&&step<.2)
+       roll(prev,primary,step/.2,45,390-nH,nH,INK,8.85,8.6,null,true);
+      else nums(primary,45,390-nH,nH,INK,'left',8.85,8.6);
+      type('%',45+w+12,390,48,METAL,'left',-.7,400,'M');
+      const x=down?207:primary.length===3?352:292;
+      const u=quiet?1:out(age,.09,.42);
+      ln(x,390,x,390-u*107,HAIR,1.8);
+      if(down){
+       type('BREACH',x+30,353,54,WARN,'left',1.15,600,'B',253);
+      }else{
+       label('LOSS',x+30,306,METAL,'left',22,2.5);
+       const v=String(loss);
+       const h=47,tint=color(INK,SIGNAL,held*.8);
+       nums(v,x+29,387-h,h,tint,'left',10,9);
+       type('PT',x+39+numw(v,h,9),386,25,METAL,'left',.8,600,'B');
+      }
+    })
  };
- panelPage(s,t,p,'DEFENSE',down?'SHIELD DOWN':'SHIELD HIT',leftData,(i,u)=>{
+ const shieldReadouts=absoluteFooter(s);
+ if(faces.length>1)shieldReadouts[1][0]='TOTAL SHIELD';
+ function sidePanel(s,t,p,page,status,text,lines,center,base,angl,hot){
+  titleBar(s,p,page,status,hot);
+  dial(s,t,p,lines,center,angl);
+  const k=quiet?1:smo(now-e.start,0,241)*smo(e.end-now,0,330);
+  const source=s.l,from=shieldReadouts[0],v=from[1];
+  const x=mix(44,50,k),hi=min(155,37300/max(1,numw(v,100,9.5))),lo=min(46,13900/max(1,numw(v,100,9)));
+  const sy=mix(154,586-lo,k),height=mix(hi,lo,v.length>3?out(k,0,.9):k);
+  // The speed readout docks in the footer. The face name is revealed in its wake.
+  bottomRule();
+
+  clip(270,526,218,80,()=>footSlot({base:shieldReadouts},1,t,0));
+  const span=metricWidth('TOTAL ',23,2.4,'B',600),hasTotal=faces.length>1?smo(k,.02,.86):0;
+  isolate(hasTotal,()=>clip(280,488,span*hasTotal,42,()=>label('TOTAL',284,520,DIM,'left',23,2.4)));
+  label('SHIELD',284+span*hasTotal,520,DIM,'left',23,2.4);
+  footSlot(source,2,t,0);
+  cutover(smo(k,.02,.98),()=>footSlot(source,3,t,0),()=>footSlot({base:shieldReadouts},3,t,0),0,42,[701,485,227,117]);
+  isolate(1-soft(k,0,.19),()=>{ctx.translate(0,35*soft(k,0,.19));footSlot(source,0,t,0)});
+  isolate(1-soft(k,0,.14),()=>{ctx.translate(-87*soft(k,0,.14),0);reserve(t,s)});
+  clip(28,98,493,cl(sy-109,0,334),text);
+  if(sy+height>464&&sy<467)rect(40,463,cl(numw(v,height,9)+112,0,413),6,BG);
+  const w=nums(v,x,sy,height,color(INK,MID,.91*bell(k-.26,.212)*soft(k,0,.09)), 'left',mix(8.65,11,k),mix(9.5,9,k));
+  type('m/s',x+w+mix(22,9,k),sy+height-1,mix(49,26,k),METAL,'left',mix(-.7,-.3,k),k>.55?500:400,'M');
+  isolate(soft(k,.87,1),()=>clip(35,482,171,cl(sy-487,0,53),()=>label('SPEED',50,520,DIM,'left',23,2.4)));
+ }
+ sidePanel(s,t,p,'DEFENSE',down?'SHIELD DOWN':'SHIELD HIT',leftData,(i,u)=>{
    const n=faces.length, count=96/n,slot=floor(i/count),k=(i%count+.5)/count;
    const id=n===4?fillIdx(slot):slot,hit=id===index;
    const a=slot*TAU/n+(k-.5)*(TAU/n-(n===1?0:.136));
@@ -265,29 +313,6 @@ function fuel(s,t,e){
  FuelContours.draw(s,t,e,{titleBar,absoluteFooter,cutover,waveRule})
 }
 
-function lift(s,time,e,p){
- const m=s.v.model,f=m.flight,z=f.radarAltitude,t=quiet?1.9:time-e.start/1000+.49;
- const a=smo(t,.4,.94),b=m.context.gear==='RETRACTED'?1:0;
- titleBar(s,p,'LAUNCH','LIFTOFF',ORA);
- cutover(p,()=>primary(s,s.l,t,0),()=>{
-    bigVal('RADAR ALTITUDE',s.l.base[0][1],s.l.base[0][2],INK,()=>{
-      for(let j=0;j<3;j++)shape('M-9 4 L0 -3 L9 4',61,412-j*12,1,color(HAIR,ORA,a*(.16+.84*bell(frac(t*.87)-j*.22-.23,.18))),3.3);
-      label(gearLabel(m.context.gear),93,411,METAL,'left',24,2.6)
-    },49)
- });
- const cy=245+37*(1-a)-35*soft(t,.74,2.05),floorY=331+80*soft(t,.6,2.16);
- dial(s,t,p,(i,j)=>{
-   if(i<48){let dx=(i-23.5)*8;let k=abs(dx)/190;let r=8+18*bell(dx,67);return segment([718+dx,floorY],[718+dx-18,floorY+r],k<.17?ORA:ASH,2.8,(1-.67*k)*(.99-.57*b))}
-   let x=i-48,q=x/47,F=x%6===0;return ringTick((q-.5)*3.23,151,F?131:142,F?INK:MID,F?3:1.9,1,718,274)
- },()=>{
-   ln(526,floorY,910,floorY,ICE,2.7);
-   for(let j=0;j<3;j++){let f=frac(t*1.24+j/3);isolate(.93*sin(PI*f)**2*a,()=>{let yy=cy+50+f**1.2*106;ln(718-17-60*f,yy,718+17+60*f,yy,ORA,3.8*(1-f)+1.2)})}
-   kite(718,cy,1.124,INK);
-   for(let j of [-1,1])ln(718+44*j,cy+7,718+119*j,cy+7,MID,2.2);
-   dot(718,120,5,ORA)
- },-175);
- footer(s,time,p,absoluteFooter(s));if(!quiet)waveRule(t,.62)
-}
 function clutch(s,time,e,p){
  const t=quiet?1.2:time-e.start/1000+.22,v=e.to?1-smo(t,.27,.88):smo(t,.27,.88);
  titleBar(s);primary(s,s.l,time,0);dial(s,t);footer(s,t);
@@ -311,49 +336,6 @@ function clutch(s,time,e,p){
     word('COUPLED','DECOUPLED',146,402,v,'left',INK,ORA,32,2.2,353,43);
  });
  if(!quiet)waveRule(t,.55,.69)
-}
-function decoys(s,time,e,p){
- const t=quiet?1.25:time-e.start/1000+.34,m=s.v.model,c=amountOf(m,'DECOY'),shot=s.extra.chaff,dt=quiet?5:shot?time-shot.at/1000:10;
- const force=sin(PI*(t-.52)*1.75)**4,fade=soft(dt,.95,1.4),q=out(dt,0,.31);
- panelPage(s,time,p,'DEFENSE','MISSILE WARNING',()=>{
-   label('INCOMING',50,163,ORA,'left',28,2.53);
-   glyph('Missile',42,292,132,INK,'left',467);
-   label('DECOY',50,395,METAL,'left',26,2.1);
-   let str=c==null?'--':String(c),prev=String(shot?.before);
-   const h=min(52,11200/numw(str,100));
-   if(shot&&dt<.36&&prev.length===str.length)roll(prev,str,cl(dt/.32),184,402-h,h,ORA,10,10,null,true);
-   else nums(str,184,402-h,h,color(INK,ORA,1-fade),'left',10,10);
-   if(shot)isolate(q*(1-fade),()=>{
-      ln(314,352,314,403,HAIR,2);
-      type('−'+(shot.before-shot.after),333,395,43,ORA,'left',.1,500,'B',92);
-      for(let j=0;j<min(3,shot.before-shot.after);j++)shape('M-3 9 L3 -9',449+14*j,382,smo(dt,.084*j,.19+.084*j),INK,4.4)
-   })
- },(i,j)=>{
-   let phi=TAU*i/96,power=bell(ang(phi,0),.95);
-   let a=bell(ang(phi,0),.45+force*.2);
-   return ringTick(phi,153-5*a,144-(i%8===0?11:2)-power*(8+13*force),color(i%8===0?INK:'#585F64',ORA,power),i%8===0?3.5:2.2,.97)
- },()=>{
-   bandSlice(718,270,-.43,.43,161,2+2.44*force,ORA);
-   kite(718,261,1.04,INK);
-   for(let j=0;j<2;j++){
-      let v=frac((t-.11)*1.18-j*.34);
-      isolate(sin(PI*v),()=>shape('M-14 -6 L0 5 L14 -6',718,169+33*v,1.12,ORA,3.3))
-   }
-   for(let k of [-1,1])for(let j=0;j<3;j++){
-     let u=norm(dt,j*.118,1.02+j*.119),a=out(u,0,1);
-     if(u<=0||u>=1)continue;
-     let path=v=>[718+k*(8+v*32+(138-32*j)*v*v),292+v*(156+15*j)-v*v*(79-18*j)];
-     let b=cl((u-.15)*1.16),point=path(a);
-     for(let z=0;z<32;z++){
-       const v=z/32,v2=(z+1)/32;
-       let c=path(mix(b,a,v)),d=path(mix(b,a,v2));
-       ln(...c,...d,color(BG,color(ORA,WHITE,v**6),v*(1-u**4)),2.05+1.35*v)
-     }
-     dot(...point,(1-u**3)*5,INK)
-   }
-
- },[meter('NOISE',amountOf(m,'NOISE')),...absoluteFooter(s).slice(0,3)],0,ORA);
- if(!quiet)waveRule(dt,0,.76)
 }
 function cool(s,time,e,p){
  let t=quiet?1:time-e.start/1000+.25;
@@ -415,41 +397,6 @@ function proximity(s,time,e,p){
    crosshair(718,y,59,1.59,'#737B7F');kite(718,y,1.02,INK)
  });
  footer(s,t);waveRule(t,.42,.63,-1)
-}
-
-function gearIcon(x,y,k,fold,ink,tint){
- let lift=fold,drop=(1-lift)*29-11*k;
- ctx.save();ctx.translate(x,y);
- shape('M-94 -5 L-53 -5 L-17 6 L17 6 L53 -5 L94 -5 M-20 -7 Q0 -28 20 -7',0,0,1,ink,4.5);
- for(let j of [-1,1]){
-    let foot=(46+18*k-14*lift)*j;
-    ln(27*j,4,foot,6+drop,ink,3.8);
-    ln(foot-14,7+drop,foot+14,7+drop,tint,5)
- }
- ctx.restore()
-}
-
-function land(s,time,e){
- const age=time-e.start/1000,t=quiet?3.1:age+2.24;
- const k=bell(age-.15,.136),p=smo(t,2.245,2.82),collapse=smo(t,3.36,4.02);
- if(p>0&&collapse<1){
-   let v=p*(1-collapse),yp=303-303*v,cap=307+333*v,xx=718-238*v,w=193+529*v;
-   clip(max(0,xx-w),yp,2*w,cap-yp,()=>{
-     rect(0,0,960,640,ORA);
-     let a=soft(t,2.47,2.86);
-     let col=WHITE;
-     isolate(a,()=>{
-       mark(66,60,18,WHITE);label('LANDING',101,69,WHITE,'left',27,3.3);label(gearLabel(s.v.model.context.gear),910,69,WHITE,'right',25,2.5)
-     });
-     let h=soft(t,2.32,2.8),u=soft(t,2.6,2.97);
-     let cy=mix(270,180,h);
-     ln(xx-126-89*h,cy+37,xx+126+89*h,cy+37,color(WHITE,PEARL,h),2.8);
-     gearIcon(xx,cy,k,0,col,col);
-     clip(5,257,950,192,()=>isolate(h*(1-soft(collapse,0,.64)),()=>glyph('Landed',480,420+115*(1-h)+65*collapse,203,WHITE,'center',863)));
-     isolate(u*(1-collapse),()=>label('TOUCHDOWN',480,518+23*(1-u),WHITE,'center',27,5.7));
-     if(collapse>.35)isolate(soft(collapse,.35,.85),()=>{let y=267;gearIcon(xx,y,0,0,WHITE,WHITE);ln(xx-180,303,xx+180,303,INK,2.8)})
-   })
- }
 }
 
 function oxygen(s,time){
@@ -559,7 +506,7 @@ function altitude(s,t){
  rect(35,480,235,125,BG);
  cutover(k,()=>footSlot(was,0,t,0),()=>footSlot(s.l,0,t,0),0,48,[35,481,233,120])
 }
-const layers={hit:damage,missile:decoys,proximity,fuel,cool,lift,clutch,mission:contract};
+const layers={proximity,fuel,cool,clutch,mission:contract};
 stage=function instrumentStage(h,t){
  const s=h.current,x=s.extra,v=s.v;
  if(!x||!v.model||s.key==='clock'){original(h,t);return}
@@ -568,8 +515,10 @@ stage=function instrumentStage(h,t){
  const base={...s,l:content(s,n)};
  // A contextual instrument is replaced only for its own finite event.
  let handled=false;
- if(e&&!s.overlay&&layers[layer]&&(s.key==='flight'||s.key==='pulse'&&layer==='mission')){
-    const p=transition(e,n,layer==='hit'?.32:layer==='lift'?.42:.34,layer==='lift'?.72:.36);
+ if(!s.overlay&&x.flight&&!v.stale&&FlightDisplay.render(base,n,e,damage)){
+    handled=true
+ }else if(e&&!s.overlay&&layers[layer]&&(s.key==='flight'||s.key==='pulse'&&layer==='mission')){
+    const p=transition(e,n,.34,.36);
     rect(0,0,W,H,BG);layers[layer](base,n,e,p);handled=true
  }else if(!s.overlay&&(s.key==='eva'||s.key==='pulse'&&x.lowO2&&v.home==='foot')&&h.p>=1){
     rect(0,0,W,H,BG);oxygen(base,n);handled=true
@@ -577,8 +526,8 @@ stage=function instrumentStage(h,t){
  if(!handled){
    original(h,n);
    if(s.key==='planet'&&h.p>=1)globe(quiet?1:n-s.at/1000);
-   if(layer==='land'&&!s.overlay&&s.key==='park')land(base,n,e);
-   if(!s.overlay&&s.key==='flight'&&!v.stale)aft(base,n);
+
+   if(!s.overlay&&s.key==='flight'&&!v.stale&&!FlightDisplay.rim(base,n))aft(base,n);
    if(!v.stale&&['missile','proximity'].includes(layer)&&s.key!=='flight'){
      headerText(layer==='missile'?'MISSILE WARNING':'PROXIMITY',ORA)
    }

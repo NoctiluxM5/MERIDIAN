@@ -45,7 +45,7 @@ function content(s,t){
   case 'park':return page('FLIGHT','LANDED','ON GROUND',0,'m/s',[headg,shield,hull,fuel],{park:true});
   case 'flight':{
     const state=s.boost?.limit?'BOOST LIMITED':s.boost?.held?'BOOST ACTIVE':q.state==='COOLDOWN'?'COOLDOWN':v.dial==='calibration'?(ready?'JUMP READY':'ALIGN '+numeric(q.calibration*100)+'%'):
-      f.ifcs.cruise?'CRUISE':f.ifcs.coupled==null?'':f.ifcs.coupled?'COUPLED':'DECOUPLED';
+      x.gear==='DEPLOYED'?'GEAR DOWN':f.ifcs.cruise?'CRUISE':f.ifcs.coupled==null?'':f.ifcs.coupled?'COUPLED':'DECOUPLED';
     return page('FLIGHT',mode+(state?'   /   '+state:''),'',numeric(f.speedMps),'m/s',standard,{speed:true,nav})
   }
   case 'hit':{

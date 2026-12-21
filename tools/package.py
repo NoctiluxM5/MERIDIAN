@@ -14,7 +14,7 @@ LABEL = 'MERIDIAN-' + VERSION.rsplit('.',1)[0] + '-LIVE-win-x64'
 APP_DIR = 'runtime/resources/app/'
 PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
 LAUNCHERS = ('Start-Live.cmd', 'Start-Preview.cmd', 'Start-Demo.cmd',
-             'Start-Demo-Screen.cmd', 'Configure-Telemetry.cmd', 'Start-SensorBridge.cmd')
+             'Start-Demo-Screen.cmd', 'Start-1.1-Demo.cmd', 'Configure-Telemetry.cmd', 'Start-SensorBridge.cmd')
 DOCS = {'docs/START-HERE.html':'START-HERE.html','docs/START-HERE.md':'START-HERE.md', 'docs/INSTRUMENTS.md':'FEATURE-GUIDE.md',
         'CHANGELOG.md':'CHANGELOG.md', 'THIRD_PARTY.md':'THIRD_PARTY.md',
         'LICENSE':'LICENSE', 'NOTICE':'NOTICE', 'TRADEMARK.md':'TRADEMARK.md'}
@@ -94,7 +94,7 @@ def assemble(base, dest):
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('base',type=Path,help='MERIDIAN 1.0 LIVE ZIP or the compatible previous Windows x64 base')
+    p.add_argument('base',type=Path,help='MERIDIAN 1.1 LIVE ZIP or the compatible previous Windows x64 base')
     p.add_argument('--out',type=Path,default=ROOT/'dist'/(LABEL+'.zip'))
     args=p.parse_args()
     try:

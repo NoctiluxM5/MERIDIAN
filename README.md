@@ -1,27 +1,37 @@
 <p align="center"><img src="docs/meridian.svg" width="750" alt="MERIDIAN"></p>
 
-# MERIDIAN 1.0 LIVE
+# MERIDIAN 1.1 LIVE
 
 **独立飞行仪表　·　Windows x64　·　960 × 640　·　只读遥测**
 
-为《星际公民》和一块五寸副屏设计。离地时看高度，巡航时看速度，加力时罗盘收成扇面，能量条随之展开。临时提醒沿用原有刻度和数字，结束后自动退回主表。所有切换都由数据驱动，无需专门的操作键。
+为《星际公民》和一块五寸副屏设计。离地时看高度，巡航时看速度，加力时罗盘收成扇面，能量条随之展开。临时提醒沿用原有刻度和数字，结束后自动退回主表。所有切换都由数据驱动，无需专门的操作键。1.1 补上起降共用停泊剪影、四面盾与独立加力条、A 版警示三角和 60 秒新动效预览。
 
 <p align="center"><img src="docs/instruments.gif" width="540" height="360" alt="登舰、加力、氢燃料、量子燃料、右盾受击、模式切换和量子抵达的仪表演示"></p>
 
 ## 在电脑上使用
 
-从 [Releases](../../releases) 页面下载 `MERIDIAN-1.0-LIVE-win-x64.zip` 并完整解压。打开 `START-HERE.html` 阅读离线使用指南。升级前先在托盘退出旧版。当前版本标签为 `v1.0`，应用清单版本为 `1.0.0`。源代码 ZIP 不含 Electron、依赖库或已编译的传感器桥。
+从 [Releases](../../releases) 页面下载 `MERIDIAN-1.1-LIVE-win-x64.zip` 并完整解压。打开 `START-HERE.html` 阅读离线使用指南。升级前先在托盘退出旧版，配置目录会原地沿用。当前版本标签为 `v1.1`，应用清单版本为 `1.1.0`。源代码 ZIP 不含 Electron、依赖库或已编译的传感器桥。
 
 | 入口 | 用途 |
 | --- | --- |
 | `Start-Live.cmd` | 连接本机游戏，按显示设置选择副屏，缺少合适显示器时回退窗口 |
-| `Start-Demo-Screen.cmd` | 在目标屏幕上查看156 秒的离线演示 |
-| `Start-Demo.cmd` | 在普通窗口里演示 |
+| `Start-1.1-Demo.cmd` | 60 秒循环查看 1.1 新动效：四面盾、加力条、导弹与起降 |
+| `Start-Demo-Screen.cmd` | 在目标屏幕上查看 156 秒完整离线演示 |
+| `Start-Demo.cmd` | 在普通窗口里查看 156 秒完整离线演示 |
 | `Start-Preview.cmd` | 在普通窗口里查看实时游戏数据 |
 | `Configure-Telemetry.cmd` | 设置遥测口令或恢复自动读取 |
 | `Start-SensorBridge.cmd` | 可选的硬件传感器桥，沿用旧版入口，需要额外权限 |
 
+也可以右键托盘图标，选择“预览 1.1 新动效 · 60 秒”进入短演示；之后从托盘返回实时监控即可。升级到 1.1 会先查找当前 Windows 用户已有的配置目录。
+
 [使用与排障](docs/START-HERE.md) · [事件条件与时间表](docs/INSTRUMENTS.md) · [版本记录](CHANGELOG.md) · [构建与发布](docs/RELEASE.md)
+
+## 1.1 的新变化
+
+- **起降共用停泊剪影。** 加入空中收放轮、进近、复飞、接地回弹和 Landed 转场。起飞和降落不再各用一套造型。
+- **四面盾与独立加力条。** 多面受击时展开上、下、左、右四面盾，单面受击放大方向；护盾恢复时罗盘外弧逐格亮起。四面盾另有加力条，支持低量、耗尽、回充、再次加力和满量反馈，单面受击可与加力同屏。
+- **独立导弹页。** 导弹警报按来袭状态保持，投放诱饵时计数和散射联动；它与四面盾统一使用 A 版警示三角，不推测导弹方向、距离或命中。
+- **警示灯常亮。** 托盘可以切换“警示灯常亮（关闭量子与战斗联闪）”，选择会保留。
 
 ## 飞行中的细节
 
@@ -53,7 +63,7 @@ npm run demo
 不想下载 Electron 时，也可用便携版自带的运行程序加载此目录：
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.1-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
 请将示例路径替换为实际的便携版目录，并先从托盘退出已经运行的仪表程序。待机基础指标可独立工作。
@@ -64,18 +74,20 @@ npm run demo
 | --- | --- |
 | [meridian.js](app/src/renderer/v5/meridian.js) | 双峰标志、字标的矢量路径与绘制动画 |
 | [profile.cjs](app/src/profile.cjs) | 新安装与旧配置目录的选择 |
-| [main.cjs](app/src/main.cjs) | 进程、窗口、托盘、显示目标与本地设置 |
+| [main.cjs](app/src/main.cjs) | 进程、窗口、托盘、显示目标、短演示入口与本地设置 |
 | [telemetry](app/src/telemetry) | 本机 gRPC、只读消息转换、协议及缺值处理 |
 | [director.js](app/src/renderer/v5/director.js) | 区分驾驶、量子、步行、EVA、炮手、乘员与地面状态 |
 | [motion.js](app/src/renderer/v5/motion.js) | 页面交接、加力、登舰、环境与编组 |
-| [events.js](app/src/renderer/v5/events.js) | 油量档位、护盾分面、反制、故障与临时页面时限 |
+| [flight-signals.js](app/src/renderer/v5/flight-signals.js) | 护盾、起落架、导弹/诱饵及加力的状态边沿判断 |
+| [events.js](app/src/renderer/v5/events.js) | 油量档位、故障与临时页面时限，并承载 FlightSignals |
+| [flight-display.js](app/src/renderer/v5/flight-display.js) | 1.1 的四面盾、单面受击、起降、导弹与加力绘制 |
 | [contours.js](app/src/renderer/v5/contours.js) | 从航向盘到液滴和四角星的曲线插值、液面和速度位置 |
 | [studio.js](app/src/renderer/v5/studio.js) | 临时画面、刻度过渡和原位读数动画 |
-| [feed.js](app/src/renderer/v5/feed.js) | 仅由 demo.html 加载的 20 Hz 合成轨迹 |
+| [feed.js](app/src/renderer/v5/feed.js) | 仅由 demo.html 加载的 20 Hz 合成轨迹与 60 秒短演示数据 |
 | [tests](tests) | 状态、定时、主模式、模拟传输与完整回放测试 |
 | [third_party/sensor-runtime](third_party/sensor-runtime/README.md) | 可选传感器桥第三方运行库的版本、来源与许可全文 |
 
-正式版本标为 **1.0 LIVE**，应用清单版本为 `1.0.0`。离线入口标注 DEMO。实时入口只读取本机游戏遥测，程序不发送游戏控制命令。检测到旧版的本机配置目录时原地沿用，避免移动遥测口令。请勿提交原始遥测、个人日志、授权配置或完整游戏目录。
+正式版本标为 **1.1 LIVE**，应用清单版本为 `1.1.0`。离线入口标注 DEMO。实时入口只读取本机游戏遥测，程序不发送游戏控制命令。检测到旧版的本机配置目录时原地沿用，避免移动遥测口令。请勿提交原始遥测、个人日志、授权配置或完整游戏目录。
 
 本项目为独立作品。相关名称用于说明适配对象。第三方组件与发布说明见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 

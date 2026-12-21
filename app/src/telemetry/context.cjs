@@ -35,6 +35,7 @@ function withContext(model,raw){
    frameSeq:raw.header?.sequence==null?undefined:String(raw.header.sequence),
    context:{
     menuOpen:raw.game?.menuOpen,
+    missileKnown:!!lamps.misl&&lamps.misl!=='UNSPECIFIED',
     game:shorten(raw.game?.state,'GAME_STATE_'),
     motion:shorten(actor?.locomotion,'ACTOR_LOCOMOTION_STATE_'),
     role:shorten(actor?.crewRole,'ACTOR_CREW_ROLE_'),

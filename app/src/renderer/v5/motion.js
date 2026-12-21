@@ -93,7 +93,7 @@ class Motion {
    if(this.nextGroup!==group){this.nextGroup=group;this.swapAt=now;return}
    if(now-this.swapAt<180)return;
    this.weaponKey=group;this.nextGroup=null;
-   if(v.dial==='compass'&&!this.thrust.down&&m.flight.masterMode!=='NAV'&&!v.arrivalBlocked&&!this.cues.ann?.major&&
+   if(v.dial==='compass'&&!this.thrust.down&&m.flight.masterMode!=='NAV'&&!v.arrivalBlocked&&!this.cues.ann?.major&&!this.cues.instrument.layer(now)&&
      !v.notice&&now-this.lastWeapon>5500&&!this.overlay&&now-this.shipAt>3300){
       this.offer('weapons',now,1430);
       if(this.flash?.key==='weapons')this.lastWeapon=now
@@ -204,12 +204,13 @@ class Motion {
      if(id==='missile'&&!missile||id==='hull'&&model.defense.hull>35||id==='contact'&&base!=='park'||
         id==='mission'&&(base!=='pulse'||v.alarms.length)||id==='weapons'&&(base!=='flight'||v.arrivalBlocked||this.thrust.down))this.flash=null;
      if(n){this.flash=null;this.overlay=null}
+     if(this.overlay?.kind==='welcome'&&old?.flags.landed&&!model.flags.landed)this.overlay=null;
      if(this.overlay&&v.alarms.some(z=>/^(MISSILE|PROXIMITY|HP |O2 |HULL )/.test(z)))this.overlay=null;
      const event=n?{key:n.id,end:n.end}:this.flash;
      if(event&&now<event.end-300)key=event.key
    }
    this.cues.observe(v,now,accepted,key,this.overlay);
-   if(this.cues.page&&this.flash?.key==='weapons'){this.flash=null;key=base}
+   if((this.cues.page||this.cues.instrument.layer(now))&&this.flash?.key==='weapons'){this.flash=null;key=base}
    if(key!==this.active){
      const exiting=key===base&&['planet','ended','health','hit','mission','hull','contact','missile','weapons'].includes(this.active);
      let duration=exiting?300:key==='planet'?570:key==='hit'?265:key==='health'?288:key==='tunnel'?720:key!==base?362:704;

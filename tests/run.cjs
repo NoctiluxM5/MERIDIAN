@@ -20,7 +20,7 @@ function boot(demo){
    vm.runInContext(read(f),context,{filename:f});
  }
  return vm.runInContext('({Motion,FuelSteps,AutoDirector,Afterburner,MeridianMasterModes,CFG,lengthFor,endLight,steady:v=>noFlash=v,'+
-   (demo?'sampleFrame,DURATION':'')+'})',context);
+    (demo?'sampleFrame,flightCheck,DURATION':'')+'})',context);
 }
 const api=boot(true),{sampleFrame,Motion,FuelSteps}=api;
 test('LIVE loads production scripts in order, without demo fixtures',()=>{
@@ -126,9 +126,9 @@ test('a QF crossing during travel survives a long jump and waits for cooldown to
  assert.ok(lastCool>364);assert.ok(first-lastCool>=12);assert.equal(seen,56)
 });
 test('shield rings use real face order, group hits and cap residence at 3.2s',()=>{
- for(const [faces,ix,face] of [[[94],0,'ALL'],[[93,93],1,'REAR'],[[95,96,97,98],2,'LEFT'],[[95,96,97,98],3,'RIGHT']]){
+ for(const [faces,ix,face] of [[[94],0,'ALL'],[[93,93],1,'REAR'],[[98,94,92,94],2,'LEFT'],[[98,94,92,94],3,'RIGHT']]){
   const step=pilot(),apply=m=>m.defense.faces=faces.slice();
-  step(apply);faces[ix]-=5;
+  step(apply);step(apply);faces[ix]-=5;
   const page=step(apply).extra.layer;
   assert.equal(page.id,'hit');assert.equal(page.face,face);assert.equal(page.end-page.start,2450);
   for(let i=1;i<=72;i++){if(i%6===0)faces[ix]-=4;const s=step(apply);
@@ -208,7 +208,16 @@ test('156s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
   prior=q;
  }
  assert.deepEqual(bands,[['h2',75],['h2',50],['qf',75],['h2',25]]);assert.deepEqual(modes,['NAV','SCM']);
- for(const id of 'clock pulse health welcome park lift flight clutch empty ready major hit breach missile decoy weapons proximity hold restore align tunnel planet cool landing land mission pressure oxygen thermal road diagnostics'.split(' '))
+  for(const id of 'clock pulse health welcome park lift flight clutch empty ready major hit breach missile decoy weapons proximity hold restore align tunnel planet cool approach land mission pressure oxygen thermal road diagnostics'.split(' '))
+   assert.ok(seen.has(id),'Missing '+id);
+});
+test('60s 1.1 highlights exercise quad shields, gear, missile, approach and landing',()=>{
+ const e=new Motion(),seen=new Set();
+ for(let frame=0;frame<60*60;frame++){
+  const now=frame/60*1000;e.step(frame%3===0?api.flightCheck(frame/3):null,now);
+  const s=e.sample(now).current;seen.add(s.overlay?.kind||s.extra.layer?.id||s.key);
+ }
+ for(const id of 'clock welcome park lift flight quad hit missile gear approach land'.split(' '))
   assert.ok(seen.has(id),'Missing '+id);
 });
 test('loopback gRPC → LiveService → production motion controller, with synthetic stream only',{timeout:7000},async()=>{
@@ -275,16 +284,17 @@ test('tracked contract details never bleed across a revision boundary',{timeout:
   assert.deepEqual(ids,['A','','B','B']);
  }finally{clearTimeout(timer);service?.stop();srv.forceShutdown()}
 });
-test('MERIDIAN 1.0 LIVE metadata, window names and the dual peak master agree',()=>{
+test('MERIDIAN 1.1 LIVE metadata, window names and the dual peak master agree',()=>{
  const appInfo=load('./package.json'),lock=load('./package-lock.json');
- assert.equal(appInfo.version,'1.0.0');assert.equal(appInfo.productName,'MERIDIAN');
+ assert.equal(appInfo.version,'1.1.0');assert.equal(appInfo.productName,'MERIDIAN');
+ assert.match(appInfo.description,/MERIDIAN 1\.1 LIVE/);
  assert.equal(appInfo.license,'Apache-2.0');assert.equal(lock.packages[''].license,'Apache-2.0');
  assert.equal(appInfo.devDependencies.electron,'45.8.2');
  assert.equal(lock.version,appInfo.version);assert.equal(lock.name,appInfo.name);
  assert.equal(lock.packages[''].name,appInfo.name);assert.equal(lock.packages[''].version,appInfo.version);
- assert.match(read('index.html'),/<title>MERIDIAN 1\.0 LIVE<\/title>/);
- assert.match(read('demo.html'),/<title>MERIDIAN 1\.0 DEMO<\/title>/);
- assert.ok(read('settings.html').includes('MERIDIAN 1.0 LIVE'));
+ assert.match(read('index.html'),/<title>MERIDIAN 1\.1 LIVE<\/title>/);
+ assert.match(read('demo.html'),/<title>MERIDIAN 1\.1 DEMO<\/title>/);
+ assert.ok(read('settings.html').includes('MERIDIAN 1.1 LIVE'));
  const vector=fs.readFileSync(path.join(app,'assets/mark.svg'),'utf8');
  const m=vm.runInNewContext(read('v5/meridian.js')+';Meridian',{Path2D:class{}});
  assert.equal(m.letters().map(x=>x.c).join(''),'MERIDIAN');

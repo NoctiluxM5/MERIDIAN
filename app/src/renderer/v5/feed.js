@@ -10,7 +10,7 @@ function sampleFrame(i){
  const eva=A(121.4,130.7),alive=A(4.8,148.65),foot=!seat&&!eva;
  const nav=A(77,98.25),align=A(80.1,85.15),travel=A(85.15,93.45),cool=A(93.45,96.60);
  const landed=longShip||flying&&(t<16.8||t>=111.2);
- const gear=landed?'DEPLOYED':A(16.8,17.75)?'RETRACTING':A(105,106.4)?'DEPLOYING':t>=106.4?'DEPLOYED':'RETRACTED';
+ const gear=landed?'DEPLOYED':A(16.8,17.55)?'DEPLOYED':A(17.55,18.68)?'RETRACTING':A(105,106.4)?'DEPLOYING':t>=106.4?'DEPLOYED':'RETRACTED';
  const state=travel?'TRAVELING':align?'ALIGNING':cool?'COOLDOWN':'IDLE',eta=travel?Math.max(.005,93.45-t):null;
  let mode=nav?'NAV':'SCM';
  const speed=landed?0:car?round(38*S(135.7,138)-38*S(139.8,141.5)):
@@ -21,7 +21,7 @@ function sampleFrame(i){
  const h2=92-16*S(16.8,34.8)-L(35.35,36.00)-L(38.75,39.10)-23*S(39.1,65.2)-L(65.55,66.20)-L(69,69.30)-23*S(69.3,101.65)-L(101.90,102.60)-L(105.36,106)-3*S(106,113);
  const qf=88-13*S(85.15,92.38);
  const altitude=landed?0:A(71.75,74.85)?undefined:t<100?937*S(16.8,24.5)+15*sin(elapsed*.58)*S(24,30):t<105?937-845*S(100,105):2.39*max(0,111.2-t)**2;
- const vs=landed?0:t>=105?-4.78*max(0,111.2-t):t>=100?-114:58*sin(t*.33);
+ const vs=landed?0:A(16.8,24.5)?max(1,730*L(16.8,24.5)*(1-L(16.8,24.5))):t>=105?-4.78*max(0,111.2-t):t>=100?-114:58*sin(t*.33);
  const lamps={};
  if(A(39.75,42.22))Object.assign(lamps,{wpn:'MINOR_ON',radr:'MINOR_ON'});
  if(A(42.22,44.22))lamps.thr='MAJOR_ON';
@@ -47,4 +47,32 @@ function sampleFrame(i){
   contract:{id:'demo',completed:mission,total:4,objective:mission===2?'Deliver the cargo':'Return to hangar'},
   telemetry:{fps:round(86+6*sin(t*8)+5*cos(t*14)),ping:32,serverFps:29,packetLoss:0}
  }
+}
+
+// A separate one-minute telemetry fixture for rapid hardware checks. No screen IDs.
+function flightCheck(i){
+ const m=sampleFrame(420),t=i/20,at=(a,b)=>t>=a&&t<b,S=(a,b)=>soft(t,a,b),L=(a,b)=>norm(t,a,b);
+ m.frameSeq=i;
+ m.flags.landed=t<3.6||t>=55.6;
+ const f=m.flight;
+ m.context.gear=t<4.36?'DEPLOYED':t<5.52?'RETRACTING':t<41.6?'RETRACTED':t<42.75?'DEPLOYING':'DEPLOYED';
+ f.heading=mod(340+63*S(5.8,12.7)+112*S(15,30)-49*S(34,44)+21*S(47,51),360);
+ f.speedMps=round(169*S(3.6,8.3)+157*S(11.4,15.5)-109*S(17,25)+75*S(35,37)-261*S(38,43.8)-22*S(44,46.34)+67*S(46.4,49.17)-76*S(49.17,55.6));
+ function alt(d){return 612*soft(d,3.6,10)-295*soft(d,33,41)-310*soft(d,41.8,46.28)+91*soft(d,46.28,49.48)-98*soft(d,49.48,55.60)}
+ f.radarAltitude=f.altitude=alt(t);
+ f.vsi=m.flags.landed?0:(alt(t+.025)-alt(t-.025))*20;
+ const held=at(11.4,16.4)||at(18.05,18.9)||at(35,37.98);
+ const charge=100-100*L(11.44,14.86)+43*L(16.9,18.05)-21*L(18.05,18.88)+78*L(19.1,21.55)-78*L(35,37.98)+78*L(38.28,40.51);
+ m.resources.boost=cl(charge,0,100);
+ f.boost={engaged:held,critical:at(14.86,16.97),reserves:m.resources.boost/100,output:+(held&&charge>0)};
+ const faces=[100,100,100,100];
+ for(const [stamp,id,n] of [[8.2,2,74],[8.8,2,57],[9.25,3,62],[10.2,0,83],[11.6,3,46],[12.37,1,57],[13.18,2,42],[14.2,0,59],[15.31,0,43],[16.61,2,25],[17.8,3,13],[18.9,0,0],[20.03,3,7],[21.25,1,35]])
+  if(t>=stamp)faces[id]=n;
+ for(let k=0;k<4;k++)faces[k]+=S(24.27,27.35)*(100-faces[k]);
+ if(t>=35.7)faces[3]=(t>=37.32?26:t>=36.54?53:71)+74*S(38.6,41.2);
+ m.defense.faces=faces;m.defense.shield=faces.reduce((a,b)=>a+b)/4;
+ m.context.lamps.misl=at(10.3,17.6)||at(29,33.94)?'MAJOR_FLASHING':'NOMINAL';
+ m.weapons.countermeasures[0].amount=24-3*[11.3,12.55,12.92,15.44,30.61,31.98].filter(q=>t>=q).length;
+ f.ifcs.coupled=true;
+ return m
 }

@@ -1,4 +1,4 @@
-// MERIDIAN 1.0 LIVE | Master modes | NAV
+// MERIDIAN 1.1 LIVE | Master modes | NAV
 'use strict';
 var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
   const HOLD = 1.68;           // includes entry and return

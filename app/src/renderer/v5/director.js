@@ -25,7 +25,7 @@ class AutoDirector {
   this.quietUntil=0;this.tintUntil=0;this.armed=true;this.healthyAt=null;
   this.low=false;this.hull=false;this.air=false;this.alarms=[];this.alarmAt=-Infinity;
   this.gates={};this.near=false;this.readyDial=false;this.readyStamp=-Infinity;
-  this.dial='clock';this.dialAt=0;
+  this.departed=false;this.dial='clock';this.dialAt=0;
  }
  // Delay entering and leaving contextual instruments independently.
  stable(key,value,now,ms){
@@ -120,7 +120,7 @@ class AutoDirector {
      (now-this.candidate.at>=(want==='crew'&&['pilot','gunner'].includes(current)?1320:CFG.stable)&&this.count>=2)){
      if(current==='quantum'&&want==='pilot')ending=this.finish(m,now);
      else if(want!=='quantum')this.transit=null;
-     this.home=want;this.since=now;this.candidate=null;this.cancel(now);
+     this.home=want;this.since=now;this.departed=false;this.candidate=null;this.cancel(now);
      this.near=false;this.readyDial=false;this.gates={};
      this.readyStamp=-Infinity;this.page=m;this.dialAt=now
    } else {
@@ -178,9 +178,13 @@ class AutoDirector {
       ((finite(f.vsi)&&f.vsi<-.5)||((!finite(f.vsi)||f.vsi<=.5)&&inside(f.speedMps,0,CFG.slow)));
     const leave=!gear||!inside(f.radarAltitude,0,CFG.leaveAGL);
     if(m.flags?.landed){
-      this.near=false;delete this.gates.in;delete this.gates.out;
+      this.near=false;this.departed=false;delete this.gates.in;delete this.gates.out;delete this.gates.climb;
     }else{
-      if(this.stable('in',gear&&near,now,CFG.approachIn))this.near=true;
+      if(this.stable('climb',this.near&&finite(f.vsi)&&f.vsi>1.1,now,490)){
+        this.near=false;this.departed=true;delete this.gates.in
+      }
+      if(!gear||f.vsi<-.65)this.departed=false;
+      if(this.stable('in',!this.departed&&gear&&near,now,CFG.approachIn))this.near=true;
       if(this.stable('out',leave,now,CFG.approachOut))this.near=false
     }
     const nav=f.masterMode==='NAV'||x.op==='QUANTUM_NAVIGATION'||q.state==='ALIGNING';

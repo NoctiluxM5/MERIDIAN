@@ -1,10 +1,10 @@
 {
   "name": "meridian-flight-instruments",
   "productName": "MERIDIAN",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "MERIDIAN 1.0 LIVE · Read-only flight instruments for a 960 × 640 display",
+  "description": "MERIDIAN 1.1 LIVE · Read-only flight instruments for a 960 × 640 display",
   "main": "src/main.cjs",
   "dependencies": {
     "@grpc/grpc-js": "1.14.7",

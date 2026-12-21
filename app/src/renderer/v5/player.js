@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is preload.onTelemetry. No fixture is loaded in index.html.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.0 DEMO':'MERIDIAN 1.0 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.1 DEMO':'MERIDIAN 1.1 LIVE');
 let engine=new Motion(),cursor=-1,timebase=null,visible=true,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='',errorAt=-Infinity;
 const splash=document.getElementById('loading');
 function displayError(e){
@@ -29,10 +29,11 @@ function statusEvent(s){
 }
 function drive(ms){
  if(showcase){
-  const local=(ms-timebase)%(DURATION*1000),index=floor(local/50);
+  const short=window.location.hash==='#highlights';
+  const local=(ms-timebase)%((short?60:DURATION)*1000),index=floor(local/50);
   if(index<cursor){engine=new Motion();cursor=-1;signals.frames.length=0}
   while(cursor<index){
-   const sample=sampleFrame(++cursor);
+   const sample=short?flightCheck(++cursor):sampleFrame(++cursor);
    engine.step(sample,cursor*50);if(sample)frameSample(sample,cursor*50)
   }
   engine.step(null,local);return [engine.sample(local),local/1000]
@@ -50,7 +51,7 @@ function launchTitle(age,scene){
  isolate(1-smo(age,1.266,1.604),()=>rect(0,0,W,H,BG));
  isolate(1-smo(age,.996,1.253),()=>{
    Meridian.word(ctx,480,356,55,INK,soft(age,.09,.76),2+8*(1-smo(age,.12,.72))+8*smo(age,1,1.29));
-   isolate(soft(age,.44,.79),()=>label(showcase?'1.0   DEMO':'1.0   LIVE',480,454,DIM,'center',18,4.2));
+   isolate(soft(age,.44,.79),()=>label(showcase?'1.1   DEMO':'1.1   LIVE',480,454,DIM,'center',18,4.2));
  });
  // Keep the header text clear until the moving symbol has reached the margin.
  isolate(1-smo(age,1.432,1.609),()=>rect(89,24,362,73,BG));
@@ -77,7 +78,8 @@ function draw(){
     launchTitle((ms-timebase)/1000,scene);
     if(showcase&&!startedInClock){
      // Keep the demo mark outside the name and arc of the active dial.
-     rect(892,614,68,26,BG);type('DEMO',926,632,16,SIGNAL,'center',1.6,600,'B',62)
+     const x=scene==='quad'?65:926;
+     rect(x-34,614,68,26,BG);type('DEMO',x,632,16,SIGNAL,'center',1.6,600,'B',62)
     }
    }finally{ctx.restore()}
    splash.hidden=true;

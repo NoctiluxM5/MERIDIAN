@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs');
 const {HardwareSampler}=require('./hardware.cjs');
 const {LiveService}=require('./telemetry/live-service.cjs');
 const {physical,pick,layout}=require('./displays.cjs');
-const name='MERIDIAN 1.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const name='MERIDIAN 1.1',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
 app.setAppUserModelId('Meridian.FlightInstruments.Desktop');
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
@@ -22,6 +22,7 @@ let preferred='auto',steady=false;
 function persist(){try{fs.writeFileSync(cfgFile,JSON.stringify({target:preferred,steady}))}catch{log('Display settings could not be saved')}}
 
 try{const cfg=JSON.parse(fs.readFileSync(cfgFile,'utf8')),v=cfg.target;steady=cfg.steady===true;if(typeof v==='string')preferred=v}catch{}
+let highlights=arg(process.argv,'highlights');
 let demo=arg(process.argv,'demo'),windowOnly=arg(process.argv,'windowed')||(demo&&!arg(process.argv,'screen'));
 let win,settings,tray,hardware,link,screenTimer,closing=false,hidden=false,changing=false;
 let target=null,scene='clock',lastSample=null,latest=null,loaded=false,restarts=0,layoutSig='';
@@ -77,7 +78,8 @@ function show(){
  if(target){win.showInactive()}else{if(win.isMinimized())win.restore();win.show();win.focus()}
  send('control',{visible:true});updateTray()
 }
-function chooseMode(isDemo,asWindow){
+function chooseMode(isDemo,asWindow,short=false){
+ highlights=isDemo&&short;
  const changed=demo!==isDemo;
  demo=isDemo;windowOnly=asWindow;hidden=false;
  if(changed){latest=null;scene='clock';loaded=false;monitorHardware();restartLink()}
@@ -91,7 +93,7 @@ function updateTray(){
  const subtitle=statusNames[linkKind]||'请查看连接状态';
  const where=target?physical(target).join(' × '):'窗口';
  const entries=[
-  {label:'MERIDIAN 1.0   /   '+mode+'   ·   '+where,enabled:false},
+  {label:'MERIDIAN 1.1   /   '+mode+'   ·   '+where,enabled:false},
   {label:subtitle,enabled:false},
   {type:'separator'},
   {label:hidden?'显示仪表':'显示或定位仪表',click:show},
@@ -103,9 +105,10 @@ function updateTray(){
        type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
   ]},
   {type:'separator'},
-  {label:'量子合灯后常亮（关闭联闪）',type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:!hidden,steady});updateTray()}},
+  {label:'警示灯常亮（关闭量子与战斗联闪）',type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:!hidden,steady});updateTray()}},
   {label:'设置遥测口令…',enabled:!demo,click:configure},
   {label:'重新连接',enabled:!demo,click:restartLink},
+  {label:'预览 1.1 新动效 · 60 秒',click:()=>chooseMode(true,windowOnly,true)},
   {label:demo?'返回实时监控':'播放离线演示',click:()=>chooseMode(!demo,demo?false:windowOnly)},
   {label:'打开本地日志目录',click:()=>shell.openPath(profile)},
   {type:'separator'},
@@ -147,7 +150,7 @@ function place(force=false){
    if(restarts++<2)setTimeout(()=>{if(w===win)place(true)},750);
    else {dialog.showErrorBox(name,'仪表绘制进程未能启动，请重新解压完整文件夹并查看本地日志。');app.quit()}
  });
- w.loadFile(path.join(ui,demo?'demo.html':'index.html')).then(()=>{
+ w.loadFile(path.join(ui,demo?'demo.html':'index.html'),demo&&highlights?{hash:'highlights'}:{}).then(()=>{
    if(w!==win||!alive(w))return;
    loaded=true;
    send('telemetry-status',{kind:linkKind});
@@ -171,7 +174,7 @@ function configure(){
 }
 function handleSecond(args){
  if(arg(args,'configure')){if(demo)chooseMode(false,false);configure();return}
- if(arg(args,'demo'))chooseMode(true,!arg(args,'screen'));
+ if(arg(args,'demo'))chooseMode(true,!arg(args,'screen'),arg(args,'highlights'));
  else if(arg(args,'live')||arg(args,'windowed'))chooseMode(false,arg(args,'windowed'));
  else show()
 }
