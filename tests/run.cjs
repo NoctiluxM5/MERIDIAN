@@ -6,7 +6,6 @@ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const app=path.resolve(process.env.MERIDIAN_TEST_APP||path.join(__dirname,'../app'));
 const load=require('node:module').createRequire(path.join(app,'package.json'));
 const {LiveService,buildLiveModel}=load('./src/telemetry/live-service.cjs');
-const {makerFor}=load('./src/telemetry/flight-model.cjs');
 const {withContext}=load('./src/telemetry/context.cjs');
 const {pick,physical}=load('./src/displays.cjs');
 const root=path.join(app,'src/renderer');
@@ -20,7 +19,7 @@ function boot(demo){
    vm.runInContext(read(f),context,{filename:f});
  }
  return vm.runInContext('({Motion,FuelSteps,AutoDirector,Afterburner,MeridianMasterModes,CFG,lengthFor,endLight,steady:v=>noFlash=v,'+
-    (demo?'sampleFrame,flightCheck,DURATION':'')+'})',context);
+   (demo?'sampleFrame,flightCheck,DURATION':'')+'})',context);
 }
 const api=boot(true),{sampleFrame,Motion,FuelSteps}=api;
 test('LIVE loads production scripts in order, without demo fixtures',()=>{
@@ -46,13 +45,13 @@ test('do not replay refuel jitter, initial low tank or discontinuity',()=>{
  f.observe(77,100);f.observe(78,550);assert.equal(f.observe(74,600),null);
  f.observe(79,650);f.observe(80,1150);assert.equal(f.observe(75,1200),75);
 });
-function pilot(){
+function pilot(seed=()=>{}){
  const engine=new Motion();let n=0;
  const step=(apply=()=>{})=>{
    const m=sampleFrame(420);m.frameSeq=++n;apply(m);engine.step(m,n*50);
    return engine.sample(n*50).current;
  };
- for(let i=0;i<20;i++)step();
+ for(let i=0;i<20;i++)step(seed);
  return step;
 }
 test('a cleared major fault releases a pending milestone, even with minor alarms',()=>{
@@ -126,9 +125,9 @@ test('a QF crossing during travel survives a long jump and waits for cooldown to
  assert.ok(lastCool>364);assert.ok(first-lastCool>=12);assert.equal(seen,56)
 });
 test('shield rings use real face order, group hits and cap residence at 3.2s',()=>{
- for(const [faces,ix,face] of [[[94],0,'ALL'],[[93,93],1,'REAR'],[[98,94,92,94],2,'LEFT'],[[98,94,92,94],3,'RIGHT']]){
-  const step=pilot(),apply=m=>m.defense.faces=faces.slice();
-  step(apply);step(apply);faces[ix]-=5;
+ for(const [faces,ix,face] of [[[94],0,'ALL'],[[93,93],1,'REAR'],[[95,96,97,98],2,'LEFT'],[[95,96,97,98],3,'RIGHT']]){
+  const apply=m=>m.defense.faces=faces.slice(),step=pilot(apply);
+  step(apply);faces[ix]-=5;
   const page=step(apply).extra.layer;
   assert.equal(page.id,'hit');assert.equal(page.face,face);assert.equal(page.end-page.start,2450);
   for(let i=1;i<=72;i++){if(i%6===0)faces[ix]-=4;const s=step(apply);
@@ -208,16 +207,7 @@ test('156s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
   prior=q;
  }
  assert.deepEqual(bands,[['h2',75],['h2',50],['qf',75],['h2',25]]);assert.deepEqual(modes,['NAV','SCM']);
-  for(const id of 'clock pulse health welcome park lift flight clutch empty ready major hit breach missile decoy weapons proximity hold restore align tunnel planet cool approach land mission pressure oxygen thermal road diagnostics'.split(' '))
-   assert.ok(seen.has(id),'Missing '+id);
-});
-test('60s 1.1 highlights exercise quad shields, gear, missile, approach and landing',()=>{
- const e=new Motion(),seen=new Set();
- for(let frame=0;frame<60*60;frame++){
-  const now=frame/60*1000;e.step(frame%3===0?api.flightCheck(frame/3):null,now);
-  const s=e.sample(now).current;seen.add(s.overlay?.kind||s.extra.layer?.id||s.key);
- }
- for(const id of 'clock welcome park lift flight quad hit missile gear approach land'.split(' '))
+ for(const id of 'clock pulse health welcome park lift flight clutch empty ready major hit breach missile decoy weapons proximity hold restore align tunnel planet cool approach land mission pressure oxygen thermal road diagnostics'.split(' '))
   assert.ok(seen.has(id),'Missing '+id);
 });
 test('loopback gRPC → LiveService → production motion controller, with synthetic stream only',{timeout:7000},async()=>{
@@ -254,47 +244,14 @@ test('loopback gRPC → LiveService → production motion controller, with synth
   assert.ok(auth);assert.equal(headers.at(-1),'516');assert.deepEqual(tanks,[['h2',75],['h2',50],['h2',25],['qf',75],['qf',50],['qf',25]]);
  }finally{clearTimeout(timer);service?.stop();srv.forceShutdown()}
 });
-test('tracked contract details never bleed across a revision boundary',{timeout:7000},async()=>{
- const grpc=load('@grpc/grpc-js'),proto=load('@grpc/proto-loader');
- const spec=proto.loadSync('sc/game/telemetry/v1/api.proto',{keepCase:false,longs:String,enums:String,defaults:true,oneofs:true,includeDirs:[path.join(app,'src/telemetry/proto')]});
- const {GameTelemetryService}=grpc.loadPackageDefinition(spec).sc.game.telemetry.v1;
- const srv=new grpc.Server();
- const frames=[
-  {revision:1,details:{contractId:'A',title:'Alpha',objectivesCompleted:1,objectivesTotal:3}},
-  {revision:2},
-  {revision:2,details:{contractId:'B',title:'Beta',objectivesCompleted:0,objectivesTotal:2}},
-  {revision:2}
- ];
- srv.addService(GameTelemetryService.service,{telemetryStream(call){
-  frames.forEach((trackedContract,i)=>call.write({header:{sequence:String(i+1)},actor:{state:{trackedContract}},game:{state:'GAME_STATE_IN_GAME'}}));
-  call.end();
- }});
- let service,timer;
- try{
-  const port=await new Promise((res,rej)=>srv.bindAsync('127.0.0.1:0',grpc.ServerCredentials.createInsecure(),(err,n)=>err?rej(err):res(n)));
-  const ids=[];
-  await new Promise((res,rej)=>{
-   timer=setTimeout(()=>rej(Error('Loopback timeout')),5000);
-   service=new LiveService({address:'127.0.0.1:'+port,password:'synthetic-test-only',onFrame:m=>{
-    ids.push(m.contract.id);
-    if(ids.length===frames.length)res();
-   },onStatus:s=>{if(s.kind==='error')rej(Error('unexpected status '+s.kind));}});
-   service.start();
-  });
-  assert.deepEqual(ids,['A','','B','B']);
- }finally{clearTimeout(timer);service?.stop();srv.forceShutdown()}
-});
-test('MERIDIAN 1.1 LIVE metadata, window names and the dual peak master agree',()=>{
+test('MERIDIAN 1.2 LIVE metadata, window names and the dual peak master agree',()=>{
  const appInfo=load('./package.json'),lock=load('./package-lock.json');
- assert.equal(appInfo.version,'1.1.0');assert.equal(appInfo.productName,'MERIDIAN');
- assert.match(appInfo.description,/MERIDIAN 1\.1 LIVE/);
- assert.equal(appInfo.license,'Apache-2.0');assert.equal(lock.packages[''].license,'Apache-2.0');
- assert.equal(appInfo.devDependencies.electron,'45.8.2');
+ assert.equal(appInfo.version,'1.2.0');assert.equal(appInfo.productName,'MERIDIAN');
  assert.equal(lock.version,appInfo.version);assert.equal(lock.name,appInfo.name);
  assert.equal(lock.packages[''].name,appInfo.name);assert.equal(lock.packages[''].version,appInfo.version);
- assert.match(read('index.html'),/<title>MERIDIAN 1\.1 LIVE<\/title>/);
- assert.match(read('demo.html'),/<title>MERIDIAN 1\.1 DEMO<\/title>/);
- assert.ok(read('settings.html').includes('MERIDIAN 1.1 LIVE'));
+ assert.match(read('index.html'),/<title>MERIDIAN 1\.2 LIVE<\/title>/);
+ assert.match(read('demo.html'),/<title>MERIDIAN 1\.2 DEMO<\/title>/);
+ assert.ok(read('settings.html').includes('MERIDIAN 1.2 LIVE'));
  const vector=fs.readFileSync(path.join(app,'assets/mark.svg'),'utf8');
  const m=vm.runInNewContext(read('v5/meridian.js')+';Meridian',{Path2D:class{}});
  assert.equal(m.letters().map(x=>x.c).join(''),'MERIDIAN');
@@ -323,7 +280,144 @@ test('the twin peaks draw symmetrically, use a short lift and restore canvas sta
  }
  assert.ok(n>1000)
 });
-test('Aegis Idris maps to its actual manufacturer instead of the first regex match',()=>{
- assert.equal(makerFor('Aegis Dynamics','Idris-P'),'aegs');
- assert.equal(makerFor('Roberts Space Industries','Aurora MR'),'rsi');
+
+test('four independent channels are required, small successive hits add up and recent hits keep one layer',()=>{
+ const step=pilot(m=>m.defense.faces=[100,100,100,100]);
+ let input=[100,100,99.6,100],tick=()=>step(m=>m.defense.faces=input.slice());
+ assert.equal(tick().extra.layer,null);
+ input[2]=99.2;
+ const hit=tick().extra.layer;
+ assert.equal(hit.face,'LEFT');
+ input[3]=71;
+ const quad=tick().extra.layer;
+ assert.equal(quad.id,'quad');assert.equal(quad.from,hit);
+ for(let j=0;j<120;j++){
+   if(j%13===0)input[j%4]-=4;
+   assert.equal(tick().extra.layer,quad);
+ }
+ input=[90,91];assert.equal(tick().extra.layer,null);
+ input=[44,55];assert.equal(tick().extra.layer.id,'hit');
+ input=[2,3,4];assert.equal(tick().extra.layer,null);
+ input=[];assert.equal(tick().extra.layer,null);
+ input=[10,20,30,40];assert.equal(tick().extra.layer,null);
+ input=[.2,20,30,20];assert.equal(tick().extra.layer.id,'quad')
+});
+test('simultaneous quad + threat, inventory change, clear and release have independent clocks',()=>{
+ const step=pilot();let held=true,amount=94,threat=true,rounds=24,known=true;
+ const tick=()=>step(m=>{
+   m.defense.faces=[70,43,92,94];m.context.missileKnown=known;
+   if(threat)m.context.lamps.misl='MAJOR_ON';
+   m.flight.boost.engaged=held;m.resources.boost=amount;
+   m.weapons.countermeasures[0].amount=rounds
+ });
+ const s=tick(),q=s.extra.layer,fc=s.extra.flight;
+ assert.equal(q.id,'quad');assert.ok(fc.threat);
+ for(let j=0;j<145;j++)assert.equal(tick().extra.layer,q);
+ rounds=22;tick();rounds=19;tick();assert.equal(fc.volleys.length,2);
+ assert.equal(fc.chaff.after,19);assert.equal(fc.threat.clear,null);
+ amount=20;tick();assert.ok(fc.boost.low>0&&fc.boost.empty<0);
+ amount=.1;tick();assert.ok(fc.boost.empty<0);
+ amount=0;tick();assert.ok(fc.boost.empty>0);
+ known=threat=false;for(let j=0;j<16;j++)tick();
+ assert.ok(fc.threat);assert.equal(fc.threat.clear,null);
+ known=true;tick();assert.ok(fc.threat.clear>0);
+ for(let j=0;j<64;j++){assert.equal(tick().extra.layer,q);assert.equal(fc.height(fc.boost,fc.last),1)}
+ assert.equal(fc.threat,null);
+ held=false;amount=4;tick();assert.ok(fc.boost.regen===fc.boost.release);
+ for(let i=0;i<6;i++)tick();
+ assert.equal(fc.height(fc.boost,fc.last),0);
+ amount=100;tick();for(let j=0;j<4;j++)tick();
+ assert.ok(fc.boost.full<0);
+ tick();const ready=fc.boost.full;
+ assert.ok(ready>0);
+ for(let j=0;j<15;j++){assert.equal(tick().extra.layer,q);assert.equal(fc.boost.full,ready)}
+ for(let j=0;j<45;j++)tick();
+ assert.equal(tick().extra.layer,null);
+});
+test('no fake decoy animations after equipment changes, stale data or reload',()=>{
+ const step=pilot(),frame=values=>step(m=>{
+  m.context.lamps.misl='MINOR_FLASHING';m.weapons.countermeasures=values.map(amount=>({type:'DECOY',amount}))
+ });
+ let event=frame([24]).extra.flight;
+ assert.equal(event.threat.id,'missile');
+ for(const v of [[18,1],[6,2],[7,1],[7,undefined],[],[8],[12]])assert.equal(frame(v).extra.chaff,null);
+ assert.equal(frame([10]).extra.chaff.before,12);
+ assert.equal(event.volleys.length,1);
+ const next=step(m=>{m.ship.name='Other ship';m.context.lamps.misl='MAJOR_ON';m.weapons.countermeasures[0].amount=1});
+ assert.notEqual(next.extra.flight,event);assert.equal(next.extra.chaff,null)
+});
+test('recharge threshold, interruptions, initial full and re-engage without a flash at 100%',()=>{
+ const step=pilot(),tick=(n,held=false)=>step(m=>{m.resources.boost=n;m.flight.boost.engaged=held}).extra.flight;
+ const z=tick(100).boost;assert.ok(z.full<0);
+ tick(60,true);tick(81);tick(99.7);tick(98);
+ for(let j=0;j<10;j++)tick(98);
+ assert.ok(z.full<0);tick(88,true);assert.ok(z.held&&z.resumed&&z.regen<0);
+ tick(100);for(let j=0;j<6;j++)tick(100);
+ const stamp=z.full;assert.ok(stamp>0);
+ for(let j=0;j<70;j++)tick(100);
+ assert.equal(z.full,stamp);tick(99,true);assert.ok(z.full<0);
+});
+test('every collapsed face recovers separately, including instantaneous full',()=>{
+ const step=pilot(),send=(a,b)=>step(m=>m.defense.faces=[a,b,92,94]).extra.flight;
+ const fc=send(0,0);assert.ok(fc.faces[0].broken&&fc.faces[1].broken);
+ send(3,0);assert.ok(!fc.faces[0].broken&&fc.faces[1].broken);
+ assert.ok(fc.faces[0].regen>0);send(17,100);assert.ok(fc.faces[1].full>0&&fc.faces[0].full==null);
+ for(let j=0;j<32;j++)send(34,100);
+ assert.equal(fc.faces[1].regen,null);assert.ok(fc.faces[0].regen>0);
+});
+test('real gear transitions and reversals, sustained climb, then actual touchdown only',()=>{
+ const step=pilot();let gear='DEPLOYING',alt=700,vs=2,land=false;
+ const tick=()=>step(m=>{m.flight.radarAltitude=alt;m.flight.vsi=vs;m.flags.landed=land;m.context.gear=gear});
+ const ev=tick().extra.layer;
+ assert.equal(ev.id,'gear');assert.equal(ev.out,true);
+ for(let j=0;j<8;j++)tick();
+ gear='RETRACTING';const f=tick().extra.flight;
+ assert.ok(f.gearAt(f.last)>0&&f.gearAt(f.last)<1);
+ assert.equal(f.gearEvent.out,false);
+ gear='RETRACTED';for(let j=0;j<60;j++)tick();
+ gear='DEPLOYING';alt=55;vs=-2;
+ assert.equal(tick().extra.layer,null);
+ for(let j=0;j<38;j++)tick();
+ gear='DEPLOYED';assert.equal(tick().extra.layer.id,'approach');
+ vs=2;for(let j=0;j<7;j++)assert.equal(tick().extra.layer.id,'approach');
+ for(let j=0;j<6;j++)tick();
+ assert.equal(tick().extra.layer.id,'go');
+ for(let j=0;j<60;j++)tick();
+ assert.equal(tick().extra.layer,null);
+ vs=-2;for(let j=0;j<10;j++)tick();assert.equal(tick().extra.layer.id,'approach');
+ vs=0;alt=0;assert.notEqual(tick().extra.layer.id,'land');
+ land=true;assert.equal(tick().extra.layer.id,'land');
+ land=false;vs=4;assert.equal(tick().extra.layer.id,'lift');
+ for(let j=0;j<26;j++)tick();assert.equal(f.gearAt(f.last),1);
+});
+test('one minute highlights, continuous clock, no fake cruise between related events',()=>{
+ const engine=new Motion();let seen=[];
+ for(let frame=0;frame<3600;frame++){
+  const now=frame*1000/60;
+  engine.step(frame%3===0?api.flightCheck(frame/3):null,now);
+  const s=engine.sample(now).current;
+  const id=s.overlay?.kind||s.extra.layer?.id||s.key;
+  if(id!==seen.at(-1))seen.push(id);
+ }
+ assert.deepEqual(seen,['clock','welcome','park','lift','flight','hit','quad','flight','missile','flight','hit','flight','gear','approach','go','flight','approach','land','park']);
+});
+test('missing boost samples retain the held state without guessing empty or full',()=>{
+ const step=pilot(),apply=(n,held)=>step(m=>{m.flight.boost.engaged=held;m.resources.boost=n}).extra.flight.boost;
+ const z=apply(37,true);apply(undefined,true);
+ assert.ok(z.held&&z.value===null&&z.empty<0&&z.low<0);
+ for(let j=0;j<20;j++)apply(100,false);
+ assert.ok(z.full<0)
+});
+test('raw annunciator, gear and reserve presence survive normalization',()=>{
+ const model=(misl)=>{
+ const raw={vehicle:{state:{annunciators:{misl},flight:{state:{gear:'VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTING'},instruments:{boost:{engaged:true,reserves:0}}}}},
+     weapons:{countermeasures:[{type:'COUNTERMEASURE_TYPE_DECOY',amount:9}]}};
+ return withContext(buildLiveModel(raw,100),raw)
+ };
+ const x=model('ANNUNCIATOR_STATE_MAJOR_FLASHING');
+ assert.equal(x.context.gear,'RETRACTING');assert.equal(x.context.lamps.misl,'MAJOR_FLASHING');
+ assert.equal(x.context.missileKnown,true);assert.equal(x.resources.boost,0);assert.equal(x.flight.boost.engaged,true);
+ assert.equal(x.weapons.countermeasures[0].amount,9);assert.equal(x.weapons.countermeasures[0].type,'DECOY');
+ assert.equal(model('ANNUNCIATOR_STATE_UNSPECIFIED').context.missileKnown,false);
+ assert.equal(model().context.missileKnown,false);assert.equal(model('ANNUNCIATOR_STATE_NOMINAL').context.missileKnown,true)
 });

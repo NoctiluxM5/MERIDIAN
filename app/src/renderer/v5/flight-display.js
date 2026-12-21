@@ -204,7 +204,7 @@ function upperRight(t,m,q,salvo){
  const dt=t-q.incoming,stop=q.clear-q.incoming;
  const pos=quiet?1:onoff(t,q.incoming,q.incoming+.263,q.clear,q.clear+.262);
  const face=bandPaint(min(dt,stop)-.269,.813,.664);
- field(648,26,75,960,pos,face,()=>{
+ field(648,26,75,document.body.dataset.device==='mobile'?1008:960,pos,face,()=>{
    wordAt('MISSILE',913,84,60,BG,'right',1.54,246)
  });
  const op=quiet?1:onoff(t,q.incoming+.104,q.incoming+.397,q.clear,q.clear+.197);
@@ -955,5 +955,5 @@ function render(s,t,e,damage){
  }else arrival(flight,t,fc,e);
  return true
 }
-return {render,rim}
+return {render,rim,upperRight,lowerRight,inventory,ringEvent,compassOrder,alertCore,arrowShip,bandPaint,readPct}
 })();

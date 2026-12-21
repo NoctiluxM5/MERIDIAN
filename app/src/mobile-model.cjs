@@ -1,0 +1,41 @@
+'use strict';
+// Send only inputs read by the instrument. Never forward raw game, account, host or profile objects.
+const pick=(o,names)=>Object.fromEntries(names.split(' ').flatMap(key=>{
+ const v=o?.[key];
+ if(typeof v==='boolean'||Number.isFinite(v))return [[key,v]];
+ if(typeof v==='string')return [[key,v.slice(0,180)]];
+ return [];
+}));
+const array=(v,n=96)=>Array.isArray(v)?v.slice(0,n):[];
+function gauges(){
+ let last=null,revision=0;
+ return m=>{
+  const c=m.contract||{};
+  if(last!==c.id){revision++;last=c.id}
+  const pods=m.weapons?.countermeasures;
+  const values=array(m.defense?.faces,8);
+  return {
+   source:'live',...pick(m,'frameSeq timestamp'),
+   ship:m.ship?pick(m.ship,'name manufacturer'):null,
+   flags:pick(m.flags,'hasVehicle landed shieldPowered onFoot spooled'),
+   context:{...pick(m.context,'game role motion op turret kind gear menuOpen missileKnown'),
+    lamps:pick(m.context?.lamps,'misl prox pwr thr shld cool qdrv wpn radr')},
+   flight:{...pick(m.flight,'speedMps heading masterMode altitude radarAltitude vsi gForce'),
+    boost:pick(m.flight?.boost,'engaged critical output reserves'),ifcs:pick(m.flight?.ifcs,'coupled gSafe cruise')},
+   resources:pick(m.resources,'h2 qf boost'),
+   quantum:pick(m.quantum,'dest state etaSeconds remainingM calibration spool'),
+   vitals:pick(m.vitals,'health oxygen hunger thirst heartRate bodyTemp gravity pressure envTemp breathable'),
+   defense:{...pick(m.defense,'shield hull'),faces:values.every(Number.isFinite)?values:[]},
+   systems:array(m.systems).map(z=>pick(z,'online')),
+   location:{hierarchy:array(m.location?.hierarchy).filter(z=>typeof z==='string').slice(-1).map(z=>z.slice(0,70)),...pick(m.location,'jurisdiction')},
+   weapons:{...pick(m.weapons,'available groupIndex preset'),list:array(m.weapons?.list).map(z=>pick(z,'powered ready preset')),
+    countermeasures:array(pods).map(z=>pick(z,'type amount'))},
+   contract:{id:c.id?String(revision):'',...pick(c,'completed total objective')},
+   telemetry:pick(m.telemetry,'fps ping serverFps packetLoss frameTime')
+  }
+ }
+}
+function hardware(data){
+ return pick(data,'cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB')
+}
+module.exports={gauges,hardware};

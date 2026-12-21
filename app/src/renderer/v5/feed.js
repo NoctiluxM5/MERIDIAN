@@ -1,5 +1,5 @@
 'use strict';
-// Synthetic 20 Hz showcase. Loaded only by demo.html. No page or animation is selected here.
+// Synthetic 20 Hz showcase. Loaded only by the two DEMO entry points. No page or animation is selected here.
 const DURATION=156;
 function sampleFrame(i){
  // Leave time for fuel after drive cooldown, without forcing a page.
@@ -74,5 +74,21 @@ function flightCheck(i){
  m.context.lamps.misl=at(10.3,17.6)||at(29,33.94)?'MAJOR_FLASHING':'NOMINAL';
  m.weapons.countermeasures[0].amount=24-3*[11.3,12.55,12.92,15.44,30.61,31.98].filter(q=>t>=q).length;
  f.ifcs.coupled=true;
+ return m
+}
+
+// A continuous 64 s check of take-off, quantum drive, defence and landing.
+// Only samples are spliced, never page IDs. Both consumers run the same router.
+function mobileTour(i){
+ const m=i<60?sampleFrame(i):i<220?flightCheck(i-60):i<610?sampleFrame(i+1300):i<954?flightCheck(i-470):flightCheck(i-134);
+ if(m){
+  m.frameSeq=i;
+  if(i>=220&&i<610){
+   if(m.flight.masterMode!=='NAV'){m.defense.faces=[100,100,100,100];m.defense.shield=100}
+   m.weapons.groupIndex=0;m.weapons.preset='Main battery';
+   m.resources.h2=90
+  }
+  if(i>=610){m.resources.qf=75;m.resources.h2=90}
+ }
  return m
 }

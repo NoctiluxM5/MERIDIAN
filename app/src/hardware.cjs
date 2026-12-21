@@ -64,7 +64,7 @@ class HardwareSampler {
     this.gpuLastTryAt = now;
     execFile(this.gpuPath, ['--query-gpu=' + GPU_QUERY, '--format=csv,noheader,nounits'], { timeout: 1600, windowsHide: true }, (err, stdout) => {
       this.gpuBusy = false;
-      if (err) return;
+      if (err || !this.timer) return;
       const line = String(stdout).trim().split(/\r?\n/)[0] || '';
       const parts = line.split(',').map(s => s.trim());
       if (parts.length < 7) return;

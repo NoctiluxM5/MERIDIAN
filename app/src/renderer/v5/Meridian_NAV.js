@@ -1,4 +1,4 @@
-// MERIDIAN 1.1 LIVE | Master modes | NAV
+// MERIDIAN 1.2 LIVE | Master modes | NAV
 'use strict';
 var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
   const HOLD = 1.68;           // includes entry and return
@@ -278,8 +278,8 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
       console.warn('MERIDIAN master modes require the V5 display and 96 bearing strokes.');return;
     }
     const nativeStage=stage;
-    stage=function signalMasterStage(h,t){
-      const q=tracker.sample(h,t);
+    stage=function signalMasterStage(h,t,forced){
+      const q=forced===undefined?tracker.sample(h,t):forced;
       nativeStage(h,t);
       if(!q)return;
       const {ev,e,link}=q, s=h.current;

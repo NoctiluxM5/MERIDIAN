@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 from zipfile import ZipFile
-from package import APP_DIR, LAUNCHERS, PIN, SENSOR_LICENSE_DIR, file_list, VERSION, LABEL
+from package import APP_DIR, LAUNCHERS, PIN, SENSOR_LICENSE_DIR, file_list, VERSION, LABEL, EXTRAS
 
 def require(condition, message):
     if not condition:
@@ -29,6 +29,15 @@ def verify(archive):
         require(set(mapped)==names-{'INTEGRITY-SHA256.txt'},'Incomplete manifest')
         for n,h in mapped.items():
             require(hashlib.sha256(read(n)).hexdigest()==h==PIN.get(n,h),f'Bad checksum {n}')
+        for path,h in EXTRAS.items():
+            require(mapped.get(APP_DIR+path)==h,'Dependency mismatch '+path)
+        for name,file in file_list():
+            b=file.read_bytes()
+            if name.endswith('.cmd'):
+                b=b.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
+            elif not name.startswith(APP_DIR+'node_modules/') and file.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
+                b=b.replace(b'\r\n',b'\n')
+            require(read(name)==b,'Does not match source: '+name)
         require(read('runtime/MERIDIAN.exe')[:2]==b'MZ','Missing Windows runtime')
         for name in LAUNCHERS:
             require(b'\r\n' in read(name),f'Bad line endings {name}')
@@ -38,13 +47,13 @@ def verify(archive):
         require(app.get('license')=='Apache-2.0','Unexpected app license')
         for required in ('LICENSE','NOTICE','TRADEMARK.md',SENSOR_LICENSE_DIR+'README.md',SENSOR_LICENSE_DIR+'MPL-2.0.txt'):
             require(required in names,f'Missing legal notice {required}')
-        for entry in ('index','demo','settings'):
+        for entry in ('index','demo','settings','mobile','pair'):
             base=APP_DIR+'src/renderer/'
             html=read(base+entry+'.html').decode()
             for script in re.findall(r'script src="([^"]+)"',html):
                 require(base+script in names,f'Missing script {script}')
             require(('v5/feed.js' in html)==(entry=='demo'),'Mixed entry points')
-        print(f'OK {len(names)} files, {len(PIN)} pinned dependencies, version {app["version"]}')
+        print(f'OK {len(names)} files, {len(PIN)+len(EXTRAS)} pinned dependencies, version {app["version"]}')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

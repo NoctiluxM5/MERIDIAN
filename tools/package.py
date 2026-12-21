@@ -13,16 +13,18 @@ VERSION = json.loads((APP/'package.json').read_text(encoding='utf8'))['version']
 LABEL = 'MERIDIAN-' + VERSION.rsplit('.',1)[0] + '-LIVE-win-x64'
 APP_DIR = 'runtime/resources/app/'
 PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
-LAUNCHERS = ('Start-Live.cmd', 'Start-Preview.cmd', 'Start-Demo.cmd',
-             'Start-Demo-Screen.cmd', 'Start-1.1-Demo.cmd', 'Configure-Telemetry.cmd', 'Start-SensorBridge.cmd')
+EXTRAS = json.loads((ROOT/'tools/mobile-runtime.json').read_text(encoding='utf8'))
+ADDED = {'node_modules/ws':'8.23.4', 'node_modules/qrcode-terminal':'0.12.0'}
+LAUNCHERS = ('Start-Desktop.cmd','Start-Mobile.cmd','Start-Mobile-Demo.cmd','Start-Live.cmd', 'Start-Preview.cmd', 'Start-Demo.cmd',
+             'Start-Demo-Screen.cmd','Start-1.1-Demo.cmd', 'Configure-Telemetry.cmd', 'Start-SensorBridge.cmd')
 DOCS = {'docs/START-HERE.html':'START-HERE.html','docs/START-HERE.md':'START-HERE.md', 'docs/INSTRUMENTS.md':'FEATURE-GUIDE.md',
-        'CHANGELOG.md':'CHANGELOG.md', 'THIRD_PARTY.md':'THIRD_PARTY.md',
+        'CHANGELOG.md':'CHANGELOG.md','SECURITY.md':'SECURITY.md', 'THIRD_PARTY.md':'THIRD_PARTY.md',
         'LICENSE':'LICENSE', 'NOTICE':'NOTICE', 'TRADEMARK.md':'TRADEMARK.md'}
 SENSOR_NOTICES = ROOT / 'third_party' / 'sensor-runtime'
 SENSOR_LICENSE_DIR = 'licenses/sensor-runtime/'
 PATTERNS = ('package.json','package-lock.json','assets/icon.png','assets/icon.ico','assets/mark.svg','licenses/*-OFL.txt',
             'src/*.cjs','src/telemetry/*.cjs','src/telemetry/proto/sc/game/telemetry/v1/*.proto',
-            'src/renderer/*.html','src/renderer/settings.js','src/renderer/fonts/*.ttf',
+            'src/renderer/*.html','src/renderer/*.js','src/renderer/*.css','src/renderer/fonts/*.ttf',
             'src/renderer/v5/*.js','tools/sensors/SensorBridge.cs','tools/sensors/ensure-sensor-helper.ps1')
 
 def digest(data):
@@ -31,6 +33,14 @@ def digest(data):
 def file_list():
     yield from ((f,ROOT/'launch'/f) for f in LAUNCHERS)
     yield from ((target,ROOT/src) for src,target in DOCS.items())
+    for name,h in sorted(EXTRAS.items()):
+        item=APP/name
+        prefix='/'.join(PurePosixPath(name).parts[:2])
+        if (prefix not in ADDED or '..' in PurePosixPath(name).parts or item.is_symlink() or
+                not item.resolve().is_relative_to((APP/prefix).resolve()) or
+                not item.is_file() or digest(item.read_bytes())!=h):
+            raise ValueError('Missing or modified mobile dependency, run npm ci in app: '+name)
+        yield APP_DIR+name,item
     for pat in PATTERNS:
         matches = sorted(APP.glob(pat))
         if not matches:
@@ -60,10 +70,13 @@ def assemble(base, dest):
             raise ValueError('This release uses the supplied 45.8.2 runtime')
         old=json.loads(original.read(prefix+APP_DIR+'package-lock.json'))
         new=json.loads((APP/'package-lock.json').read_text(encoding='utf8'))
+        for name,version in ADDED.items():
+            if new['packages'].get(name,{}).get('version')!=version or name+'/package.json' not in EXTRAS:
+                raise ValueError('Mobile dependencies changed, refresh the pinned manifest: '+name)
         for name,record in new['packages'].items():
-            # Electron and its tooling are devDependencies only; the base portable
-            # runtime carries the production node_modules and must stay pinned.
-            if name and not record.get('dev') and old['packages'].get(name,{}).get('version')!=record.get('version'):
+            if name in ADDED:
+                continue
+            if name and old['packages'].get(name,{}).get('version')!=record.get('version'):
                 raise ValueError(f'Runtime dependencies changed, refresh the runtime first: {name}')
         with ZipFile(dest,'x',compression=ZIP_DEFLATED,compresslevel=6) as z:
             def add(name,data):
@@ -85,7 +98,7 @@ def assemble(base, dest):
                 data=path.read_bytes()
                 if name.endswith('.cmd'):
                     data=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
-                elif path.suffix in ('.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
+                elif not name.startswith(APP_DIR+'node_modules/') and path.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
                     data=data.replace(b'\r\n',b'\n')
                 add(name,data)
             add('INTEGRITY-SHA256.txt',''.join(checks[k] for k in sorted(checks)).encode())
@@ -94,7 +107,7 @@ def assemble(base, dest):
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('base',type=Path,help='MERIDIAN 1.1 LIVE ZIP or the compatible previous Windows x64 base')
+    p.add_argument('base',type=Path,help='MERIDIAN 1.1 or 1.2 LIVE Windows x64 ZIP')
     p.add_argument('--out',type=Path,default=ROOT/'dist'/(LABEL+'.zip'))
     args=p.parse_args()
     try:

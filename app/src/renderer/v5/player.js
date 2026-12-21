@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is preload.onTelemetry. No fixture is loaded in index.html.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.1 DEMO':'MERIDIAN 1.1 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.2 DEMO':'MERIDIAN 1.2 LIVE');
 let engine=new Motion(),cursor=-1,timebase=null,visible=true,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='',errorAt=-Infinity;
 const splash=document.getElementById('loading');
 function displayError(e){
@@ -29,11 +29,11 @@ function statusEvent(s){
 }
 function drive(ms){
  if(showcase){
-  const short=window.location.hash==='#highlights';
-  const local=(ms-timebase)%((short?60:DURATION)*1000),index=floor(local/50);
+  const short=window.location.hash==='#highlights',tour=window.location.hash==='#tour';
+  const local=(ms-timebase)%((tour?64:short?60:DURATION)*1000),index=floor(local/50);
   if(index<cursor){engine=new Motion();cursor=-1;signals.frames.length=0}
   while(cursor<index){
-   const sample=short?flightCheck(++cursor):sampleFrame(++cursor);
+   const sample=tour?mobileTour(++cursor):short?flightCheck(++cursor):sampleFrame(++cursor);
    engine.step(sample,cursor*50);if(sample)frameSample(sample,cursor*50)
   }
   engine.step(null,local);return [engine.sample(local),local/1000]
@@ -51,7 +51,7 @@ function launchTitle(age,scene){
  isolate(1-smo(age,1.266,1.604),()=>rect(0,0,W,H,BG));
  isolate(1-smo(age,.996,1.253),()=>{
    Meridian.word(ctx,480,356,55,INK,soft(age,.09,.76),2+8*(1-smo(age,.12,.72))+8*smo(age,1,1.29));
-   isolate(soft(age,.44,.79),()=>label(showcase?'1.1   DEMO':'1.1   LIVE',480,454,DIM,'center',18,4.2));
+   isolate(soft(age,.44,.79),()=>label(showcase?'1.2   DEMO':'1.2   LIVE',480,454,DIM,'center',18,4.2));
  });
  // Keep the header text clear until the moving symbol has reached the margin.
  isolate(1-smo(age,1.432,1.609),()=>rect(89,24,362,73,BG));
@@ -59,9 +59,12 @@ function launchTitle(age,scene){
  // Land on the header's actual origin. Do not block the live renderer or wait on a timer.
  Meridian.emblem(ctx,mix(480,66,out),mix(217,60,out),mix(74,18,out),SIGNAL,k);
 }
+let animation=0,loaded=false;
+function schedule(){if(visible&&loaded&&!animation)animation=requestAnimationFrame(draw)}
 function draw(){
- requestAnimationFrame(draw);
+ animation=0;
  if(!visible)return;
+ schedule();
  const ms=performance.now();
  const resting=engine.active==='clock'&&ms-engine.started>1000&&!showcase;
  const interval=resting?1000/30:1000/60;
@@ -92,11 +95,11 @@ function draw(){
 }
 if(mon){
  mon.onHardware(sampleHardware);
- mon.onControl(e=>{visible=e.visible!==false;if(typeof e.steady==="boolean")noFlash=e.steady});
+ mon.onControl(e=>{visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);
   mon.onTelemetry(modelEvent)
  }
 }
 Promise.allSettled(['500 30px B','600 30px B','400 50px M','400 88px I','600 64px C'].map(s=>document.fonts.load(s)))
-.then(()=>requestAnimationFrame(draw));
+.then(()=>{loaded=true;schedule()});

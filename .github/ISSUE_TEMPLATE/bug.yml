@@ -4,7 +4,7 @@ title: "[仪表] "
 body:
   - type: markdown
     attributes:
-      value: 请勿提交密码、口令、个人日志、原始帧或未脱敏的完整截图。
+      value: 请勿提交配对码、局域网地址、密码、口令、个人日志、原始帧或未脱敏的完整截图。
   - type: input
     id: version
     attributes:
@@ -19,6 +19,11 @@ body:
         - LIVE
         - DEMO
         - 两者都有
+  - type: input
+    id: device
+    attributes:
+      label: 输出方式、设备、浏览器版本和窗口比例
+      placeholder: 手机单独显示 / 双端同时显示 / 桌面副屏
   - type: textarea
     id: reproduce
     attributes:

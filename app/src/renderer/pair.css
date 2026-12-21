@@ -1,0 +1,38 @@
+@font-face{font-family:B;font-weight:600;src:url(fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:M;src:url(fonts/Manrope_400Regular.ttf)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#090B0D;color:#F5F4EF;overflow:hidden;font:16px "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
+#panel{display:grid;grid-template-rows:68px 1fr 78px;padding:0 42px;width:856px;height:526px;transform-origin:top left}
+header,footer{display:flex;align-items:center;gap:24px}
+header{padding-top:14px;font:600 14px B;letter-spacing:2.2px;color:#a0a8ae}
+#brand{width:202px;height:30px}
+#mode{border-left:1px solid #464c50;padding-left:22px}
+#radio{margin-left:auto;color:#F5F4EF}
+#radio i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#FF612D;vertical-align:2px;margin-right:6px}
+main{display:grid;grid-template-columns:1fr 370px;align-items:center;gap:20px}
+#plate{display:flex;align-items:center;justify-content:center}
+#dial{width:368px;height:368px;display:block}
+section{padding-top:2px}
+b{font:600 16px B;letter-spacing:3.8px;color:#FF612D}
+h1{font-size:48px;font-weight:400;letter-spacing:1px;margin:7px 0 13px}
+p{font-size:17px;line-height:1.8;color:#c7cdd1;margin:0;max-width:348px;min-height:64px;white-space:pre-line}
+#detail{font-size:13px;color:#A0A8AE;margin-top:11px;min-height:22px}
+#picker{width:343px;position:relative;margin-top:18px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #3c4246;padding:0 0 10px}
+.device{display:block;width:21px;height:14px;border:1.7px solid #F5F4EF;border-radius:2px;position:relative}
+.device:after{content:'';width:9px;border-bottom:1.5px solid #F5F4EF;position:absolute;bottom:-5px;left:4px}
+select,button{border:none;font:inherit;color:inherit;background:#090B0D;cursor:pointer}
+select{width:307px;font-size:15px;color:#F5F4EF;text-overflow:ellipsis}
+select:disabled{opacity:1;appearance:none;cursor:default}
+select:focus-visible,button:focus-visible{outline:2px solid #FF612D;outline-offset:4px}
+footer{border-top:1px solid #34393D;padding-bottom:3px;gap:14px}
+button{padding:11px 17px;border-radius:6px;font-size:15px;background:#1a1e21}
+#stop{background:none;color:#bac1c4}
+#refresh,#done{background:#F5F4EF;color:#090B0D}
+#done{background:#FF612D}
+button:hover{color:#FF612D}#done:hover,#refresh:hover{background:#ffc9b5}
+#time{margin-right:auto;color:#bac1c4;font-size:14px;font-variant-numeric:tabular-nums}
+#time strong{margin-right:13px;font:23px M;color:#F5F4EF;vertical-align:-2px}
+body[data-state=connected] #refresh{background:#1a1e21;color:#F5F4EF}
+.enter{animation:enter .48s cubic-bezier(.18,.8,.16,1) both}
+@keyframes enter{from{opacity:.14;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.enter{animation:none}}

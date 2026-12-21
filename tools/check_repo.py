@@ -2,7 +2,7 @@
 from pathlib import PurePosixPath
 import json
 import subprocess
-from package import ROOT, APP, file_list, PIN
+from package import ROOT, APP, file_list, PIN, EXTRAS
 files=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().rstrip('\0').split('\0'))
 if not files or '' in files:
     raise SystemExit('Run in a checkout with tracked source files')
@@ -13,10 +13,12 @@ for f in files:
         p.suffix in ('.log','.bin','.zip','.exe','.dll','.pdb','.mp4','.dmp','.bak','.pem','.key')):
         raise SystemExit('Private or generated file in index: '+f)
 for _,p in file_list():
+    if p.is_relative_to(APP) and p.relative_to(APP).as_posix() in EXTRAS:
+        continue
     if p.relative_to(ROOT).as_posix() not in files:
         raise SystemExit('Missing source '+str(p))
 package=json.loads((APP/'package.json').read_text(encoding='utf8'))
 lock=json.loads((APP/'package-lock.json').read_text(encoding='utf8'))
 if lock['version']!=package['version'] or lock['packages']['']['dependencies']!=package['dependencies']:
     raise SystemExit('Version/dependency mismatch')
-print(len(files),'tracked files and',len(PIN),'pinned runtime entries')
+print(len(files),'tracked files and',len(PIN)+len(EXTRAS),'pinned runtime entries')

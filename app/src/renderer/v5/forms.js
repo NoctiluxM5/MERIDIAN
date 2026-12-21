@@ -142,7 +142,7 @@ function form(state,t,i){
    },color(SIGNAL,'#492113',j/17),j===0?4:1.7,i%6<2?1:0)
  }
  if(key==='systems'){
-   const group=floor(i/12),off=m.systems[3].online===false;
+   const group=floor(i/12),off=m.systems[3]?.online===false;
    const A=a+(off?0:t*.58),curve=.57+.21*sin(t*.8);
    return stroke(l=>{const r=53+101*l+.54*(i%12)*sin(l*PI);return mp(x,y,A+curve*(l*l-1)+.15*(i%12)/12,r)},
     color(i%12===0?INK:color('#272D31',INK,1-(i%12)/12),SIGNAL,off||v.alarms.includes('COOL')?(1-(i%12)/12):0),i%12===0?3.75:1.9,1,36)
