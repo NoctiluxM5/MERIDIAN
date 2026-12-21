@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'app'
 VERSION = json.loads((APP/'package.json').read_text(encoding='utf8'))['version']
-LABEL = 'MERIDIAN-' + VERSION.rsplit('.',1)[0] + '-LIVE-win-x64'
+LABEL = 'MERIDIAN-' + VERSION + '-LIVE-win-x64'
 APP_DIR = 'runtime/resources/app/'
 PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
 EXTRAS = json.loads((ROOT/'tools/mobile-runtime.json').read_text(encoding='utf8'))
@@ -82,7 +82,7 @@ def assemble(base, dest):
             def add(name,data):
                 if name.lower() in checks or '\\' in name or ':' in name or name.startswith('/') or '..' in PurePosixPath(name).parts:
                     raise ValueError(f'Invalid or repeated entry {name}')
-                entry=ZipInfo(LABEL+'/'+name,(2026,12,21,0,0,0))
+                entry=ZipInfo(LABEL+'/'+name,(2026,12,22,0,0,0))
                 entry.create_system=3
                 entry.external_attr=0o100644<<16
                 z.writestr(entry,data,compress_type=ZIP_DEFLATED,compresslevel=6)

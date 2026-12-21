@@ -1,6 +1,6 @@
-# MERIDIAN 1.2 LIVE
+# MERIDIAN 1.2.1 LIVE
 
-[简体中文](README.md) · **English**　|　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2/MERIDIAN-1.2-LIVE-win-x64.zip)** · [Release notes & SHA-256](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.2)
+[简体中文](README.md) · **English**　|　[Public releases](https://github.com/NoctiluxM5/MERIDIAN/releases) · [1.2.1 changes](CHANGELOG.md)
 
 **Turn your phone, tablet or second monitor into a flight display for Star Citizen.** See your climb rate on takeoff, a countdown as you exit quantum travel and all four shield faces under fire. MERIDIAN switches views using read-only telemetry from your Windows PC. Scan a QR code to open it in your mobile browser. No app required on your phone.
 
@@ -12,7 +12,7 @@
 
 ## Quick start
 
-On your gaming PC, download and extract [`MERIDIAN-1.2-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2/MERIDIAN-1.2-LIVE-win-x64.zip). Keep the folders together. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
+Extract `MERIDIAN-1.2.1-LIVE-win-x64.zip` on the gaming PC. If downloading from GitHub, check the version listed on the release page. Keep the folders together. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
 
 **Try it without the game.** Double-click `Start-Demo.cmd` for a 156-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
 
@@ -38,8 +38,10 @@ Only the desktop display is on by default. You can toggle the two displays indep
 Keep both devices on **the same trusted private network and IPv4 subnet**. The PC can use Ethernet while the phone uses Wi-Fi on the same router. If Windows Firewall asks, allow access only on trusted private networks.
 
 1. Use your camera to scan the code on **your own PC**. Open the link in your browser. Each code works once and expires after two minutes.
-2. Turn your phone sideways or unfold it. Tap the dashboard and choose **Full screen** (全屏显示) if available. You can also stay in the browser tab. Keep MERIDIAN running on your PC.
+2. The dashboard reflows on rotation. With system rotation locked in portrait, tap the display and choose **Left** (左转) or **Right** (右转). Returning to landscape clears that override. Tap the display for full screen or **Keep screen awake** (保持亮屏).
 3. One mobile device can connect at a time. To switch, open **Manage mobile device** (管理移动设备) in the tray and choose **Replace device** (更换设备). The old device stays connected until the new one pairs.
+
+On a local HTTP address, **Keep screen awake** is opt-in. A silent clip plays locally when a system lock is unavailable. This can pause other audio and may not prevent sleep under power-saving policies. Hiding the tab or disconnecting releases the lock or stops playback. Tap the recovery prompt if needed.
 
 <details>
 <summary>Pairing window, foldable layouts and reconnection</summary>
@@ -103,7 +105,7 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 | The phone can't open the link | Select the PC adapter on your phone's subnet. Check for a VPN, virtual adapter, guest Wi-Fi or client isolation. Check private network access in Windows Firewall. |
 | The dashboard opens on the main monitor | Select your monitor under **Display location** (显示位置). Auto-detection looks for a physical 960 × 640 display and falls back to a window if none matches. |
 | `LINK HOLD` or `--` | `LINK HOLD` freezes the last readings while frames are missing. After about 2.5 seconds the clock returns. The `--` symbol marks a missing or invalid reading. |
-| CPU temperature is missing | The optional `Start-SensorBridge.cmd` requests administrator access. Available readings depend on hardware and drivers. The helper runs separately and can stay open after MERIDIAN exits. |
+| CPU temperature or power is missing | Run `Start-SensorBridge.cmd` from the current folder after a reboot or upgrade. Approve the Windows prompt. If a previous helper is still running, check its path in Task Manager before closing that specific instance. Hardware and driver support varies. |
 
 [Full setup guide (Chinese)](docs/START-HERE.md) · [Changelog (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
@@ -143,10 +145,10 @@ npm test
 This install skips the Electron download. Quit any running copy of MERIDIAN from the tray. From the `app` directory, launch the demo using the portable runtime. Adjust the path to match your extracted folder.
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.2-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.2.1-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The release tag is `v1.2` and the package version is `1.2.0`. [Build and verify a portable release](docs/RELEASE.md)
+If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.2.1`. [Build and verify the portable ZIP](docs/RELEASE.md)
 
 </details>
 

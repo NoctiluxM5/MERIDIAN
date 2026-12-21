@@ -10,9 +10,10 @@ function Test-FreshSensor([int]$maxAgeSeconds) {
     if (-not (Test-Path -LiteralPath $live)) { return $false }
     try {
         $age = ((Get-Date) - (Get-Item -LiteralPath $live).LastWriteTime).TotalSeconds
-        if ($age -gt $maxAgeSeconds) { return $false }
+        if ([Math]::Abs($age) -gt $maxAgeSeconds) { return $false }
         $data = Get-Content -LiteralPath $live -Raw -Encoding UTF8 | ConvertFrom-Json
-        return ($data.ok -eq $true -and $data.at)
+        $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        return ($data.ok -eq $true -and $data.at -and [Math]::Abs($nowMs - [long]$data.at) -le (1000 * $maxAgeSeconds))
     } catch { return $false }
 }
 
@@ -25,13 +26,13 @@ if ($running.Count -gt 0) {
         if (Test-FreshSensor 5) { exit 0 }
         Start-Sleep -Milliseconds 300
     }
-    Write-Host 'Sensor bridge process exists but its reading is stale; monitor will show -- for CPU temp/fan.'
-    exit 0
+    Write-Host 'SensorBridge is running but its data is stale. Check the sensor driver or restart this helper.'
+    exit 2
 }
 
 if (-not (Test-Path -LiteralPath $exe)) {
-    Write-Host 'Sensor bridge is not installed; monitor will show -- for CPU temp/fan.'
-    exit 0
+    Write-Host 'SensorBridge.exe is missing. Re-extract the portable ZIP.'
+    exit 3
 }
 
 try {
@@ -39,7 +40,7 @@ try {
     Start-Process -FilePath $exe -Verb RunAs -WindowStyle Hidden | Out-Null
 } catch {
     Write-Host 'Elevation was not confirmed. Monitor still runs; CPU temp/power/fan show -- until the sensor helper is allowed.'
-    exit 0
+    exit 4
 }
 
 $until = (Get-Date).AddSeconds(15)
@@ -47,5 +48,14 @@ while ((Get-Date) -lt $until) {
     if (Test-FreshSensor 5) { exit 0 }
     Start-Sleep -Milliseconds 300
 }
-Write-Host 'Sensor helper did not report within 15s; monitor will show -- for CPU temp/fan.'
-exit 0
+# The helper uses a session-wide mutex. A bridge in a previous extraction can
+# still be writing to the old folder. Do not stop or take over that process.
+$session = (Get-Process -Id $PID).SessionId
+$existing = @(Get-Process -Name 'SensorBridge' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+if ($existing.Count -gt 0) {
+    Write-Host 'SensorBridge is running, but this folder has no fresh reading.'
+    Write-Host 'After an upgrade, check the process path in Task Manager. If it is your older MERIDIAN helper, close it and run this command again.'
+} else {
+    Write-Host 'No sensor report within 15 seconds. Check the hardware driver and Windows permission prompt.'
+}
+exit 5

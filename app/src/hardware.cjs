@@ -51,7 +51,7 @@ class HardwareSampler {
       const raw = fs.readFileSync(SENSOR_FILE, 'utf8');
       const data = JSON.parse(raw);
       if (!data || data.ok !== true || !Number.isFinite(data.at)) return null;
-      if (now - data.at > SENSOR_MAX_AGE_MS) return null;
+      if (Math.abs(now - data.at) > SENSOR_MAX_AGE_MS) return null;
       return data;
     } catch { return null; }
   }

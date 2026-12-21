@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is preload.onTelemetry. No fixture is loaded in index.html.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.2 DEMO':'MERIDIAN 1.2 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.2.1 DEMO':'MERIDIAN 1.2.1 LIVE');
 let engine=new Motion(),cursor=-1,timebase=null,visible=true,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='',errorAt=-Infinity;
 const splash=document.getElementById('loading');
 function displayError(e){
@@ -51,7 +51,7 @@ function launchTitle(age,scene){
  isolate(1-smo(age,1.266,1.604),()=>rect(0,0,W,H,BG));
  isolate(1-smo(age,.996,1.253),()=>{
    Meridian.word(ctx,480,356,55,INK,soft(age,.09,.76),2+8*(1-smo(age,.12,.72))+8*smo(age,1,1.29));
-   isolate(soft(age,.44,.79),()=>label(showcase?'1.2   DEMO':'1.2   LIVE',480,454,DIM,'center',18,4.2));
+   isolate(soft(age,.44,.79),()=>label(showcase?'1.2.1   DEMO':'1.2.1   LIVE',480,454,DIM,'center',18,4.2));
  });
  // Keep the header text clear until the moving symbol has reached the margin.
  isolate(1-smo(age,1.432,1.609),()=>rect(89,24,362,73,BG));

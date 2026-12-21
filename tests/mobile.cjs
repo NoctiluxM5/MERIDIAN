@@ -40,7 +40,12 @@ test('network choice excludes public, link-local and loopback, real NIC before v
  const h=new MobileHost();h.net=picks[0];assert.ok(h.local('192.168.8.97'));assert.ok(!h.local('192.168.9.97'))
 });
 suite('allowlist, live/demo separation and same-origin checks',async(h,s)=>{
- assert.equal((await read(h,'/')).code,200);
+ const page=await read(h,'/');assert.equal(page.code,200);
+ assert.match(page.headers['content-security-policy'],/media-src blob:;/);
+ for(const asset of ['screen-layout.js','screen-awake.js']){
+  assert.ok(page.body.toString().includes('src="'+asset+'"'));
+  assert.equal((await read(h,'/'+asset)).code,200)
+ }
  for(const url of ['/src/main.cjs','/telemetry-auth.bin','/pair.html','/v5/feed.js','/settings.html','/fonts/../../main.cjs'])assert.equal((await read(h,url)).code,404);
  for(const headers of [{Origin:'http://example.invalid'},{Host:'example.invalid'}])assert.equal((await read(h,'/',headers)).code,404);
  const ws=wire(h,'http://example.invalid');ws.on('error',()=>{});await new Promise(ok=>ws.on('close',ok));assert.equal(h.active,false);
@@ -59,12 +64,12 @@ suite('two-minute one-shot invitation, authenticated resume, device replacement,
  const closed=once(p,'close'),[r]=await login(h,{resume:a.key});assert.equal((await closed)[0],4001);
  const switchPeer=once(r,'close'),[w,b]=await login(h,{pair:h.invite().key});
  assert.equal((await switchPeer)[0],4003);await login(h,{resume:a.key},true);
- const dropped=once(w,'close');w.close();await dropped;
- // The client's close event can arrive before the server socket handler has
- // recorded the idle deadline. Let the host observe the disconnect before
- // advancing the simulated clock, otherwise the deadline is computed later.
- for(let i=0;i<200&&h.peer;i++)await new Promise(ok=>setTimeout(ok,5));
+ // The server arms its idle deadline on close, potentially after the client
+ // has finished. Observe both endpoints before jumping the injected clock.
+ const closedBoth=Promise.all([once(w,'close'),once(h.peer,'close')]);
+ w.close();await closedBoth;
  assert.equal(h.active,false);assert.equal(h.peer,null);
+ assert.equal(h.session.until,h.clock()+43200000);
  tick(43200001);await login(h,{resume:b.key},true)
 });
 suite('mobile protocol is read-only, local sensors only on standby, stop frees the port',async(h,s,tick,events)=>{

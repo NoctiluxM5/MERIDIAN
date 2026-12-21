@@ -5,7 +5,7 @@ const {WebSocketServer,WebSocket}=require('ws');
 const QRCode=require('qrcode-terminal/vendor/QRCode');
 const {gauges,hardware}=require('./mobile-model.cjs');
 const dir=path.join(__dirname,'renderer');
-const allowed=new Map([['/','mobile.html'],['/mobile.js','mobile.js'],['/mobile.css','mobile.css'],['/v5/mobile-view.js','v5/mobile-view.js']]);
+const allowed=new Map([['/','mobile.html'],['/mobile.js','mobile.js'],['/screen-awake.js','screen-awake.js'],['/screen-layout.js','screen-layout.js'],['/mobile.css','mobile.css'],['/v5/mobile-view.js','v5/mobile-view.js']]);
 const scripts=mode=>[...fs.readFileSync(path.join(dir,mode+'.html'),'utf8').matchAll(/<script src="(v5\/[A-Za-z0-9_-]+\.js)"/g)].map(m=>m[1]);
 const lists={live:scripts('index'),demo:scripts('demo')};
 for(const f of lists.demo)if(f!=='v5/player.js')allowed.set('/'+f,f);
@@ -116,7 +116,7 @@ class MobileHost{
     'Referrer-Policy':'no-referrer','Cache-Control':asset.endsWith('.ttf')?'private, max-age=3600':'no-store',
     'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY',
     'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src ws://"+this.net.address+":"+this.port});
+    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src blob:; connect-src ws://"+this.net.address+":"+this.port});
    data.pipe(res)
   })
  }

@@ -66,7 +66,7 @@
    const left=Math.ceil(remaining/1000),clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
    if($('seconds'))$('seconds').textContent=clock;
    else $('time').innerHTML='<strong id="seconds">'+clock+'</strong>配对码剩余时间';
-  }else $('time').textContent=ok?'已配对  ·  关闭此窗口不影响连接':state.error?'请检查网络':'MERIDIAN    /    1.2';
+  }else $('time').textContent=ok?'已配对  ·  关闭此窗口不影响连接':state.error?'请检查网络':'MERIDIAN    /    1.2.1';
   if(t<1&&!document.hidden)raf=requestAnimationFrame(paint)
  }
  function render(v){
@@ -75,7 +75,7 @@
   const k=ready?'ready':ok?'connected':v.error?'error':v.known?'idle':v.expires?'expired':'wait';
   const titles={
    ready:['PAIR DEVICE',v.active?'更换设备':'扫码连接',v.active?'用新设备扫描右侧二维码。\n配对成功后，原设备将断开。':'手机与电脑接入同一局域网。\n用系统相机扫码，打开仪表。'],
-   connected:['LINK ESTABLISHED','仪表已连接','横放手机或展开内屏。\n画面会随游戏状态自动切换。'],
+   connected:['LINK ESTABLISHED','仪表已连接','仪表随手机方向自动排版。\n轻点仪表可开启「保持亮屏」。'],
    idle:['STANDBY','等待设备','原设备可回到浏览器继续使用。\n更换设备请生成新的配对码。'],
    expired:['PAIRING EXPIRED','配对码已过期','刷新后，用手机相机扫描新码。'],
    error:['CHECK NETWORK','检查网络',v.error],

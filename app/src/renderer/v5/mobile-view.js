@@ -9,11 +9,15 @@ const MobileView=(()=>{
  const inkPaths=(pts,paint,w)=>{ctx.beginPath();ctx.lineWidth=w;ctx.strokeStyle=paint;ctx.lineJoin='round';ctx.moveTo(...pts[0]);for(const pt of pts.slice(1))ctx.lineTo(...pt);ctx.stroke()};
  const shift=(o,x,y,f)=>isolate(o,()=>{ctx.translate(x,y);f()});
  let W=1300,H=600,X=650,Y=300,LEFT=85,RIGHT=1215,ratio=2.1667;
- let dirty=true,portrait=false,wd,ht,ox,oy,scale,sep=null;
+ let dirty=true,portrait=false,tall=false,turn=0,wd,ht,ox,oy,scale,sep=null;
  let modeTracker=new MeridianMasterModes.Tracker();
  let sizeInfo={},fadeFrom=null,was='',start=-1;
  const signal=()=>{dirty=true};
- for(const m of ['resize','orientationchange','fullscreenchange','pageshow'])window.addEventListener(m,signal);
+ for(const m of ['resize','orientationchange','fullscreenchange','pageshow','meridian-direction'])window.addEventListener(m,signal);
+ document.addEventListener('fullscreenchange',signal);
+ document.addEventListener('webkitfullscreenchange',signal);
+ window.screen.orientation?.addEventListener?.('change',signal);
+ if(window.ResizeObserver)new ResizeObserver(signal).observe(document.documentElement);
  window.visualViewport?.addEventListener('resize',signal);
  window.visualViewport?.addEventListener('scroll',signal);
  navigator.devicePosture?.addEventListener?.('change',signal);
@@ -22,7 +26,9 @@ const MobileView=(()=>{
  function geometry(){
    dirty=false;
    const vp=window.visualViewport,px=getComputedStyle(document.getElementById('limits'));
-   const width=max(1,vp?.width||innerWidth),height=max(1,vp?.height||innerHeight);
+   // visualViewport can lag the layout viewport for a frame on rotation.
+   const swapped=vp&&Math.abs(vp.scale-1)<.015&&(innerWidth-innerHeight)*(vp.width-vp.height)<0;
+   const width=max(1,swapped?innerWidth:vp?.width||innerWidth),height=max(1,swapped?innerHeight:vp?.height||innerHeight);
    const [l,r,u,b]=['Left','Right','Top','Bottom'].map(k=>parseFloat(px['padding'+k])||0);
    const dpi=cl(min(devicePixelRatio||1,2160/max(width,height),sqrt(2400000/width/height)),.4,3);
    const xi=round(width*dpi),yi=round(height*dpi);
@@ -40,14 +46,11 @@ const MobileView=(()=>{
      if(min(q.w,q.h,p.w,p.h)>110){ox=q.x;oy=q.y;wd=q.w;ht=q.h;sep=p}
     }
    }
-   // In a locked narrow viewport use a rotated instrument; square inner screens stay upright.
-   portrait=wd/ht<.85;
-   if(portrait)[wd,ht]=[ht,wd];
-   ratio=cl(wd/ht,.85,2.82);
-   W=cl(600*ratio,960,1692);H=W/ratio;X=W*.5;Y=H*.5;
+   ({wd,ht,portrait,tall,turn,ratio,W,H}=instrumentLayout(wd,ht,window.mobileTurn?.(),!!sep));
+   X=W*.5;Y=H*.5;
    scale=min(wd/W,ht/H);
    LEFT=cl(W*.058,48,89);RIGHT=W-LEFT;
-   sizeInfo={ratio,logical:[W,H],pixels:[xi,yi],insets:[l,r,u,b],portrait,split:!!sep};
+   sizeInfo={ratio,logical:[W,H],pixels:[xi,yi],insets:[l,r,u,b],portrait,tall,turn,split:!!sep};
    sizeInfo.dpi=dpi;fadeFrom=null;was='';
  }
 const axisLine=(x,y,a,r1,r2,tint,w=2)=>ln(x+r1*sin(a),y-r1*cos(a),x+r2*sin(a),y-r2*cos(a),tint,w);
@@ -149,7 +152,7 @@ function approachWings(eta,fl){
   ctx.scale(sign,1);
   for(let i=0;i<3;i++){
     const enter=smo(2.26-eta,.072*i,.58+.072*i);
-    const x=277+(X-455)*.18+(2-i)*min(78,(X-335)*.39)+118*(1-enter)-10*fl,h=57+i*11,deep=42+.26*h;
+    const x=(tall?366:277+(X-455)*.18)+(2-i)*(tall?43:min(78,(X-335)*.39))+118*(1-enter)-10*fl,h=57+i*11,deep=42+.26*h;
     const alpha=enter*(.4+.285*i);
     isolate(alpha,()=>inkPaths([[x,-h],[x-deep,0],[x,h]],color(SIGNAL,WHITE,fl),2.84+i*.96))
   }
@@ -233,9 +236,9 @@ function guardRing(t,states,alert,sa,ageMissile){
 }
 function faceText(s){
  const {i,v,heat,hue,shine,down,age}=s;
- const lateral=i%2,extra=min(90,max(0,H-630)*.29);
- const x=[X,W*.786,X,W*.214][i],y=[Y-250-extra,Y-58,Y+193+extra,Y-58][i];
- const h=lateral?46:41,txt=faces[i];
+ const lateral=i%2,extra=tall?H*.259-212:min(90,max(0,H-630)*.29);
+ const x=[X,W*(tall?.83:.786),X,W*(tall?.17:.214)][i],y=[Y-250-extra,Y-58,Y+193+extra,Y-58][i];
+ const h=tall?46:lateral?46:41,txt=faces[i];
  const tint=color(METAL,hue,heat);
  const span=metricWidth(txt,h,1.9,'B',600);
  label(txt,x,y,color(tint,WHITE,shine*.40),'center',h,1.9);
@@ -244,7 +247,7 @@ function faceText(s){
    const b=x+d*(span/2+14+4*shine);
    isolate(heat,()=>ln(b,y-h*.338,b+d*len,y-h*.338,hue,3.86))
  }
- const sz=(lateral?min(90,W*.083):69);
+ const sz=(lateral?min(90,W*.083):tall?93:69);
  const top=y+(lateral?26:14);
  at(x,top+sz/2,1+.024*shine,()=>val(readPct(s.raw),0,-sz/2,sz,'%','center',down?RED:INK,down?RED:METAL,.49*sz,9.5,8.3,9));
  if(lateral){
@@ -264,7 +267,7 @@ function quad(s,t){
     recharge:z.regen==null?0:cl(raw/100)}
  });
  const entry=quiet?1:out(t-s.extra.layer.start*.001,0,.51);
- at(X,Y,.92+.08*entry+min(.11,max(0,H-630)/1800),()=>{ctx.translate(-X,-Y);guardRing(t,states,warning,sa,t-q.incoming)});
+ at(X,Y,.92+.08*entry+min(tall?.23:.11,max(0,H-630)/1800),()=>{ctx.translate(-X,-Y);guardRing(t,states,warning,sa,t-q.incoming)});
  states.forEach((st,i)=>shift(.63+.37*entry,0,(1-entry)*(i===0?-20:20),()=>faceText(st)));
  const k=cl(W/1120,.89,1.14);
  title('DEFENSE',LEFT,65,INK,t,1-entry);
@@ -323,7 +326,8 @@ function quantum(s,t,previous){
  const cue=cruise?ignitionLights(s,t):null;
  const cy=Y-17;
  const stack=H>=845?1:0;
- const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+103*stack;
+ const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+(tall?H*.079:103)*stack;
+ const zoom=tall?cl(H/970,1.18,1.55):1,head=tall?cy-H*.278:cy-234;
  const u=smo(d,0,.885),angle=quiet?0:t;
  const target=(block,progress)=>{
   if(progress<=0)return;
@@ -333,8 +337,8 @@ function quantum(s,t,previous){
    isolate(stack,()=>{
     const width=W-2*LEFT,word=block.words.filter(Boolean).join(' ');
     const size=min(102,100*width/max(1,metricWidth(word,100,-4.2)));
-    label(block.title,X,cy-234,SIGNAL,'center',29,2.05);
-    wide(word,X,cy-206+min(84,size*.9),max(41,size),INK,width,'center')
+    label(block.title,X,head,SIGNAL,'center',29,2.05);
+    wide(word,X,head+28+min(84,size*.9),max(41,size),INK,width,'center')
    })
   })
  };
@@ -343,6 +347,7 @@ function quantum(s,t,previous){
    const x=mix(X,home,k),y=mix(cy,baseY,k);
    const spool=cl(q.spool||0),cal=cl(q.calibration||0);
    const z=quiet||done?1:soft(d,0,.415);
+   at(x,y,zoom,()=>{ctx.translate(-x,-y);
    isolate(z,()=>{
     if(lock)hoops(angle,x,y,-1,spool,cal,0);
     else orbitalPlanet(x,y,k,d)
@@ -354,6 +359,7 @@ function quantum(s,t,previous){
      label('ARRIVAL',x,y+105,SIGNAL,'center',35,2)
     })
    }
+   });
    target(l,lock?z:smo(d,.39,.887));
    if(lock)prepRails(q);
    else routeBar(s,true)
@@ -366,7 +372,9 @@ function quantum(s,t,previous){
   }
   at(0,Y-300,1,()=>{
    if(!quiet)flightStars(t,x,283+(baseY-cy)*(1-u),d,cue?.eta??999,soft(d,0,.69)*(cue?soft(cue.eta,-.09,.55):1));
-   if(d<1.12)hoops(angle,x,283+(baseY-cy)*(1-u),d,1,1,u);
+   const center=283+(baseY-cy)*(1-u);
+   if(d<1.12)at(x,center,zoom,()=>hoops(angle,0,0,d,1,1,u));
+   at(x,283,zoom,()=>{ctx.translate(-x,-283);
    isolate(alpha,()=>{
     dot(x,283,186,BG);arc(x,283,187,0,TAU,MID,1.7);
     type(shorten(r?.dest||q.dest||'IN TRANSIT',22).toUpperCase(),x,202,24,METAL,'center',2.5,600,'B',284);
@@ -375,9 +383,11 @@ function quantum(s,t,previous){
      const str=clockLabel(n),a=min(76,29600/numw(str,100,9.5));nums(str,x,283-a*.5,a,INK,'center',9.8,9.5,SIGNAL)
     }else if(finite(eta))roll(clockLabel(n+1),clockLabel(n),quiet?1:slide,x-numw('00:00',84,9.5)/2,240,84,INK,9.8,9.5,SIGNAL,true);
     else nums('--:--',x,240,84,MID,'center');
-    if(cue){arrivalText(x,388,cue.eta,cue.hot);isolate(soft(cue.eta,0,.25),()=>approachWings(cue.eta,cue.hot))}
+    if(cue)arrivalText(x,388,cue.eta,cue.hot);
     else label('ETA',x,388,SIGNAL,'center',27,3.1)
    })
+   });
+   if(cue)isolate(soft(cue.eta,0,.25),()=>approachWings(cue.eta,cue.hot))
   });
   isolate(soft(d,.05,.52),()=>routeBar(s,false));
   if(cue)isolate(soft(cue.eta,0,.17),()=>shiftLight(cue.eta,cue.hot))
@@ -425,6 +435,74 @@ function cruise(s,t){
   }
   shift(k,0,27*(1-k),()=>val(tx,xx+(name===a[0]?167:110),y+75-size,size,suffix))
  }
+}
+// Portrait retains the same glyphs, traces and event timeline as landscape.
+function uprightClock(s,t){
+ const l=content(s,t),z=l.time,b=floor(z/60),hm=n=>pad(mod(floor(n/60),24))+':'+pad(mod(n,60));
+ title(l.page,LEFT,72,l.setup?SIGNAL:INK,t);
+ label(l.status,RIGHT,72,METAL,'right',25,2.4);
+ const h=min(192,H*.107);
+ roll(hm(b-1),hm(b),quiet?1:mod(z,60)/.49,X-numw('00:00',h,9.7)/2,H*.184-h*.5,h,INK,8.6,9.7,SIGNAL);
+ at(X,H*.438,cl(H*.00082,1,1.83),()=>{
+  ctx.translate(-746,-268);
+  for(let j=0;j<96;j++)paintLine(form(s,t,j));
+  ornament(s,t)
+ });
+ const size=min(82,H*.04);
+ for(let i=0;i<3;i++){
+  const y=H*(.623+i*.119);
+  ln(LEFT,y,RIGHT,y,HAIR,2);
+  const a=hardwareValue(['cpuPower','gpuPower','memUsed'][i],t),b=hardwareValue(['cpuTemp','gpuTemp','memTotal'][i],t);
+  smallRead(l.base[i][0],l.base[i][1],LEFT,y+H*.033,'%',size,26);
+  trace(i,t,328,y+H*.087,310,H*.058);
+  const format=(v,dec,unit)=>finite(v)?numeric(v,dec)+unit:'--';
+  type(format(a,i===2?1:0,i===2?' GB':' W'),RIGHT,y+H*.048,34,METAL,'right',.1,500,'B',220);
+  type(format(b,0,i===2?' GB':' °C'),RIGHT,y+H*.086,39,INK,'right',.1,500,'B',220)
+ }
+}
+function grid(rows,top,bottom){
+ const dy=(bottom-top)/2,w=(RIGHT-LEFT-42)/2;
+ rows.forEach(([key,value,unit],i)=>{
+  const x=LEFT+(i%2)*(w+42),y=top+dy*floor(i/2),txt=String(value);
+  ln(x,y,x+w,y,HAIR,2);
+  const h=min(83,dy*.414,100*(w-16)/(numw(txt,100,8.3)+max(1,unit?.length||0)*53));
+  const baseline=y+dy*.312;
+  if(txt==='OFF'){
+   label(key,x,baseline,DIM,'left',25,2.15);
+   label(txt,x,baseline+h+17,METAL,'left',h,.8)
+  }else smallRead(key,txt,x,baseline,unit,h,25)
+ })
+}
+function uprightFlight(s,t){
+ const l=content(s,t),b=s.boost||{},k=cl(max(b.width||0,b.lock||0,b.ready||0));
+ title('FLIGHT',LEFT,69,INK,t,b.on||0);
+ const active=b.limit||b.lock>.12;
+ const txt=!active?l.status:b.empty<1030?'BOOST EMPTY':b.limit?'BOOST LIMITED':b.regen>.1?'BOOST RECHARGING':l.status;
+ type(txt,RIGHT,69,25,active?SIGNAL:INK,'right',2.4,600,'B',W*.51);
+ const h=min(208,H*.12,(W-2*LEFT-20)*100/(numw(l.value,100,8.1)+71));
+ val(l.value,X,H*.19-h*.5,h,'m/s','center',INK,METAL,h*.258,7,8.1);
+ at(X,H*.448,cl(H/1000,1.14,1.86),()=>{
+  ctx.translate(-718,-270);
+  for(let i=0;i<96;i++)paintLine(bearingStroke(s,i));
+  compassFace(s)
+ });
+ at(X,H*.673,mix(1.46,.984,k),()=>{
+  ctx.translate(-mix(280,480,k),-390);reserve(t,s)
+ });
+ grid([l.base[0],l.base[1],l.base[2],l.base[3]],H*.73,H*.985)
+}
+function uprightInsert(h,t,nav){
+ const s=h.current,y=(H-640)*.39,o=s.overlay;
+ const p=o?.kind==='welcome'?(quiet?1:span(t-o.start*.001,.04,.5,(o.end-o.start)*.001-.6,(o.end-o.start)*.001-.09)):0;
+ isolate(1-p,()=>{
+  Meridian.emblem(ctx,X,y*.51,min(60,y*.21),SIGNAL,1,0);
+  if(!s.v.stale)grid(readings(s,t),y+640+min(52,H*.019),H-29)
+ });
+ isolate(p,()=>{
+  rect(0,0,W,H,SIGNAL);
+  Meridian.emblem(ctx,X,y*.51,min(60,y*.21),INK,1,1-p)
+ });
+ at(0,y,1,()=>clip(0,0,960,640,()=>stage(h,t,nav)))
 }
 function standby(s,t){
  const l=content(s,t),top=Y-63,scale=min(1.27,max(.87,(W-LEFT*2-286)/576),1+max(0,H-640)/700);
@@ -531,7 +609,7 @@ function draw(h,t,ms){
  if(s.key==='clock')layout='clock';
  else if(!s.overlay&&!v.stale&&e?.id==='quad'&&v.model?.defense?.faces?.length===4&&!['health','hull','planet','ended'].includes(s.key))layout='shield';
  else if(plain&&!e&&!nav&&['tunnel','align','planet'].includes(s.key))layout='quantum';
- else if(plain&&!e&&!nav&&s.key==='flight'&&W>=1160&&v.dial==='compass'&&!v.arrivalBlocked&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&t*1000-s.extra.restore>=1080)layout='wide';
+ else if(plain&&!e&&!nav&&s.key==='flight'&&(W>=1160||tall)&&v.dial==='compass'&&!v.arrivalBlocked&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&t*1000-s.extra.restore>=1080)layout=tall?'upright':'wide';
  const alarm=v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
  if(alarm||quiet)fadeFrom=null;
  if(was!==layout){
@@ -547,13 +625,16 @@ function draw(h,t,ms){
   ctx.scale(sizeInfo.dpi,sizeInfo.dpi);
   if(sep)pane(s,t);
   ctx.translate(ox,oy);
-  if(portrait){ctx.translate(ht,0);ctx.rotate(PI/2)}
+  if(turn===1){ctx.translate(ht,0);ctx.rotate(PI/2)}
+  else if(turn===-1){ctx.translate(0,wd);ctx.rotate(-PI/2)}
   ctx.translate(wd/2,ht/2);ctx.scale(scale,scale);ctx.translate(-X,-Y);
   clip(0,0,W,H,()=>{
-   if(layout==='clock')standby(s,t);
+   if(layout==='clock')(tall?uprightClock:standby)(s,t);
    else if(layout==='quantum')quantum(s,t,h.old);
    else if(layout==='shield')quad(s,t);
    else if(layout==='wide')cruise(s,t);
+   else if(layout==='upright')uprightFlight(s,t);
+   else if(tall)uprightInsert(h,t,nav);
    else native(h,t,nav);
    if(showcase){
      const tx=layout==='shield'?LEFT:X;

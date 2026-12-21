@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs');
 const {HardwareSampler}=require('./hardware.cjs');
 
 const {physical,pick,layout}=require('./displays.cjs');
-const name='MERIDIAN 1.2',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const name='MERIDIAN 1.2.1',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
 app.setAppUserModelId('Meridian.FlightInstruments.Desktop');
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
@@ -66,7 +66,7 @@ function monitorHardware(){
  if(!hardware)return;
  const useClock=(localVisible()&&scene==='clock')||(bridge?.active&&bridge.idle);
  if(!closing&&useClock)hardware.start();
- else {hardware.stop();lastSample=null}
+ else {hardware.stop();if(lastSample){lastSample=null;updateTray()}}
 }
 function sync(){
  if(closing)return;
@@ -249,7 +249,7 @@ function updateTray(){
  const subtitle=needed()?statusNames[linkKind]||'请查看连接状态':mobile?'等候手机连接 · 采样已暂停':'输出已暂停';
  const where=!desktop?'副屏已关':target?physical(target).join(' × '):'窗口';
  const entries=[
-  {label:'MERIDIAN 1.2   /   '+mode+'   ·   '+where,enabled:false},
+  {label:'MERIDIAN 1.2.1   /   '+mode+'   ·   '+where,enabled:false},
   {label:subtitle,enabled:false},
   {type:'separator'},
   {label:'桌面副屏',type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
@@ -271,6 +271,9 @@ function updateTray(){
   {label:'预览起飞、量子与四面盾 · 64 秒',click:()=>chooseMode(true,windowOnly,false,true)},
   {label:'预览起降与战斗 · 60 秒',click:()=>chooseMode(true,windowOnly,true)},
   {label:demo?'返回实时监控':'播放离线演示',click:()=>chooseMode(!demo,demo?false:windowOnly)},
+  ...(lastSample?[{label:lastSample.cpuSensorOk?
+    (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?'CPU 传感器桥 · 已连接':'CPU 传感器桥 · 部分读数不可用'):
+    'CPU 扩展读数未更新 · 可运行 Start-SensorBridge.cmd',enabled:false}]:[]),
   {label:'打开本地日志目录',click:()=>shell.openPath(profile)},
   {type:'separator'},
   {label:'退出 MERIDIAN',click:()=>app.quit()}
@@ -299,7 +302,7 @@ function place(force=false){
  const normal=!target;
  scene='clock';monitorHardware();
  const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:'#090B0D',
-   frame:normal,focusable:normal,skipTaskbar:!normal,fullscreenable:false,autoHideMenuBar:true,
+   frame:normal,focusable:normal,skipTaskbar:!normal,fullscreenable:!normal,autoHideMenuBar:true,
    maximizable:normal,minimizable:normal,resizable:normal,
    icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
    webPreferences:webPreferences('preload.cjs')});
@@ -320,7 +323,11 @@ function place(force=false){
    if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample);
    if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
    if(target){
-     w.setBounds(bounds);w.setAlwaysOnTop(true,'pop-up-menu');w.setIgnoreMouseEvents(true);
+     // On Windows, DWM can still inset a frameless window. Place it on
+     // the secondary display in DIPs before entering native fullscreen.
+     w.setBounds(bounds);
+     w.setFullScreen(true);
+     w.setAlwaysOnTop(true,'pop-up-menu');w.setIgnoreMouseEvents(true);
      if(!hidden)w.showInactive()
    }else if(!hidden)w.showInactive();
    send('control',{visible:localVisible(),steady});sync();
@@ -388,7 +395,13 @@ else{
      clearTimeout(screenTimer);screenTimer=setTimeout(()=>place(),380);
    })
   }
-  hardware=new HardwareSampler(s=>{if(!needed())return;lastSample=s;if(scene==='clock')send('hardware',s);bridge?.sample(s)});
+  hardware=new HardwareSampler(s=>{
+   if(!needed()||!((localVisible()&&scene==='clock')||(bridge?.active&&bridge.idle)))return;
+   const state=x=>x&&[x.cpuSensorOk,Number.isFinite(x.cpuTempC),Number.isFinite(x.cpuPowerW)].join('/');
+   const changed=state(s)!==state(lastSample);
+   lastSample=s;if(scene==='clock')send('hardware',s);bridge?.sample(s);
+   if(changed)updateTray()
+  });
   if(desktop)place(true);
   if(mobile)pair();
   sync();

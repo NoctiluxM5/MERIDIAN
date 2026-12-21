@@ -1,10 +1,10 @@
 {
   "name": "meridian-flight-instruments",
   "productName": "MERIDIAN",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "license": "Apache-2.0",
-  "description": "MERIDIAN 1.2 LIVE · Desktop & mobile flight instruments",
+  "description": "MERIDIAN 1.2.1 LIVE · Desktop & mobile flight instruments",
   "main": "src/main.cjs",
   "dependencies": {
     "@grpc/grpc-js": "1.14.7",
@@ -13,7 +13,7 @@
     "ws": "8.23.4"
   },
   "scripts": {
-    "test": "node ../tests/run.cjs && node ../tests/mobile.cjs && node ../tests/outputs.cjs",
+    "test": "node ../tests/run.cjs && node ../tests/mobile.cjs && node ../tests/outputs.cjs && node ../tests/display.cjs",
     "start": "electron . --live",
     "demo": "electron . --demo --windowed"
   }

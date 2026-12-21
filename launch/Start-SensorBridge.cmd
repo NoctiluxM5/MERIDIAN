@@ -12,6 +12,6 @@ echo Optional SensorBridge helper is missing. Re-extract the full ZIP. BASIC mod
 pause
 exit /b 1
 :failed
-echo SensorBridge could not start. Basic monitoring still works. See START-HERE.md.
+echo CPU readings are unavailable. Basic monitoring still works. See START-HERE.md.
 pause
 exit /b 1

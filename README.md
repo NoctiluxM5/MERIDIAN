@@ -1,6 +1,6 @@
-# MERIDIAN 1.2 LIVE
+# MERIDIAN 1.2.1 LIVE
 
-**简体中文** · [English](README.en.md)　｜　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2/MERIDIAN-1.2-LIVE-win-x64.zip)** · [版本说明与 SHA-256](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.2)
+**简体中文** · [English](README.en.md)　｜　[公开版本与下载](https://github.com/NoctiluxM5/MERIDIAN/releases) · [1.2.1 更新记录](CHANGELOG.md)
 
 **把《星际公民》的飞行仪表放到手机、平板或桌面副屏上。** 起飞时看爬升率，量子抵达前看灯带倒数，交火时看四面护盾。MERIDIAN 在 Windows 上以只读方式连接游戏，自动切换页面，无需额外按键。手机扫码即可在浏览器中使用，无需安装 App。
 
@@ -12,7 +12,7 @@
 
 ## 第一次使用
 
-在游戏电脑上下载并完整解压 [`MERIDIAN-1.2-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2/MERIDIAN-1.2-LIVE-win-x64.zip)。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
+在游戏电脑上完整解压 `MERIDIAN-1.2.1-LIVE-win-x64.zip`。如果从上方公开下载页获取，请以页面实际列出的版本号为准。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
 
 **想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 156 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
 
@@ -38,8 +38,10 @@
 让电脑和移动设备接入**同一可信局域网**，并处于同一 IPv4 子网。电脑可以接网线，手机连同一路由器的 Wi-Fi。若 Windows 防火墙询问，只允许可信的专用网络。
 
 1. 用系统相机扫描电脑配对窗口中的二维码，在浏览器打开链接。配对码两分钟内有效，用一次即失效。
-2. 横放手机或展开折叠屏，轻点仪表可选「全屏显示」。浏览器不支持全屏时，直接用网页即可。连接期间请保持电脑端运行。
+2. 网页按可用宽高自动重排。系统允许旋转时，无需设置方向。若系统锁定竖屏，轻点仪表，在「画面方向」中选「左转」或「右转」。网页实际进入横屏后自动复位。轻点仪表可选「全屏显示」或「保持亮屏」。
 3. 一次可连接一台移动设备。换机时，在托盘打开「管理移动设备」，点击「更换设备」。新设备扫码成功后，旧设备才会断开。
+
+轻点仪表，打开「保持亮屏」。显示「系统常亮已生效」表示浏览器已获得系统亮屏锁。普通局域网 HTTP 通常只能使用兼容模式，首次需手动开启。它在页面内播放本地无声短片，可能占用音频通道。低电量、浏览器限制或系统策略仍可能让屏幕熄灭。离开页面或断开时会释放资源。返回后如有提示，请轻点「恢复亮屏」，也可从显示选项重试。
 
 <details>
 <summary>查看配对窗口、折叠屏适配与断线恢复</summary>
@@ -103,7 +105,7 @@
 | 扫码后网页打不开 | 选择与手机同网段的电脑网卡，避开 VPN 和虚拟网卡。检查访客网络隔离、路由器客户端隔离和防火墙专用网络权限。 |
 | 仪表显示在主屏窗口 | 从「显示位置」手动指定副屏。自动模式按 960 × 640 物理像素识别，找不到匹配屏幕时会回到窗口模式。 |
 | 出现 `LINK HOLD` 或 `--` | 前者表示暂时没有新帧，仪表先冻结读数，约 2.5 秒后回到待机。后者表示该项数据缺失或无效。 |
-| 看不到 CPU 温度 | 可选的 `Start-SensorBridge.cmd` 需要管理员权限，支持的读数取决于硬件与驱动。传感器桥是独立进程，退出主程序后可能仍在运行。 |
+| CPU 温度或功耗缺失 | CPU 温度和封装功耗缺失时，先在待机页查看托盘提示。重启电脑或换到新目录后，从当前解压目录运行一次 `Start-SensorBridge.cmd` 并确认 Windows 权限请求。若旧版桥仍在运行，先在任务管理器核对它的文件位置，仅结束自己旧版目录中的 `SensorBridge.exe`。本版不会自动结束其他进程或创建开机任务。 |
 
 [完整使用指南](docs/START-HERE.md) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
@@ -143,10 +145,10 @@ npm test
 上述安装会跳过 Electron 下载。先从托盘退出已运行的 MERIDIAN，再从 `app` 目录调用便携包中的运行程序。请按实际解压位置修改路径。
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.2-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.2.1-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。当前标签为 `v1.2`，应用版本为 `1.2.0`。[构建和校验便携包](docs/RELEASE.md)
+如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.2.1`。[构建和校验便携包](docs/RELEASE.md)
 
 </details>
 

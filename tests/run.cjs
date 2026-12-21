@@ -244,14 +244,14 @@ test('loopback gRPC → LiveService → production motion controller, with synth
   assert.ok(auth);assert.equal(headers.at(-1),'516');assert.deepEqual(tanks,[['h2',75],['h2',50],['h2',25],['qf',75],['qf',50],['qf',25]]);
  }finally{clearTimeout(timer);service?.stop();srv.forceShutdown()}
 });
-test('MERIDIAN 1.2 LIVE metadata, window names and the dual peak master agree',()=>{
+test('MERIDIAN 1.2.1 LIVE metadata, window names and the dual peak master agree',()=>{
  const appInfo=load('./package.json'),lock=load('./package-lock.json');
- assert.equal(appInfo.version,'1.2.0');assert.equal(appInfo.productName,'MERIDIAN');
+ assert.equal(appInfo.version,'1.2.1');assert.equal(appInfo.productName,'MERIDIAN');
  assert.equal(lock.version,appInfo.version);assert.equal(lock.name,appInfo.name);
  assert.equal(lock.packages[''].name,appInfo.name);assert.equal(lock.packages[''].version,appInfo.version);
- assert.match(read('index.html'),/<title>MERIDIAN 1\.2 LIVE<\/title>/);
- assert.match(read('demo.html'),/<title>MERIDIAN 1\.2 DEMO<\/title>/);
- assert.ok(read('settings.html').includes('MERIDIAN 1.2 LIVE'));
+ assert.match(read('index.html'),/<title>MERIDIAN 1\.2\.1 LIVE<\/title>/);
+ assert.match(read('demo.html'),/<title>MERIDIAN 1\.2\.1 DEMO<\/title>/);
+ assert.ok(read('settings.html').includes('MERIDIAN 1.2.1 LIVE'));
  const vector=fs.readFileSync(path.join(app,'assets/mark.svg'),'utf8');
  const m=vm.runInNewContext(read('v5/meridian.js')+';Meridian',{Path2D:class{}});
  assert.equal(m.letters().map(x=>x.c).join(''),'MERIDIAN');
@@ -420,4 +420,32 @@ test('raw annunciator, gear and reserve presence survive normalization',()=>{
  assert.equal(x.weapons.countermeasures[0].amount,9);assert.equal(x.weapons.countermeasures[0].type,'DECOY');
  assert.equal(model('ANNUNCIATOR_STATE_UNSPECIFIED').context.missileKnown,false);
  assert.equal(model().context.missileKnown,false);assert.equal(model('ANNUNCIATOR_STATE_NOMINAL').context.missileKnown,true)
+});
+
+test('an explicit alignment gets a bounded grace period into travel, never reopens on timeout',()=>{
+ const prepare=m=>{
+  m.flight.masterMode='NAV';m.quantum={state:'ALIGNING',calibration:1,spool:1};
+  m.flags.landed=false;m.context.op='QUANTUM_NAVIGATION'
+ };
+ for(const jump of [true,false]){
+  const tick=pilot();let n=0;
+  while(tick(prepare).key!=='align')assert(++n<22);
+  for(let i=0;i<110;i++)assert.equal(tick(prepare).key,'align');
+  if(jump){
+   assert.equal(tick(m=>{prepare(m);m.quantum.state='TRAVELING';m.quantum.etaSeconds=26;m.quantum.remainingM=850000}).key,'tunnel')
+  }else{
+   for(let i=0;i<16;i++)tick(prepare);
+   for(let i=0;i<50;i++)assert.equal(tick(prepare).key,'flight')
+  }
+ }
+});
+test('an idle NAV calibration has the original short time limit',()=>{
+ let n=0;const tick=pilot(),prep=m=>{
+  m.flight.masterMode='NAV';m.flags.landed=false;
+  m.quantum={state:'IDLE',spool:1,calibration:Math.min(1,++n/160)}
+ };
+ for(let i=0;i<30;i++)tick(prep);
+ assert.equal(tick(prep).key,'align');
+ for(let i=0;i<89;i++)tick(prep);
+ assert.equal(tick(prep).key,'flight')
 });

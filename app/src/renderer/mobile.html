@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090B0D"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
-<title>MERIDIAN Mobile</title><link rel="stylesheet" href="mobile.css">
+<title>MERIDIAN 1.2.1 · Mobile</title><link rel="stylesheet" href="mobile.css">
 </head><body data-device="mobile">
 <div id="limits" aria-hidden="true"></div>
 <div id="link" role="status">
@@ -12,11 +12,35 @@
  <div id="info">请让手机和电脑保持在同一局域网。</div>
  <button id="retry" hidden>重新连接</button>
 </div>
-<div id="actions" hidden>
- <button id="fullscreen">全屏显示</button>
- <button id="leave">断开连接</button>
- <button id="back">返回仪表</button>
+<div id="actions" hidden role="dialog" aria-labelledby="display-title">
+ <section id="options">
+  <header><h2 id="display-title">显示选项</h2><span>MERIDIAN</span></header>
+  <div id="wake-row">
+   <button type="button" role="switch" aria-checked="false" id="awake" aria-describedby="wake-status">
+    <span>保持亮屏</span><i aria-hidden="true"></i>
+   </button>
+   <p id="wake-status" aria-live="polite"></p>
+   <button id="wake-retry" hidden>轻点恢复亮屏</button>
+  </div>
+  <div id="orientation">
+   <span>画面方向</span>
+   <div id="turn" role="group" aria-label="画面方向">
+    <button data-turn="0" aria-pressed="true">自动</button>
+    <button data-turn="-1" aria-pressed="false">左转</button>
+    <button data-turn="1" aria-pressed="false">右转</button>
+   </div>
+   <p>默认跟随系统。系统锁定竖屏时可手动转向，回到横屏会恢复自动。</p>
+  </div>
+  <footer>
+   <button id="leave">断开连接</button>
+   <button id="fullscreen">全屏显示</button>
+   <button id="back">返回仪表</button>
+  </footer>
+ </section>
 </div>
-<div id="tip" hidden>轻点仪表可查看显示选项</div>
+<div id="tip" hidden>轻点仪表可设置常亮和全屏</div>
+<button id="resume-awake" hidden>轻点恢复亮屏</button>
+<script src="screen-layout.js"></script>
+<script src="screen-awake.js"></script>
 <script src="mobile.js"></script>
 </body></html>

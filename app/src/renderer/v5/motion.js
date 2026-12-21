@@ -192,8 +192,12 @@ class Motion {
      key=model.context.menuOpen&&model.telemetry?.fps?'diagnostics':'pulse';
    }else if(v.home==='pilot'){
      if(v.dial==='calibration')this.armTime??=now;
-     key=v.dial==='park'?'park':v.dial==='approach'?'landing':
-       v.dial==='calibration'&&(now-this.armTime<5200)?'align':'flight';
+     // Real ALIGNING can outlast the insert by a few hundred milliseconds.
+     // Use a bounded grace period on the explicit state only. Do not extend
+     // the timeout for an idle, charged drive, or reopen an expired insert.
+     const explicit=this.active==='align'&&model.quantum?.state==='ALIGNING';
+     const keepPrep=v.dial==='calibration'&&now-this.armTime<(explicit?6200:5200);
+     key=v.dial==='park'?'park':v.dial==='approach'?'landing':keepPrep?'align':'flight';
 
      if(this.overlay?.kind==='welcome'&&(model.flight.boost.engaged||key==='align'||key==='landing'))this.overlay=null
    }

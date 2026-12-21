@@ -16,7 +16,7 @@ async function wait(check){
 }
 async function fixture(t,name){
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'meridian-test-'));
- let menu=[],host,running=0,total=0,sampling=false;
+ let menu=[],host,sampler,running=0,total=0,sampling=false;
  const windows=[],fail=[],app=Object.assign(new EventEmitter(),{
   getPath:()=>home,setName:noop,setAppUserModelId:noop,requestSingleInstanceLock:()=>true,
   whenReady:()=>Promise.resolve(),setPath:noop,exit:v=>fail.push(v),quit:noop
@@ -27,7 +27,11 @@ async function fixture(t,name){
   isDestroyed(){return !!this.dead}
   close(){this.destroy()}
   destroy(){this.dead=true;this.emit('closed')}
-  setMenu(){} show(){} focus(){} setBounds(){} setAlwaysOnTop(){} setIgnoreMouseEvents(){} showInactive(){}
+  setMenu(){} show(){} focus(){} setBounds(b){this.bounds=b}
+  setFullScreen(v){assert.ok(this.bounds);assert.equal(this.opts.fullscreenable,true);this.full=v}
+  setAlwaysOnTop(value,level){this.top=value&&level}
+  setIgnoreMouseEvents(v){this.clickthrough=v}
+  showInactive(){this.shownFullscreen=!!this.full}
   isMinimized(){return false} restore(){} hide(){} isVisible(){return true}
   loadFile(file,extra){
    assert.ok(fs.existsSync(file)&&fs.existsSync(this.opts.webPreferences.preload));this.file=path.basename(file);this.hash=extra?.hash;return Promise.resolve()
@@ -39,7 +43,7 @@ async function fixture(t,name){
   screen:Object.assign(new EventEmitter(),{getPrimaryDisplay:()=>primary,getAllDisplays:()=>[primary,aux]}),dialog:{showErrorBox:(...a)=>fail.push(a)}};
  const shim=id=>{
   if(id==='electron')return electron;
-  if(id==='./hardware.cjs')return {HardwareSampler:class{start(){sampling=true}stop(){sampling=false}}};
+  if(id==='./hardware.cjs')return {HardwareSampler:class{constructor(cb){sampler=cb}start(){sampling=true}stop(){sampling=false}}};
   if(id==='./telemetry/live-service.cjs')return {LiveService:class{
     constructor(x){assert.equal(x.address,'127.0.0.1:2942')}
     start(){total++;running++;assert.equal(running,1)}
@@ -54,7 +58,7 @@ async function fixture(t,name){
  await flush();
  const windowsActive=()=>windows.filter(w=>!w.dead);
  const item=n=>menu.find(m=>m.label?.startsWith(n));
- return {home,ipcMain,windows:windowsActive,click:s=>{const entry=item(s);assert.ok(entry&&entry.enabled!==false,s);entry.click()},item,
+ return {home,ipcMain,windows:windowsActive,sample:s=>sampler(s),screens:electron.screen,click:s=>{const entry=item(s);assert.ok(entry&&entry.enabled!==false,s);entry.click()},item,
   second:async name=>{app.emit('second-instance',{},cmd(name));await flush()},
   data:()=>({running,sampling,total}),host:()=>host}
 }
@@ -107,3 +111,32 @@ for(const n of ['Start-1.1-Demo','Start-Demo','Start-Demo-Screen','Start-Preview
   assert.equal(u.host(),undefined)
  })
 }
+
+test('selected display uses OS fullscreen at 125% scaling, window and pairing stay normal',async t=>{
+ const u=await fixture(t,'Start-Desktop');
+ const [display]=u.windows();
+ assert.deepEqual(display.bounds,aux.bounds);
+ assert.equal(display.shownFullscreen,true);
+ assert.equal(display.opts.focusable,false);assert.equal(display.opts.frame,false);
+ assert.equal(display.top,'pop-up-menu');assert.equal(display.clickthrough,true);
+ u.item('显示位置').submenu[1].click();await flush();
+ const normal=u.windows()[0];
+ assert.equal(normal.shownFullscreen,false);assert.equal(normal.opts.frame,true);
+ assert.equal(normal.opts.fullscreenable,false);
+ u.item('显示位置').submenu[0].click();await flush();
+ assert.equal(u.windows()[0].shownFullscreen,true);
+ u.screens.getAllDisplays=()=>[primary];
+ u.screens.emit('display-removed');
+ await wait(()=>u.windows()[0]?.opts.frame===true);
+ assert.equal(u.windows()[0].shownFullscreen,false);
+ await u.second('Start-Mobile');await wait(()=>u.host()?.ticket());
+ assert.ok(!u.windows()[0].full)
+});
+test('sensor guidance appears only while sampling and uses the current bridge state',async t=>{
+ const u=await fixture(t,'Start-Live');
+ u.sample({cpuSensorOk:false});assert.match(u.item('CPU 扩展').label,/Start-SensorBridge/);
+ u.sample({cpuSensorOk:true,cpuPowerW:0});assert.match(u.item('CPU 传感器').label,/部分/);
+ u.sample({cpuSensorOk:true,cpuPowerW:65,cpuTempC:41});assert.match(u.item('CPU 传感器').label,/已连接/);
+ u.ipcMain.emit('renderer-status',{sender:u.windows()[0].webContents},{id:'flight'});
+ u.sample({cpuSensorOk:false});assert.equal(u.item('CPU '),undefined)
+});
