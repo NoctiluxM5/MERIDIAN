@@ -1,101 +1,138 @@
-<p align="center"><img src="docs/meridian.svg" width="750" alt="MERIDIAN"></p>
-
 # MERIDIAN 1.2 LIVE
 
-**独立飞行仪表　·　Windows x64　·　桌面副屏与移动浏览器　·　只读遥测**
+**简体中文** · [English](README.en.md)　｜　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2/MERIDIAN-1.2-LIVE-win-x64.zip)** · [版本说明与 SHA-256](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.2)
 
-为《星际公民》设计的独立飞行仪表。电脑可以把同一路只读遥测同时显示在桌面副屏和手机、平板浏览器中，不需要安装手机应用。离地时关注高度，巡航时看速度，加力时航向盘会收成扇形并展开加力条；护盾受击、燃料偏低、导弹来袭等提醒会短暂切换画面，结束后自动回到主仪表。页面切换完全由遥测数据驱动，不需要为副屏或手机设置按键。
+**把《星际公民》的飞行仪表放到手机、平板或桌面副屏上。** 起飞时看爬升率，量子抵达前看灯带倒数，交火时看四面护盾。MERIDIAN 在 Windows 上以只读方式连接游戏，自动切换页面，无需额外按键。手机扫码即可在浏览器中使用，无需安装 App。
 
-## 手机与平板
+[![点击观看 MERIDIAN 1.2 的 4K 演示与连接教程。左侧是双峰标志，右侧是待机时钟和硬件读数。](docs/meridian-1.2-youtube.jpg)](https://www.youtube.com/watch?v=BMVQTmeN3sg)
 
-电脑运行 MERIDIAN，手机或平板用浏览器显示仪表，无需安装手机应用。桌面副屏与移动端可以单独开关，也可以同时打开，共用同一条只读遥测连接；默认只使用桌面副屏，移动输出默认关闭。
+**[▶ 观看演示与连接教程](https://www.youtube.com/watch?v=BMVQTmeN3sg)**　YouTube · 3 分 15 秒 · 4K 60 帧 · 中英文字幕
 
-<p align="center"><img src="docs/mobile-pair.png" width="620" alt="MERIDIAN 1.2 配对窗口示意：选择局域网网卡，用手机扫描二维码；示例二维码只指向文档专用地址，不对应真实设备或网络"></p>
+[00:52 量子航行](https://youtu.be/BMVQTmeN3sg?t=52) · [01:18 战斗](https://youtu.be/BMVQTmeN3sg?t=78) · [01:54 电脑设置](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 桌面副屏](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 手机和平板](https://youtu.be/BMVQTmeN3sg?t=150)
 
-1. 将手机与电脑接入同一可信局域网、同一 IPv4 子网。电脑可以用网线，手机连接同一台路由器的 Wi‑Fi。
-2. 在电脑上运行 `Start-Mobile-Demo.cmd`。配对窗口会显示局域网地址和二维码；用手机系统相机扫码，在浏览器中打开仪表。如果出现 Windows 防火墙提示，只允许可信的专用网络。
-3. 横放手机或展开折叠屏内屏。轻点仪表可以打开全屏或断开连接；需要持续亮屏时，请检查设备的自动锁屏设置。
-4. 要查看实时数据，右键单击电脑托盘中的双峰图标，选择“返回实时监控”；也可以直接运行 `Start-Mobile.cmd`。如果桌面副屏已经在显示，在托盘中勾选“手机与平板”即可同时使用。
+## 第一次使用
 
-<p align="center"><img src="docs/mobile-quantum.png" width="720" alt="MERIDIAN 1.2 手机横屏上的量子抵达页面（演示数据）：两端提示灯向中央汇合，显示剩余 60 km、98% 和 00:02"></p>
+在游戏电脑上下载并完整解压 [`MERIDIAN-1.2-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2/MERIDIAN-1.2-LIVE-win-x64.zip)。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
 
-<p align="center"><img src="docs/mobile-defense.png" width="720" alt="MERIDIAN 1.2 手机横屏上的四面护盾页面（演示数据）：前、后、左、右四个方向独立显示，右上为导弹警告，右下为加力耗尽"></p>
+**想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 156 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
 
-<p align="center"><sub>移动端画面使用 1.2 自带的演示数据。配对窗口为示意，二维码只指向文档专用地址，不包含真实局域网信息或可用配对码。</sub></p>
+### 接入游戏
 
-配对码两分钟有效，使用一次后就会失效；扫码成功后配对窗口会自动关闭。一次只支持一台移动设备：在配对窗口点“更换设备”，或在托盘中重新打开“连接移动设备”，新设备扫码成功后旧设备才会断开。手机切到后台时会暂停画面，回到原来的标签页可以尝试恢复。切换网卡、关闭手机输出或退出电脑端会撤销连接；断开后最长 12 小时内，可在原标签页恢复。若地址改变或无法恢复，重新扫码即可。
+1. 打开《星际公民》的 **Options → Comms, FOIP, VR & Head Tracking**，启用遥测。
+2. 按下表选择显示方式。所有 `.cmd` 文件都在电脑上运行。右键单击 Windows 系统托盘中的双峰图标即可打开菜单。
+3. 仅当仪表提示 `SET PASSPHRASE` 或 `CHECK PASSPHRASE` 时，运行 `Configure-Telemetry.cmd`。只填写游戏内的**遥测口令**，切勿输入 RSI 账户密码。
 
-**仅在可信的专用网络中使用。** 电脑与手机之间使用局域网的明文 HTTP 和 WebSocket 传输，请勿把端口映射到公网，也不要在直播中展示二维码或配对码。手机端只接收显示所需的遥测字段，合约标识会替换为当前会话内的编号；游戏密钥、账户资料、原始数据帧和日志不会发送给手机。手机端只显示仪表，不会向游戏发送指令。
-
-## 桌面动效预览
-
-下面三段 GIF 取自随包保留的 60 秒起降与战斗演示（`Start-1.1-Demo.cmd`），按仪表画面拆开，方便看清每一页的设计和动画。
-
-### Flight · 起飞、巡航与着陆
-
-从 `400i` 登舰欢迎画面开始，离地后收起起落架；巡航时护盾恢复会点亮航向盘外圈的弧线；进近时放下起落架，触地后切换到橙色的 `Landed` 画面。
-
-<p align="center"><img src="docs/demo-flight.gif" width="540" height="360" alt="MERIDIAN Flight 页 1.1 动效：400i 登舰欢迎、离地后收起起落架、护盾恢复点亮航向盘外圈、放下起落架进近、触地后显示 Landed"></p>
-
-### Defense · 护盾与加力
-
-只有一面护盾受击时，画面会突出受损方向；多面受击时展开四面护盾。加力条会显示余量偏低、耗尽和回充；单面受击时，护盾和加力条可以同时显示。
-
-<p align="center"><img src="docs/demo-defense.gif" width="540" height="360" alt="MERIDIAN Defense 页 1.1 动效：只有一面护盾受击时突出受损方向、多面受击时展开四面护盾、加力余量偏低与耗尽、回充、单面受击与加力条同时显示"></p>
-
-### Missile · 导弹与诱饵
-
-导弹来袭警告会一直保留到警报解除，四面护盾画面中可以同时看到加力条。独立导弹页会显示诱饵余量，以及投放诱饵时的散射动画。两种画面都使用相同的带感叹号的三角警示图标。
-
-<p align="center"><img src="docs/demo-missile.gif" width="540" height="360" alt="MERIDIAN Missile 页 1.1 动效：四面护盾画面上的导弹警告与加力条、独立导弹页、诱饵余量与散射动画"></p>
-
-## 在电脑上使用
-
-从 [Releases](../../releases) 页面下载 `MERIDIAN-1.2-LIVE-win-x64.zip` 并完整解压。打开 `START-HERE.html` 阅读离线使用指南。升级前请先从托盘退出旧版；原有的配置目录会继续使用。当前发布标签为 `v1.2`，应用清单版本为 `1.2.0`。源代码 ZIP 不包含 Electron、依赖库或已编译的传感器桥。
-
-| 入口 | 用途 |
+| 显示方式 | 在电脑上操作 |
 | --- | --- |
-| `Start-Live.cmd` | 按已保存的设置打开桌面副屏和/或手机与平板，并开始实时监控 |
-| `Start-Mobile-Demo.cmd` | 只打开手机与平板，播放约 64 秒演示并显示配对窗口 |
-| `Start-Mobile.cmd` | 只打开手机与平板，开始实时配对 |
-| `Start-Desktop.cmd` | 只打开桌面副屏，关闭移动连接和局域网监听 |
-| `Start-1.1-Demo.cmd` | 循环播放 60 秒起降与战斗演示 |
-| `Start-Demo-Screen.cmd` | 在指定屏幕上播放 156 秒完整离线演示 |
-| `Start-Demo.cmd` | 在普通窗口中播放 156 秒完整离线演示 |
-| `Start-Preview.cmd` | 在普通窗口中查看实时游戏数据 |
-| `Configure-Telemetry.cmd` | 设置遥测口令，或恢复自动读取 |
-| `Start-SensorBridge.cmd` | 可选的硬件传感器桥（沿用旧版入口，需要管理员权限） |
+| 桌面副屏 | 按 `Win + P` 选「扩展」，把副屏设为横向。运行 `Start-Desktop.cmd`，从托盘的「显示位置」选定副屏。 |
+| 手机、平板或折叠屏 | 运行 `Start-Mobile.cmd`，扫描电脑上的配对码。此入口会关闭桌面仪表。 |
+| 两边同时显示 | 先启用桌面副屏。在托盘中保持「桌面副屏」开启，再勾选「手机与平板」并扫码。两端共用一条遥测连接。 |
+| 下次沿用设置 | 运行 `Start-Live.cmd`。如果程序正在演示，也可以从托盘选「返回实时监控」。 |
 
-也可以右键单击托盘图标，切换“桌面副屏”和“手机与平板”，或从“预览起飞、量子与四面盾 · 64 秒”入口播放移动端演示。桌面和手机同时开启时，两端共用一条只读遥测连接；两端都关闭时会暂停遥测、内置采样和手机监听，只保留托盘。托盘里的“警示灯常亮”会让量子抵达提示和战斗警报不再闪烁，选择会被保留。
+**在游戏主菜单看到时钟是正常的。** 进入游戏后，步行时显示生命体征与环境读数，登舰时显示船名，进入驾驶席后切到飞行仪表。
 
-[使用与排障](docs/START-HERE.md) · [事件条件与时间表](docs/INSTRUMENTS.md) · [版本记录](CHANGELOG.md) · [构建与发布](docs/RELEASE.md)
+桌面副屏和移动端可独立开关。首次启动默认只开桌面副屏。关掉两路输出，程序会暂停遥测和内置采样、关闭手机服务，保留托盘菜单。
 
-## 1.2 的新变化
+### 手机配对
 
-- **手机和平板浏览器显示。** 电脑把同一路只读遥测同时提供给桌面副屏和同一局域网内的手机、平板浏览器；移动输出默认关闭，可以在托盘或启动入口中单独开启。
-- **扫码配对。** 配对窗口在本机生成二维码，手机用系统相机扫码即可在浏览器中打开仪表；桌面窗口同时显示局域网地址和配对码倒计时。配对码两分钟有效、使用一次即失效，一次只支持一台移动设备。
-- **适配不同屏幕。** 超宽巡航、量子校准与抵达、四面护盾等页面会按可用视口、安全区和浏览器报告的铰链分区重新排布。手机竖握且屏幕较窄时，把手机横放即可阅读；接近正方形的内屏保留正向仪表并调整排版；浏览器报告中间有实体铰链缝隙时，主仪表与补充数据会分屏显示。
-- **两路输出各自开关。** 桌面副屏和手机/平板可以分别开关或同时使用。没有可见仪表时会暂停遥测订阅和本机采样；关闭手机输出会撤销会话并关闭局域网端口。
-- **新增移动端演示。** 加入 `Start-Mobile.cmd`、`Start-Mobile-Demo.cmd` 和 `Start-Desktop.cmd`，并提供约 64 秒的移动端演示。1.1 的桌面布局、起降与战斗演示和实时配置继续保留。
+让电脑和移动设备接入**同一可信局域网**，并处于同一 IPv4 子网。电脑可以接网线，手机连同一路由器的 Wi-Fi。若 Windows 防火墙询问，只允许可信的专用网络。
 
-## 桌面端：起降、护盾与导弹
+1. 用系统相机扫描电脑配对窗口中的二维码，在浏览器打开链接。配对码两分钟内有效，用一次即失效。
+2. 横放手机或展开折叠屏，轻点仪表可选「全屏显示」。浏览器不支持全屏时，直接用网页即可。连接期间请保持电脑端运行。
+3. 一次可连接一台移动设备。换机时，在托盘打开「管理移动设备」，点击「更换设备」。新设备扫码成功后，旧设备才会断开。
 
-- **起飞和降落共用一套停泊图形。** 新增空中收起或放下起落架、进近、复飞、触地回弹和 `Landed` 转场。起飞和降落不再各用一套图形。
-- **四面护盾与独立加力条。** 多面受击时展开上、下、左、右四面护盾，只有一面受击时突出受损方向；护盾恢复时，航向盘外圈的弧线会逐格点亮。四面护盾画面另有一条独立的加力条，会显示余量偏低、耗尽、回充、再次加力和加满等状态；单面受击时，加力条仍可同时显示。
-- **独立导弹页。** 导弹来袭警告会一直保留到警报解除；投放诱饵时，诱饵余量和散射动画会同步变化。独立导弹页和四面护盾画面使用相同的带感叹号的三角警示图标。画面只反映遥测给出的状态，不推测导弹方向、距离或是否命中。
+<details>
+<summary>查看配对窗口、折叠屏适配与断线恢复</summary>
 
-## 页面与提醒细节
+<p align="center"><img src="docs/mobile-pair.png" width="620" alt="配对窗口中的网卡选择、二维码和倒计时。图中是演示码，无法配对。"></p>
 
-- **两种燃料，两种图形。** 氢燃料提示使用液滴，量子燃料提示使用四角星。提示出现时，航向盘的 96 根刻度会散开，每四根一组，拼成 24 层轮廓；速度数值移到左下角，另一种燃料的余量显示在百分比下方。
-- **分别在 75%、50%、25% 时提醒。** 是否触发以遥测原始数值为准；如果同一帧跨过多个档位，只显示较低的档位。跃迁、抵达和驱动冷却提醒优先，燃料提示约 2.79 秒后自动收起。
-- **加力状态会完整呈现。** 开始加力、受限、耗尽、回充和充满，分别由按键输入、限制标志和剩余量驱动。加力结束后，收起的航向盘会恢复成圆形，并保留当前航向。
-- **护盾提醒会标出方向和净损失。** 连续受击会合并在同一画面中；优先级较低的故障先显示完整名称，再缩写显示。近距障碍提示只表示存在危险，不推断方向。
-- **量子航行有明确的终点。** 航向盘两侧的提示灯会随着预计到达时间逐渐靠拢，最后连续闪烁三次；可在托盘中改为常亮。正常抵达和跃迁中断会分别处理。
-- **日常数值尽量不打断主画面。** 过载峰值不会单独弹出页面；武器一直开启也不会触发驾驶席火控页。高度无效、遥测帧过期或短暂断流时，会按各自情况处理。
+图中和影片中的二维码只供演示。实际使用请扫描程序生成的配对码。
 
-## 本地开发
+- **屏幕适配**　超宽屏并排显示主表与辅助读数。接近方形的内屏会重新排列目的地与校准环。浏览器能识别实体铰链时，关键读数会避开中缝。
+- **临时切到后台**　页面暂停绘制。电脑端仍在运行、网络不变且原标签页保留时，可尝试恢复连接。断线后的恢复凭据最长保留 12 小时。
+- **需要重新扫码**　主动断开、切换电脑网卡、关闭移动输出或退出电脑端后，从托盘选「连接移动设备」重新配对。
 
-使用 Node.js 24、npm 和 Python 3.10 或更高版本。在源码根目录执行以下命令。测试会在回环地址的临时端口上生成合成数据，不需要运行游戏。
+</details>
+
+> **配对码请保密。** 局域网传输使用未加密的 HTTP 和 WebSocket。不要把端口开放到公网，也不要在直播或截图中展示配对码。手机只接收仪表需要的数据。电脑会将合约标识替换为会话内编号，游戏口令、账户资料和原始帧留在电脑上。详见[隐私与安全](SECURITY.md)。
+
+## 一次飞行，看仪表怎么变
+
+### 离地与着陆
+
+离地后，雷达高度和爬升速度接替停泊读数。起落架收起，地平线卷成航向盘。进近时，同一艘飞船的剪影重新展开。只有游戏确认接地，支柱才会压缩回弹，画面随之变为橙色的 `Landed`。
+
+<p align="center"><img src="docs/demo-flight.gif" width="540" alt="400i 登舰、离地、收起起落架、巡航、进近与触地的连续动画"></p>
+
+### 量子航行
+
+校准环展开成星轨。接近目的地时，两侧灯带随预计抵达时间向中央汇合，最后约一秒联闪三次。想让警示灯保持常亮，可在托盘勾选「警示灯常亮（关闭闪烁提醒）」，量子与战斗提醒都会保留。
+
+<p align="center"><img src="docs/mobile-quantum.png" width="720" alt="手机横屏上的量子抵达倒计时，显示剩余距离、进度和两侧汇合的灯带"></p>
+
+### 护盾、导弹与加力
+
+单面受击时，仪表突出方向、余量和净损失。多面受击时，前、后、左、右四面护盾同时展开，位置固定。只有一面或两面护盾的舰船按实际分面显示。导弹来袭时，警告固定在右上角，加力余量显示在右下角。
+
+<p align="center"><img src="docs/mobile-defense.png" width="720" alt="移动端四面护盾，右上方显示导弹来袭，右下方显示加力耗尽"></p>
+
+<details>
+<summary>查看桌面动图 · 护盾恢复、加力耗尽与诱饵投放</summary>
+
+加力时，航向盘收成扇形，给余量条让出空间。余量降到 20% 时慢闪，耗尽时快闪。松开加力后，实际回充才显示 `REGEN`，充满后短暂显示 `READY`。
+
+<p align="center"><img src="docs/demo-defense.gif" width="540" alt="单面受击转入四面护盾，加力条显示低余量、耗尽、回充和充满"></p>
+
+导弹提示会一直保留到来袭信号解除。诱饵库存减少时，散射动画与余量同步更新。仪表不会据此推断导弹方位、距离或规避结果。
+
+<p align="center"><img src="docs/demo-missile.gif" width="540" alt="导弹警告、连续投放诱饵及余量变化"></p>
+
+</details>
+
+### 燃料与环境提醒
+
+航向盘的刻度会拼成液滴或四角星，分别代表氢燃料和量子燃料。两种燃料各自在余量降至 **75%、50%、25%** 时提醒，量子抵达与冷却提示优先。步行或舱外活动时，低气压、低血氧和温度突变会触发临时提醒。
+
+以上画面使用演示数据。想重现这些片段，可运行 `Start-1.1-Demo.cmd` 观看 60 秒起降与战斗循环，或在手机演示开始约 33 秒时查看四面护盾。[查看所有触发条件与演示时间](docs/INSTRUMENTS.md)
+
+## 常见问题
+
+| 现象 | 先检查这里 |
+| --- | --- |
+| 在驾驶席仍只显示时钟或 `NO FRAMES` | 查看托盘连接状态，检查遥测开关与口令，再选「重新连接」。游戏遥测地址为本机 `127.0.0.1:2942`。 |
+| 扫码后网页打不开 | 选择与手机同网段的电脑网卡，避开 VPN 和虚拟网卡。检查访客网络隔离、路由器客户端隔离和防火墙专用网络权限。 |
+| 仪表显示在主屏窗口 | 从「显示位置」手动指定副屏。自动模式按 960 × 640 物理像素识别，找不到匹配屏幕时会回到窗口模式。 |
+| 出现 `LINK HOLD` 或 `--` | 前者表示暂时没有新帧，仪表先冻结读数，约 2.5 秒后回到待机。后者表示该项数据缺失或无效。 |
+| 看不到 CPU 温度 | 可选的 `Start-SensorBridge.cmd` 需要管理员权限，支持的读数取决于硬件与驱动。传感器桥是独立进程，退出主程序后可能仍在运行。 |
+
+[完整使用指南](docs/START-HERE.md) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
+
+<details>
+<summary>全部启动脚本</summary>
+
+| 电脑端入口 | 用途 |
+| --- | --- |
+| `Start-Live.cmd` | 按保存的输出设置启动实时监控。程序已运行时，保留当前显示选择。 |
+| `Start-Desktop.cmd` | 只用桌面副屏，关闭移动连接和局域网监听。 |
+| `Start-Mobile.cmd` | 只用手机或平板，打开实时配对页。 |
+| `Start-Preview.cmd` | 在普通窗口中查看实时遥测。 |
+| `Start-Demo.cmd` | 在普通窗口查看 156 秒完整演示。 |
+| `Start-Demo-Screen.cmd` | 在目标屏幕查看 156 秒完整演示。 |
+| `Start-Mobile-Demo.cmd` | 只用移动端，循环播放约 64 秒的演示。 |
+| `Start-1.1-Demo.cmd` | 循环播放保留的 60 秒起降与战斗演示。 |
+| `Configure-Telemetry.cmd` | 设置遥测口令或恢复自动读取。 |
+| `Start-SensorBridge.cmd` | 启动可选的硬件传感器桥。 |
+
+便携包中的 `START-HERE.html` 可离线阅读。演示模式用模拟数据驱动飞行仪表，待机硬件读数来自本机。宣传片中的音乐和音效只用于视频。
+
+</details>
+
+## 开发与许可
+
+<details>
+<summary>从源码运行、测试与构建</summary>
+
+需要 Node.js 24、npm 和 Python 3.10 或更高版本。在仓库根目录执行以下命令。测试在回环地址上使用模拟数据，无需游戏账号。
 
 ```sh
 cd app
@@ -103,41 +140,33 @@ npm ci --ignore-scripts --no-fund --no-audit
 npm test
 ```
 
-`npm ci --ignore-scripts` 不会下载 Electron。要在 Windows 上打开图形界面，可以用便携版自带的运行程序加载此目录；如果本机已经有版本匹配的 Electron 45.8.2，也可以在 `app` 目录执行 `npm run demo` 或 `npm start`。
+上述安装会跳过 Electron 下载。先从托盘退出已运行的 MERIDIAN，再从 `app` 目录调用便携包中的运行程序。请按实际解压位置修改路径。
 
 ```powershell
 & 'C:\Apps\MERIDIAN-1.2-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-请将示例路径替换为实际的便携版目录，并先从托盘退出已经运行的仪表程序。即使没有连接游戏，待机页也会显示本机的硬件基础指标。
+如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。当前标签为 `v1.2`，应用版本为 `1.2.0`。[构建和校验便携包](docs/RELEASE.md)
 
-## 程序结构
+</details>
 
-| 位置 | 职责 |
+<details>
+<summary>源码导航</summary>
+
+| 关注点 | 入口 |
 | --- | --- |
-| [meridian.js](app/src/renderer/v5/meridian.js) | 双峰标志与字标的矢量路径及绘制动画 |
-| [profile.cjs](app/src/profile.cjs) | 选择新安装或旧版的配置目录 |
-| [main.cjs](app/src/main.cjs) | 应用进程、窗口、托盘、输出开关、配对窗口与本地设置 |
-| [mobile-host.cjs](app/src/mobile-host.cjs) | 本机配对、局域网网页服务、设备替换和断线恢复 |
-| [mobile-model.cjs](app/src/mobile-model.cjs) | 为移动端筛选只读遥测字段，并用会话内编号代替合约标识 |
-| [mobile-view.js](app/src/renderer/v5/mobile-view.js) | 手机、平板和折叠屏的布局，以及量子与四面护盾动画 |
-| [mobile-player.js](app/src/renderer/v5/mobile-player.js) | 移动端演示驱动和连接状态接入 |
-| [telemetry](app/src/telemetry) | 本机 gRPC 连接、只读消息转换、协议与缺值处理 |
-| [director.js](app/src/renderer/v5/director.js) | 区分驾驶、量子、步行、EVA、炮手、乘员与地面状态 |
-| [motion.js](app/src/renderer/v5/motion.js) | 页面切换、加力、登舰、环境与编组动画 |
-| [flight-signals.js](app/src/renderer/v5/flight-signals.js) | 判断护盾、起落架、导弹/诱饵与加力的状态变化 |
-| [events.js](app/src/renderer/v5/events.js) | 燃料档位、故障与临时页面时长，并承载 FlightSignals |
-| [flight-display.js](app/src/renderer/v5/flight-display.js) | 四面护盾、单面受击、起降、导弹与加力绘制 |
-| [contours.js](app/src/renderer/v5/contours.js) | 航向盘、液滴与四角星之间的曲线插值，以及液面和速度位置 |
-| [studio.js](app/src/renderer/v5/studio.js) | 临时画面、刻度转场和原位数值动画 |
-| [feed.js](app/src/renderer/v5/feed.js) | 供演示入口使用的 20 Hz 合成轨迹 |
-| [tests](tests) | 状态、时序、主模式、模拟传输、完整回放、移动连接与输出开关测试 |
-| [third_party/sensor-runtime](third_party/sensor-runtime/README.md) | 可选传感器桥所用第三方运行库的版本、来源与许可全文 |
+| 窗口、托盘与配置目录 | [main.cjs](app/src/main.cjs) · [profile.cjs](app/src/profile.cjs) |
+| 游戏数据与模拟轨迹 | [telemetry](app/src/telemetry) · [feed.js](app/src/renderer/v5/feed.js) |
+| 移动配对与数据筛选 | [mobile-host.cjs](app/src/mobile-host.cjs) · [mobile-model.cjs](app/src/mobile-model.cjs) |
+| 移动布局与回放 | [mobile-view.js](app/src/renderer/v5/mobile-view.js) · [mobile-player.js](app/src/renderer/v5/mobile-player.js) |
+| 页面选择与事件优先级 | [director.js](app/src/renderer/v5/director.js) · [events.js](app/src/renderer/v5/events.js) |
+| 起降与战斗 | [flight-signals.js](app/src/renderer/v5/flight-signals.js) · [flight-display.js](app/src/renderer/v5/flight-display.js) |
+| 品牌、转场与读数 | [meridian.js](app/src/renderer/v5/meridian.js) · [motion.js](app/src/renderer/v5/motion.js) · [studio.js](app/src/renderer/v5/studio.js) |
+| 燃料轮廓 | [contours.js](app/src/renderer/v5/contours.js) |
+| 自动化测试 | [tests](tests) |
 
-正式版显示为 **1.2 LIVE**，应用清单版本为 `1.2.0`；离线演示会标注 DEMO。实时模式只读取本机游戏遥测，不会向游戏发送控制命令；发送给移动端的只有显示所需字段。检测到旧版的配置目录时，程序会继续使用该目录，无需手动迁移遥测口令。请勿提交原始遥测、个人日志、授权配置或完整游戏目录。
+</details>
 
-本项目为独立作品，文中出现的相关名称仅用于说明适配对象。第三方组件与发布信息见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+MERIDIAN 是独立的《星际公民》玩家项目，与 Cloud Imperium Games 和 Roberts Space Industries 无隶属或背书关系。仪表只读取遥测，不向游戏发送控制指令。提交反馈前请遮住配对码、局域网地址、口令和个人信息。
 
-## 许可
-
-本项目原创的源代码、文档和随附应用资源采用 [Apache License 2.0](LICENSE)。第三方组件保留各自许可，见 [THIRD_PARTY.md](THIRD_PARTY.md) 与 [第三方传感器运行库声明](third_party/sensor-runtime/README.md)。`MERIDIAN` 名称、双峰标志及品牌素材的商标使用边界见 [TRADEMARK.md](TRADEMARK.md)。版权与归属声明见 [NOTICE](NOTICE)。
+项目原创代码、文档与应用资源采用 [Apache License 2.0](LICENSE)。名称、双峰标志与品牌素材的使用见[商标说明](TRADEMARK.md)。[归属声明](NOTICE) · [第三方许可](THIRD_PARTY.md) · [传感器运行库](third_party/sensor-runtime/README.md)
