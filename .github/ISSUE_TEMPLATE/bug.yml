@@ -1,5 +1,5 @@
 name: 仪表异常
-description: 报告读数、触发或动画问题
+description: 报告数值、触发条件或动画问题
 title: "[仪表] "
 body:
   - type: markdown
