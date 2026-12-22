@@ -1,6 +1,6 @@
 # MERIDIAN 1.3.0 LIVE
 
-[简体中文](README.md) · **English**　|　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases)** · [1.3.0 release notes](https://github.com/NoctiluxM5/MERIDIAN/releases) · [All releases](https://github.com/NoctiluxM5/MERIDIAN/releases)
+[简体中文](README.md) · **English**　|　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip)** · [1.3.0 release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.3.0) · [All releases](https://github.com/NoctiluxM5/MERIDIAN/releases)
 
 **Turn your phone, tablet or second monitor into a flight display for Star Citizen.** See your climb rate on takeoff, a countdown as you exit quantum travel and all four shield faces under fire. MERIDIAN switches views using read-only telemetry from your Windows PC. Scan a QR code to open it in your mobile browser. No app required on your phone.
 
@@ -10,13 +10,17 @@
 
 [00:52 Quantum travel](https://youtu.be/BMVQTmeN3sg?t=52) · [01:18 Combat](https://youtu.be/BMVQTmeN3sg?t=78) · [01:54 PC setup](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 Second monitor](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 Mobile](https://youtu.be/BMVQTmeN3sg?t=150)
 
-### New in 1.3.0
+## New in 1.3.0
 
 At **15 server FPS or below**, the divider opens into a live warning. In flight the dial shifts between heading, altitude and vertical speed, or acceleration and G-force. Terrain warnings keep the boost and missile indicators in view. The update also adds gunner fire control, contract progress and medical events. The last 64 seconds of the full demo show the new views. [Release details](docs/releases/1.3.0.md)
 
+<p align="center"><img src="docs/1.3.0-flight.png" width="48%" alt="Deep space with the server FPS cue"> <img src="docs/1.3.0-defense.png" width="48%" alt="Shield readout with simultaneous warnings"></p>
+
+From the 1.3.0 offline demo. The left display shows 15 server FPS in deep space. The right shows four shield faces, terrain and missile warnings, and boost.
+
 ## Quick start
 
-Download [`MERIDIAN-1.3.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
+Download [`MERIDIAN-1.3.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
 
 **Try it without the game.** Double-click `Start-Demo.cmd` for a 220-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
 

@@ -1,6 +1,6 @@
 # MERIDIAN 1.3.0 LIVE
 
-**简体中文** · [English](README.en.md)　｜　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases)** · [1.3.0 更新日志](https://github.com/NoctiluxM5/MERIDIAN/releases) · [所有版本](https://github.com/NoctiluxM5/MERIDIAN/releases)
+**简体中文** · [English](README.en.md)　｜　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip)** · [1.3.0 更新日志](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.3.0) · [所有版本](https://github.com/NoctiluxM5/MERIDIAN/releases)
 
 **把《星际公民》的飞行仪表放到手机、平板或桌面副屏上。** 起飞时看爬升率，量子抵达前看灯带倒数，交火时看四面护盾。MERIDIAN 在 Windows 上以只读方式连接游戏，自动切换页面，无需额外按键。手机扫码即可在浏览器中使用，无需安装 App。
 
@@ -10,13 +10,17 @@
 
 [00:52 量子航行](https://youtu.be/BMVQTmeN3sg?t=52) · [01:18 战斗](https://youtu.be/BMVQTmeN3sg?t=78) · [01:54 电脑设置](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 桌面副屏](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 手机和平板](https://youtu.be/BMVQTmeN3sg?t=150)
 
-### 1.3.0 新增仪表
+## 1.3.0 新增仪表
 
 服务器帧率降至 **15 FPS 或以下**时，底栏展开实时提醒。仪表根据飞行环境切换航向、高度与升降率、深空加速度和过载。拉起、导弹、四面盾与加力可同时显示。完整离线演示的最后 64 秒还展示了合约、炮手和医疗页面。程序界面统一为英文，游戏返回的文字保留原语言。[更新说明](docs/releases/1.3.0.md)
 
+<p align="center"><img src="docs/1.3.0-flight.png" width="48%" alt="深空飞行与低帧提醒"> <img src="docs/1.3.0-defense.png" width="48%" alt="四面盾并发告警"></p>
+
+1.3.0 离线演示，左图为服务器 15 FPS 提醒，右图为四面盾、拉起、导弹和加力同时显示。
+
 ## 第一次使用
 
-在游戏电脑上下载 [`MERIDIAN-1.3.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
+在游戏电脑上下载 [`MERIDIAN-1.3.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
 
 **想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 220 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
 
