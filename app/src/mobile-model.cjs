@@ -17,9 +17,11 @@ function gauges(){
   return {
    source:'live',...pick(m,'frameSeq timestamp'),
    life:m.life?pick(m.life,'phase serial age place'):undefined,
-   ship:m.ship?pick(m.ship,'name manufacturer'):null,
+   ship:m.ship?pick(m.ship,'name manufacturer code'):null,
+   boarding:m.boarding?pick(m.boarding,'id style age'):undefined,
    flags:pick(m.flags,'hasVehicle landed shieldPowered onFoot spooled'),
-   context:{...pick(m.context,'epoch game landingKnown role motion op turret kind gear menuOpen missileKnown'),
+   nav:m.nav?pick(m.nav,'system body city site minute phase rise set reference'):undefined,
+   context:{...pick(m.context,'vtol lock epoch game landingKnown role motion op turret kind gear menuOpen missileKnown qtThrStandby'),
     lamps:pick(m.context?.lamps,'misl prox pwr thr shld cool qdrv wpn radr')},
    flight:{...pick(m.flight,'speedMps heading masterMode altitude radarAltitude vsi gForce atmosphere'),
     boost:pick(m.flight?.boost,'engaged critical output reserves'),ifcs:pick(m.flight?.ifcs,'coupled gSafe cruise')},

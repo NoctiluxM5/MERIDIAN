@@ -5,6 +5,7 @@
  try{key=sessionStorage.getItem(store)||''}catch{}
  if(location.hash)try{history.replaceState(null,'',location.pathname)}catch{}
  let ws,deadline,generation=0,loading=null,mode='',retryTimer,attempt=0,ready=false,blocked=false,uiTimer,hideTimer,loadingFailed=false;
+ let reviewPending=null;
  const callbacks=new Map(),queue=new Map();
  function save(v){
   key=v;
@@ -115,11 +116,13 @@
   clearTimeout(deadline);
   save(v.key);ticket='';attempt=0;
   window.pendingSteady=undefined;
-  const config=[v.demo,v.highlights,v.tour].join('/');
+  const config=[v.demo,v.highlights,v.tour,v.fleet,v.horizon,!!v.review].join('/');
   if(mode&&mode!==config){pause();location.reload();return}
   mode=config;
   document.body.dataset.mode=v.demo?'demo':'live';
-  window.mobileMode={highlights:v.highlights,tour:v.tour};
+  window.mobileMode={highlights:v.highlights,tour:v.tour,fleet:v.fleet,horizon:v.horizon,random:!!(v.demo&&v.review)};
+  if(window.mobileMode.random)reviewPending={cue:v.review,at:performance.now()};
+  else reviewPending=null;
   present('Connected','Loading dashboard');
   try{
    loading??=(async()=>{
@@ -140,7 +143,10 @@
   }
   if(g!==generation||document.hidden)return;
   ready=true;
-  emit('control',{visible:true,steady:window.pendingSteady??v.steady});window.pendingSteady=undefined;scene(window.__monitorStats?.id||'clock')
+  const pending=reviewPending;
+  const review=pending?{...pending.cue,elapsed:pending.cue.elapsed+(pending.cue.held?0:Math.max(0,performance.now()-pending.at))}:undefined;
+  reviewPending=null;
+  emit('control',{visible:true,steady:window.pendingSteady??v.steady,review});window.pendingSteady=undefined;scene(window.__monitorStats?.id||'clock')
  }
  function expired(taken){
   blocked=true;ticket='';save('');
@@ -176,6 +182,10 @@
     emit('status',{kind:msg.kind});hello(msg,g);timer(g,12500)
    }else if(topic==='disabled'){pause();expired(false)}
    else if(topic==='mode'){pause();location.reload()}
+   else if(topic==='review'&&window.mobileMode?.random){
+    if(ready)emit('control',{visible:true,review:msg});
+    else reviewPending={cue:msg,at:performance.now()}
+   }
    else if(topic==='steady'){if(ready)emit('control',{visible:true,steady:msg});else window.pendingSteady=msg}
    else if(topic==='telemetry'||topic==='hardware'||topic==='status')emit(topic,msg)
   };

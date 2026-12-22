@@ -158,9 +158,9 @@ class MobileHost{
     if(!pong){ws.terminate();return}
     pong=false;ws.ping();this.send('beat',++stamp);
    },4000);pulse.unref();
-   const {demo,steady,highlights,tour,kind}=this.state();
+   const {demo,steady,highlights,tour,fleet,horizon,kind,review}=this.state();
    const code=lists[demo?'demo':'live'].slice();code.splice(-1,1,'v5/mobile-view.js','v5/mobile-player.js');
-   this.send('hello',{key:this.session.key,demo,steady,highlights,tour,kind,code});
+   this.send('hello',{key:this.session.key,demo,steady,highlights,tour,fleet,horizon,kind,code,review:demo?review:undefined});
    this.change(fresh?'paired':'resumed')
   })
  }

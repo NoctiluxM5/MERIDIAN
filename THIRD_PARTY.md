@@ -1,6 +1,6 @@
 # 来源与许可
 
-MERIDIAN 1.3.0 LIVE 是独立制作的副屏与移动端仪表。Star Citizen 等名称仅用于说明适配对象。本项目未声明受到游戏厂商、设备厂商或任何第三方的认可、授权或背书。
+MERIDIAN 1.4.0 LIVE 是独立制作的副屏与移动端仪表。Star Citizen 等名称仅用于说明适配对象。本项目未声明受到游戏厂商、设备厂商或任何第三方的认可、授权或背书。
 
 ## 项目许可
 
@@ -12,8 +12,9 @@ MERIDIAN 1.3.0 LIVE 是独立制作的副屏与移动端仪表。Star Citizen �
 
 | 组成 | 许可与位置 |
 | --- | --- |
-| 主程序与仪表 | 本项目原创部分，Apache-2.0。应用版本号为 1.3.0，保留上游 v5 模块目录。 |
+| 主程序与仪表 | 本项目原创部分，Apache-2.0。应用版本号为 1.4.0，保留上游 v5 模块目录。 |
 | 双峰标志、字标与品牌素材 | 本版为 MERIDIAN 绘制或制作，随项目按 Apache-2.0 分发；商标使用边界见 TRADEMARK.md。源路径位于 `app/src/renderer/v5/meridian.js`、`app/assets` 和 `docs`。 |
+| 舰影与 Origin 标志 | `app/src/renderer/v5/fleet-data.js` 使用项目提供的舰船图、带武器的 Idris-M 补充图和 Origin Jumpworks 标志，转换为矢量路径。项目代码许可不包含这些第三方图形。 |
 | 遥测定义 | `app/src/telemetry/proto` 下的 `api.proto` 与 `types.proto` 沿用原测试版本随附的 Star Citizen 遥测接口定义，仅用于读取和互操作。它们不属于本项目原创代码，本项目不为其主张独占权利；如原提供方另有许可或使用条款，从其条款。 |
 | Barlow、Barlow Condensed、Inter、Manrope | SIL Open Font License 1.1。字体在 `app/src/renderer/fonts`，各自的 OFL 文本在 `app/licenses`。 |
 | ws 8.23.4 | 手机和平板连接的 WebSocket 服务端与客户端，MIT 许可。许可见便携包 `runtime/resources/app/node_modules/ws/LICENSE`；源码仓库通过 `npm ci` 获取。 |
@@ -47,3 +48,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## 离线天体和地点观测表
+
+[VerseTime](https://github.com/dydrmr/VerseTime) 的 dydrmr 及贡献者提供了两份 CSV 原始数据，项目致谢 Murphy Exploration Group。保留原始数据文件和 GNU GPL v3 许可，来源与原文见 源码目录 `app/data/sky` 和便携包 `runtime/resources/app/data/sky` 中的 `README.md` 与 `LICENSE`。仪表离线读取数据，太阳时为估算值。

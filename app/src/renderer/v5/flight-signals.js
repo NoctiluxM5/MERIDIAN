@@ -139,8 +139,20 @@ class FlightSignals {
    const g=this.gear;
    return !g?null:g.from+(g.to-g.from)*EASE(0,g.ms,now-g.at)
  }
+ surfaceAt(now){
+   const s=this.surface;
+   return s?s.from+(Number(s.valid)-s.from)*EASE(0,235,now-s.at):0
+ }
  wheels(old,m,v,now,free){
-   const f=m.flight,land=!!m.flags.landed,state=m.context.gear;
+   const f=m.flight,land=v.dial==='park',state=m.context.gear;
+   // Only the illustration retains its last pose. The numeric AGL always
+   // uses the current instrument and the floor disappears without a return.
+   const radar=land||Number.isFinite(f.radarAltitude)&&f.radarAltitude>=0&&f.radarAltitude<=1e9;
+   if(radar)this.poseAGL=land?0:f.radarAltitude;
+   if(radar!==this.surface?.valid){
+     const from=this.surface?this.surfaceAt(now):Number(radar);
+     this.surface={valid:radar,at:now,from}
+   }
    const valid=['DEPLOYED','DEPLOYING','RETRACTING','RETRACTED'].includes(state);
    const before=this.gear;
    const nearApproach=Number.isFinite(f.radarAltitude)&&f.radarAltitude<=CFG.enterAGL&&
@@ -160,13 +172,25 @@ class FlightSignals {
    }
    if(!valid&&this.gear&&now-this.gear.at>2200)this.gear=null;
    if(!valid)this.gearEvent=null;
-   const fly=old?.flags.landed&&!land;
-   const contact=old&&!old.flags.landed&&land;
+   const fly=old&&this.prevDial==='park'&&!land;
+   const contact=old&&this.prevDial!=='park'&&land;
    const leaving=this.prevDial==='approach'&&v.dial==='compass';
    const approach=v.dial==='approach'&&this.deck?.id!=='approach';
-   if(fly&&free){this.deck={id:'lift',start:now,end:now+3970};this.gearEvent=null}
+   if(free&&(fly||v.launchHold&&!this.deck)){
+     this.deck={id:'lift',start:fly?now:now-2265,end:v.launchHold?Infinity:now+3970,hold:!!v.launchHold};
+     this.gearEvent=null
+   }
+   // Pause only the handoff to the flight dial. Every live number, gear strut
+   // and clearance marker continues to read accepted frames while hovering.
+   if(this.deck?.hold&&!v.launchHold&&free&&!land){
+     if(approach)this.deck={id:'approach',start:now-1651,end:Infinity};
+     else{
+       const start=Math.max(this.deck.start,now-2265);
+       this.deck={id:'lift',start,end:start+3970}
+     }
+   }
    if(contact&&free){this.deck={id:'land',start:now,end:now+2800};this.gearEvent=null}
-   if(approach&&!land&&free&&this.deck?.id!=='lift'){
+   if(approach&&!land&&free&&this.deck?.id!=='lift'&&this.deck?.id!=='approach'){
      const carry=this.gearEvent;
      this.deck={id:'approach',start:now,end:Infinity,carry};this.gearEvent=null
    }
@@ -181,7 +205,7 @@ class FlightSignals {
    this.last=now;
    this.thrust(old,m,now);
    this.countermeasures(old,m,v,now);
-   const safe=!overlay&&!v.notice&&!v.alarms.some(z=>/^(HP |HULL )/.test(z)||z==='PROXIMITY'&&!this.threat)&&
+   const safe=!overlay&&!v.notice&&!v.alarms.some(z=>/^(HP |HULL )/.test(z))&&
      !['health','hull','planet','ended','tunnel'].includes(key);
    this.shields(old,m,v,now,safe&&(v.dial==='compass'||v.dial==='approach'));
    const deckAllowed=!m.flight.boost?.engaged||!!m.flags.landed||!!old?.flags.landed||this.deck?.id==='lift';

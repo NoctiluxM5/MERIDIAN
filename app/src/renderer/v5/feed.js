@@ -11,7 +11,7 @@ function sampleFrame(i){
  const eva=A(121.4,130.7),alive=A(4.8,148.65),foot=!seat&&!eva;
  const nav=A(77,98.25),align=A(80.1,85.15),travel=A(85.15,93.45),cool=A(93.45,96.60);
  const landed=longShip||flying&&(t<16.8||t>=111.2);
- const gear=landed?'DEPLOYED':A(16.8,17.55)?'DEPLOYED':A(17.55,18.68)?'RETRACTING':A(105,106.4)?'DEPLOYING':t>=106.4?'DEPLOYED':'RETRACTED';
+ const gear=landed?'DEPLOYED':A(16.8,17.55)?'DEPLOYED':A(17.55,18.68)?'RETRACTING':A(104.4,105.8)?'DEPLOYING':t>=105.8?'DEPLOYED':'RETRACTED';
  const state=travel?'TRAVELING':align?'ALIGNING':cool?'COOLDOWN':'IDLE',eta=travel?Math.max(.005,93.45-t):null;
  let mode=nav?'NAV':'SCM';
  const speed=landed?0:car?round(38*S(135.7,138)-38*S(139.8,141.5)):
@@ -134,4 +134,143 @@ function instrumentCheck(i){
    m.vitals.health=t<57?0:98;m.vitals.heartRate=t<53.5?113:t<57?undefined:78
  }
  return m
+}
+
+// Paired desktop/mobile gallery. These frames exercise the production transitions.
+// The two deterministic cuts here make both easy to inspect without the game.
+function fleetCheck(i){
+ const t=i/20, a=t>=1.2&&t<6.2,b=t>=10&&t<14.8,d=t>=19&&t<24;
+ const g=t>=27&&t<34,q=t>=36;
+ const m=g?instrumentCheck(i-540+720):q?flightCheck(i-720+145):sampleFrame(a||b||d?260:210);
+ if(a||b||d||g||q){
+   m.ship=a?{name:'Origin 400i',manufacturer:'Origin Jumpworks',code:'ORIG_400i'}:
+     b?{name:'RSI Scorpius',manufacturer:'Roberts Space Industries',code:'RSI_Scorpius'}:
+       {name:'Idris-M',manufacturer:'Aegis Dynamics',code:'AEGS_Idris_M'};
+   if(a||b||d)m.boarding={id:a?1:b?2:3,age:i*50-(a?1200:b?10000:19000),style:b?'02':'A'}
+ }
+ m.contract={tracked:false};m.frameSeq=i;
+ m.vitals.heartRate=round(75+4*sin(t*1.6)+3*sin(t*.53));
+ return m
+}
+
+const HORIZON_SECONDS=108;
+// Offline instrument rehearsal. This produces input frames only.
+function horizonCheck(i){
+ const t=i*.05;
+ if(t<22.6){
+    const visit=min(2,floor(t/7.7)),u=t-visit*7.7;
+    const [name,maker]=[['Fury','Mirai'],['Idris-M','Aegis'],['Javelin','Aegis']][visit];
+    const seat=u>=1.16&&u<6.06;
+    const m=sampleFrame(seat?260:206);
+    if(seat){
+      m.ship={name,manufacturer:maker};
+      m.boarding={id:visit+1,age:round((u-1.16)*1000),style:visit===1?'02':'A'}
+    }
+    m.frameSeq=i;m.contract={tracked:false};return m
+ }
+ const m=sampleFrame(488),deep=t<45.7;
+ m.context={...m.context,epoch:deep?1:2,vtol:t<77?'RETRACTED':t<77.35?'DEPLOYING':'DEPLOYED',lock:t<80.3?'UNLOCKED':'LOCKED',landingKnown:true,lamps:{},op:deep?'QUANTUM_NAVIGATION':'FLIGHT'};
+ m.frameSeq=i;m.contract={tracked:false};
+ m.flight={...m.flight,speedMps:deep?round(827+14*sin(t)):round(172+3*sin(t*.91)),heading:deep?42:84+6*sin(t*.86),masterMode:deep?'NAV':'SCM',radarAltitude:deep?undefined:round(1843+11*cos(t)),altitude:deep?undefined:2694,vsi:deep?undefined:3,gForce:deep?.78:1.24};
+ m.resources={h2:82,qf:74,boost:100};
+ m.flags.shieldPowered=!deep;m.defense.shield=deep?0:100;m.defense.faces=Array(4).fill(m.defense.shield);
+ const end=t<34?30:39.65,eta=end-t,travel=eta>0&&eta<5.3;
+ m.quantum={state:travel?'TRAVELING':'IDLE',dest:travel?(end===30?'microTech':'Pyro'):undefined,etaSeconds:travel?eta:null,remainingM:travel?round(110000*eta**2):null,spool:+travel,calibration:+travel};
+ if(t>=99){
+   const local=t-99,travel=local<4.5;
+   const ratio=.468*pow(min(local/4.5,1),1.32);
+   m.context.epoch=3;m.context.op='QUANTUM_NAVIGATION';
+   m.nav={system:'NYX'};m.location={hierarchy:['NYX']};
+   m.flight={...m.flight,masterMode:'NAV',speedMps:round(186+41*soft(local,5.65,8.95)),heading:mod(227+9*soft(local,5.43,8.22),360),
+     radarAltitude:undefined,altitude:undefined,vsi:undefined,gForce:1.1+.4*bell(local-6.4,.65)};
+   m.flags.shieldPowered=false;m.defense.shield=0;m.defense.faces=[0,0,0,0];
+   m.resources.qf=82;
+   m.quantum={state:travel?'TRAVELING':local<7.8?'COOLDOWN':'IDLE',
+     dest:travel?'Levski':undefined,etaSeconds:travel?12.25-local:null,
+     remainingM:travel?round(376000000*(1-ratio)):null,spool:+travel,calibration:+travel};
+   return m
+ }
+ if(t>=84){
+   m.context.epoch=3;
+   // Levski: a real travel state followed by an explicit exit. The drive
+   // stops providing both measurements 300 ms before returning to IDLE.
+   const remaining=(1780-i)*.05,jumping=i>=1700&&i<1780,measured=jumping&&i<=1774;
+   const here=i>=1784;
+   m.quantum={state:jumping?'TRAVELING':'IDLE',dest:measured?'Levski':undefined,
+     etaSeconds:measured?remaining:null,remainingM:measured?round(110000*remaining**2):null,
+     spool:+jumping,calibration:+jumping};
+   if(jumping){
+     m.context.op='QUANTUM_NAVIGATION';m.flight.masterMode='NAV';
+     m.flight.speedMps=round(827+14*sin(t));m.flight.radarAltitude=m.flight.altitude=m.flight.vsi=undefined;
+   }
+   m.nav=here?{system:'NYX',body:'DELAMAR',site:'LEVSKI',city:'LEVSKI'}:{system:'NYX'};
+   m.location={hierarchy:here?['NYX','DELAMAR','LEVSKI']:['NYX','DELAMAR']};
+   return m
+ }
+ const system=deep&&t>=39.3?'PYRO':'STANTON';
+ m.nav={system};m.location={hierarchy:[system]};
+ if(!deep){
+   const towns=[['HURSTON','LORVILLE'],['ARCCORP','AREA18'],['CRUSADER','ORISON'],['MICROTECH','NEW BABBAGE']];
+   const j=floor((t-48)/6.08);
+   if(j>=0&&j<4){
+     const [body,city]=towns[j],u=t-48-j*6.08;
+     m.nav={system,body,site:city,city,minute:u<3.17?1079:1080,rise:360,set:1080,phase:'SUNSET'};
+     m.location.hierarchy.push(body,city)
+   }else if(j===4){
+     m.nav={system,body:'MICROTECH',site:'SHUBIN MINING FACILITY',minute:t<75.05?1079:1080,rise:360,set:1080,phase:'SUNSET'};
+   }
+ }
+ return m
+}
+
+// Random boarding. Replay independent docked visits through the actual motion
+// director, including name matching, hull size, animation duration and layout.
+// The preview starts on the settled parked page, immediately before the name
+// arrives. This avoids shortening the real boarding lockout or faking an overlay.
+function boardingSample(i,cue){
+ const m=sampleFrame(260);
+ m.ship={name:i<24?'':cue.model,manufacturer:cue.maker};
+ m.frameSeq=i;m.contract={tracked:false};
+ if(i>=24)m.boarding={id:cue.serial,age:(i-24)*50,style:cue.style};
+ return m
+}
+class BoardingReel {
+ constructor(){this.cue=null;this.revision=0}
+ accept(cue,ms){
+   if(!cue||!Number.isFinite(cue.elapsed)||!Number.isInteger(cue.serial)||
+     !['A','02'].includes(cue.style)||!cue.maker||!cue.model)return;
+   this.cue=cue;this.received=ms;this.revision++;
+   this.engine=new Motion();this.index=-1;
+   signals.frames.length=0;signals.last=-Infinity;
+ }
+ drive(ms){
+   const q=this.cue,age=cl(q.elapsed+(q.held?0:ms-this.received),0,3800);
+   const local=1100+age,n=floor(local/50);
+   while(this.index<n){
+     const sample=boardingSample(++this.index,q),at=this.index*50;
+     this.engine.step(sample,at);frameSample(sample,at)
+   }
+   this.engine.step(null,local);
+   const history=this.engine.sample(local);
+   history.current.review=q;
+   return [history,local/1000]
+ }
+}
+// The reference line uses the requested catalogue entry, independently of the
+// lookup result. A mismatch must remain visible even when the artwork is wrong.
+function boardingReference(q,o,t,w,h){
+ const displayed=o?.ship;
+ if(!displayed||!Boarding.settled(o,t)){
+   type('DEMO',w-35,h-8,16,SIGNAL,'center',1.4,600,'B',62);return
+ }
+ const k=w/960,logical=h/k,z=cl(logical/640,.69,1.38);
+ const mismatch=displayed.model!==q.model||displayed.maker!==q.maker;
+ const text='DEMO    '+pad(q.position,3)+' / '+q.count+'    '+q.style+(q.held?'    HOLD':'');
+ const name=(mismatch?'CHECK    ':'')+q.maker+'    /    '+q.model;
+ const ink=q.style==='02'?BG:'#FFFFFF';
+ const y=logical-17*z;
+ ctx.save();ctx.scale(k,k);
+ type(text,50,y,17.6*z,ink,'left',1.55*z,600,'B',310);
+ type(name,910,y,18.4*z,ink,'right',1.12*z,600,'B',520);
+ ctx.restore()
 }

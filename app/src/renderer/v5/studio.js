@@ -77,13 +77,14 @@ function footer(s,t,p=0,next=[],strokeCol=null,bar=true){
  }
  if(strokeCol)rect(50,465,860*p,2,strokeCol)
 }
-function dial(s,t,p=0,target,center,angle=0){
+function dial(s,t,p=0,target,center,angle=0,source=null){
  if(!finite(s.v.model.flight.heading)&&p<=0){compassFace(s);return}
  if(p<=0){for(let i=0;i<96;i++)paintLine(bearingStroke(s,i));compassFace(s);return}
  let n0=round(((s.v.model.flight.heading||0)+angle)/3.75);
  for(let i=0;i<96;i++){
    let j=i/95,delay=.204*j,k=smo(p,delay,.796+delay);
-   let a=bearingStroke(s,mod(i+n0,96)),b=target(i,j);
+   const idx=mod(i+n0,96);
+   let a=source?.[idx]||bearingStroke(s,idx),b=target(i,j);
    if(k<.0001){paintLine(a);continue} if(k>.9999){paintLine(b);continue}
    let v=sin(k*PI)**2,tint=color(color(a.tint,b.tint,k),ORA,v*(i%8===0?.62:.065));
    let L=stroke(u=>{
@@ -92,7 +93,7 @@ function dial(s,t,p=0,target,center,angle=0){
      return [x+(y-270)*.143*f+sin(PI*u)*7*f, y-(x-718)*.143*f-19*f*sin(j*TAU)]
    },tint,mix(a.width,b.width,k)*(1-.19*v),mix(a.opacity,b.opacity,k),max(4,a.n,b.n));paintLine(L)
  }
- isolate(1-soft(p,0,.42),()=>compassFace(s));
+ if(!source)isolate(1-soft(p,0,.42),()=>compassFace(s));
  if(center)isolate(soft(p,.5,.98),()=>center(p))
 }
 function panelPage(s,t,p,page,status,text,lines,center,base=[],angl=0,hot=ORA){
@@ -151,7 +152,7 @@ function fault(s,t){
  const danger=alarms.find(k=>!systemNames[k]);
  if(danger){
    if(s.key==='eva'||danger.startsWith('O2 '))return;
-   const text=danger==='MISSILE'?'MISSILE WARNING':danger==='PROXIMITY'?'PROXIMITY':danger;
+   const text=danger==='MISSILE'?'MISSILE WARNING':danger;
    headerText(text,ORA);return
  }
  const l=s.l;
@@ -314,30 +315,6 @@ function fuel(s,t,e){
  FuelContours.draw(s,t,e,{titleBar,absoluteFooter,cutover,waveRule})
 }
 
-function clutch(s,time,e,p){
- const t=quiet?1.2:time-e.start/1000+.22,v=e.to?1-smo(t,.27,.88):smo(t,.27,.88);
- titleBar(s);primary(s,s.l,time,0);dial(s,t);footer(s,t);
- for(let j of [-1,1]){
-   let aa=PI/2*j+v*.49;
-   let w=1.37*(1-.44*v),r=165+9.5*v+3.3*bell(t-.77,.16);
-   isolate(p,()=>{
-     bandSlice(718,270,aa-w,aa+w,r,3.4,color(INK,ORA,v));
-     for(let k of [-1,1])polar(718,270,r-4,aa+w*k,r+5,aa+w*k,INK,3.1)
-   });
- }
- const k=p;
- isolate(k,()=>{
-    rect(47,352,472,78,BG);
-    let u=cl((t-.42)/.56);
-    for(let j of [-1,1]){
-      ctx.save();ctx.translate(81+j*(11+12*v),390);ctx.rotate((j>0?PI:0)-.60*v);
-      shape('M13 -14 H-3 A14 14 0 0 0 -3 14 H13',0,0,.95,color(INK,ORA,v),3.8);ctx.restore()
-    }
-    ln(69+10*v,390,93-10*v,390,color(INK,BG,v),4);
-    word('COUPLED','DECOUPLED',146,402,v,'left',INK,ORA,32,2.2,353,43);
- });
- if(!quiet)waveRule(t,.55,.69)
-}
 function cool(s,time,e,p){
  let t=quiet?1:time-e.start/1000+.25;
  const m=s.v.model,delta=e.done?time-e.done/1000:-1,b=quiet?+(delta>=0):smo(delta,0,.43),x=718,y=270,id=1-b;
@@ -370,36 +347,6 @@ function cool(s,time,e,p){
 
  footer(s,time,p,absoluteFooter(s));if(!quiet)waveRule(delta,0,.58)
 }
-function proximity(s,time,e,p){
- const t=quiet?1.3:time-e.start/1000+.34,y=270;
- titleBar(s,p,'FLIGHT','PROXIMITY',ORA);
- clip(28,95,498,240,()=>primary(s,s.l,t,0));
- cutover(p,()=>clip(35,349,490,90,()=>primary(s,s.l,t,0)),()=>{
-   for(let j=-1;j<2;j+=2){
-      for(let k=0;k<2;k++){
-        const u=frac(t*1.36-.32*k);
-        isolate(.45+.55*sin(u*PI),()=>shape('M-8 -13 L1 0 L-8 13',73+j*(18-11*u),389,1,ORA,3.2,j===1?PI:0))
-      }
-   }
-   label('PROXIMITY',132,401,ORA,'left',36,3.25)
- },0,42,[34,335,479,109]);
- dial(s,t,p,(i,j)=>{
-    let z=i*TAU/96,h=abs(cos(z*2)),m=.74+.26*sin(2*PI*t);
-    return ringTick(z,161,153-8*pow(h,6),color('#657178',ICE,pow(h,4)),i%12?1.85:3)
- },()=>{
-   for(let j=0;j<4;j++){
-     let phi=j*PI/2;
-     for(let k=0;k<3;k++){
-       let u=frac((t-.42)*.994+k/3),r=147-76*u;
-       let w=.535-.18*u;
-       isolate(.95*sin(PI*u)**.86,()=>bandSlice(718,y,phi-w,phi+w,r,2.4+2.3*u,color(METAL,ORA,soft(u,0,.54))))
-     }
-   }
-   crosshair(718,y,59,1.59,'#737B7F');kite(718,y,1.02,INK)
- });
- footer(s,t);waveRule(t,.42,.63,-1)
-}
-
 function oxygen(s,time){
  const x0=s.extra,o=numeric(s.v.model.vitals.oxygen);
  let a=(time-x0.o2At/1000),p=x0.lowO2?soft(a,0,.33):1-soft(time-x0.o2Clear/1000,0,.66);
@@ -508,7 +455,7 @@ function altitude(s,t){
  cutover(k,()=>footSlot(was,0,t,0),()=>footSlot(s.l,0,t,0),0,48,[35,481,233,120])
 }
 StudioParts={titleBar,dial,word,connection,fault};
-const layers={proximity,fuel,cool,clutch,mission:contract};
+const layers={fuel,cool,mission:contract};
 stage=function instrumentStage(h,t){
  const s=h.current,x=s.extra,v=s.v;
  if(!x||!v.model||s.key==='clock'){original(h,t);return}
@@ -530,8 +477,8 @@ stage=function instrumentStage(h,t){
    if(s.key==='planet'&&h.p>=1)globe(quiet?1:n-s.at/1000);
 
    if(!s.overlay&&s.key==='flight'&&!v.stale&&!FlightDisplay.rim(base,n))aft(base,n);
-   if(!v.stale&&['missile','proximity'].includes(layer)&&s.key!=='flight'){
-     headerText(layer==='missile'?'MISSILE WARNING':'PROXIMITY',ORA)
+   if(!v.stale&&layer==='missile'&&s.key!=='flight'){
+     headerText('MISSILE WARNING',ORA)
    }
  }
  if(!handled&&h.p>=1)altitude(base,n);

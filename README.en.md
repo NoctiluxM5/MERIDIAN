@@ -1,8 +1,78 @@
-# MERIDIAN 1.3.0 LIVE
+[简体中文](README.md) · **English**　　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.0/MERIDIAN-1.4.0-LIVE-win-x64.zip)**　·　[Setup](#quick-start)　·　[Release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.0)
 
-[简体中文](README.md) · **English**　|　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip)** · [1.3.0 release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.3.0) · [All releases](https://github.com/NoctiluxM5/MERIDIAN/releases)
+![MERIDIAN 1.4.0 LIVE · HORIZON](docs/horizon/horizon.png)
 
-**Turn your phone, tablet or second monitor into a flight display for Star Citizen.** See your climb rate on takeoff, a countdown as you exit quantum travel and all four shield faces under fire. MERIDIAN switches views using read-only telemetry from your Windows PC. Scan a QR code to open it in your mobile browser. No app required on your phone.
+**A second screen for Star Citizen.** MERIDIAN reads local game telemetry on your Windows PC. The instruments follow you from the pilot’s seat into quantum travel and across to a turret. Use a second monitor, a phone or a tablet. Both displays can share one telemetry connection.
+
+**Try it before you fly.** Extract the Windows ZIP and run `Start-Horizon-Demo.cmd` for a 108-second tour. The game can stay closed. [Connect to the game](#connect-to-star-citizen) · [Pair a phone](#pair-your-phone-or-tablet) · [4K setup video](https://youtu.be/BMVQTmeN3sg?t=114)
+
+## From Fury to Javelin
+
+The Fury settles in the center of the display. The Javelin stretches almost from edge to edge. Across **184 models from 17 manufacturers**, two boarding sequences frame the ship’s name, silhouette and engine trails around the hull. These six examples were rendered by the app with simulated telemetry.
+
+<p align="center"><img width="48%" src="docs/horizon/fury.png" alt="Mirai · Fury">
+<img width="48%" src="docs/horizon/scorpius.png" alt="RSI · Scorpius"></p>
+
+<p align="center"><img width="48%" src="docs/horizon/cutlass-black.png" alt="Drake · Cutlass Black">
+<img width="48%" src="docs/horizon/400i.png" alt="Origin · 400i"></p>
+
+<p align="center"><img width="48%" src="docs/horizon/carrack.png" alt="Anvil · Carrack">
+<img width="48%" src="docs/horizon/javelin.png" alt="Aegis · Javelin"></p>
+
+<details>
+<summary>Watch the second 400i sequence or find your own ship</summary>
+
+<p align="center"><img width="68%" src="docs/horizon/400i-boarding.gif" alt="Origin 400i boarding with a diagonal wipe"></p>
+
+Run `Start-Random-Boarding.cmd` or choose **Random boarding** in the tray. Select **Boarding controls → Find ship and hold** to browse by manufacturer. In the demo window, Space holds a frame, ← / → changes ships, V switches layouts and R replays the sequence. Choose **Return to live monitoring** to fly.
+
+</details>
+
+## Three ways out of quantum
+
+As the countdown runs down, the lights close in from both sides. On a confirmed arrival, the ring opens into a horizon with the destination in view. Cross into another system and it unfolds into an orbital map.
+
+<p align="center"><img width="48%" src="docs/horizon/tunnel.png" alt="The final seconds of quantum travel">
+<img width="48%" src="docs/horizon/arrival.png" alt="A confirmed arrival with the destination and system"></p>
+
+<p align="center"><img width="48%" src="docs/horizon/pyro.png" alt="System entry from Stanton to Pyro">
+<img width="48%" src="docs/horizon/interrupted.gif" alt="An early exit folds the tunnel back into the flight instruments"></p>
+
+Drop out early and the tunnel breaks apart. The target, distance remaining and progress stay visible when available. If the telemetry cannot confirm arrival, the display reads **UNCONFIRMED**. [View the still frame](docs/horizon/interrupted.png)
+
+## From the gunner’s seat
+
+A plan view of your ship appears as you take the turret. Fire control then shows weapon groups, ready counts and firing mode. **102 overhead silhouettes** also appear on the four-face shield display. The outline identifies the ship. It does not locate the turret. Unmatched ships keep the standard icon.
+
+<p align="center"><img width="48%" src="docs/horizon/gunner.png" alt="Idris-M from above as the gunner takes a seat">
+<img width="48%" src="docs/horizon/fire-control.png" alt="Gunner fire control with weapon groups and shields"></p>
+
+## Close to the ground
+
+A **PROX** strip leaves the flight instruments in place. Airborne with gear up and valid radar altitude, the **PULL UP** threshold follows your descent rate between 10 and 120 metres. Lowering the gear clears it immediately. Terrain, missiles, shields and boost can share the same screen.
+
+<p align="center"><img width="48%" src="docs/horizon/prox.png" alt="The PROX strip keeps the compass and speed in view">
+<img width="48%" src="docs/horizon/pull-up.png" alt="Terrain and missile alerts alongside shield and boost readings"></p>
+
+<details>
+<summary>See the Idris-M shield display and fleet demo timings</summary>
+
+<p align="center"><img width="64%" src="docs/horizon/idris-m.png" alt="The Idris-M silhouette inside the four shield faces"></p>
+
+`Start-Fleet-Demo.cmd` shows the 400i, Scorpius and Idris-M. Watch for the gunner seat at 00:27 and the four shield faces at 00:39. Flight readings in all demos are simulated.
+
+</details>
+
+## Quick start
+
+Download [`MERIDIAN-1.4.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.0/MERIDIAN-1.4.0-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
+
+**Try it without the game.** Double-click `Start-Demo.cmd` for a 220-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
+
+**Menu language**　Right-click the twin peaks in the Windows tray and choose **Language / 语言 → 简体中文** for Chinese. The menu defaults to English and remembers your choice. Instruments, pairing and settings stay in English.
+
+<details>
+<summary>Watch the original 4K showcase and setup walkthrough</summary>
 
 [![Watch the MERIDIAN 1.2 showcase and setup guide in 4K. The twin peaks sit beside the standby clock and PC gauges.](docs/meridian-1.2-youtube.jpg)](https://www.youtube.com/watch?v=BMVQTmeN3sg)
 
@@ -10,19 +80,7 @@
 
 [00:52 Quantum travel](https://youtu.be/BMVQTmeN3sg?t=52) · [01:18 Combat](https://youtu.be/BMVQTmeN3sg?t=78) · [01:54 PC setup](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 Second monitor](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 Mobile](https://youtu.be/BMVQTmeN3sg?t=150)
 
-## New in 1.3.0
-
-At **15 server FPS or below**, the divider opens into a live warning. In flight the dial shifts between heading, altitude and vertical speed, or acceleration and G-force. Terrain warnings keep the boost and missile indicators in view. The update also adds gunner fire control, contract progress and medical events. The last 64 seconds of the full demo show the new views. [Release details](docs/releases/1.3.0.md)
-
-<p align="center"><img src="docs/1.3.0-flight.png" width="48%" alt="Deep space with the server FPS cue"> <img src="docs/1.3.0-defense.png" width="48%" alt="Shield readout with simultaneous warnings"></p>
-
-From the 1.3.0 offline demo. The left display shows 15 server FPS in deep space. The right shows four shield faces, terrain and missile warnings, and boost.
-
-## Quick start
-
-Download [`MERIDIAN-1.3.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
-
-**Try it without the game.** Double-click `Start-Demo.cmd` for a 220-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
+</details>
 
 ### Connect to Star Citizen
 
@@ -66,6 +124,9 @@ The codes in this image and the video are for demonstration only. Scan the live 
 
 > **Keep your pairing code private.** The local connection uses unencrypted HTTP and WebSocket. Keep the port off the public internet and hide pairing codes from streams and screenshots. The phone receives only the fields needed for display. MERIDIAN replaces contract IDs with temporary numbers for each session. The game passphrase, account details and raw frames stay on the PC. [Privacy and security](SECURITY.md)
 
+<details>
+<summary>More flight instruments and demo clips</summary>
+
 ## What changes in flight
 
 ### Takeoff and landing
@@ -105,6 +166,8 @@ The compass ticks form a droplet for hydrogen fuel or a four-point star for quan
 
 These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-second takeoff and combat loop, or watch for the four shield faces about 33 seconds into the mobile demo. [Instrument triggers and demo timeline](docs/INSTRUMENTS.md)
 
+</details>
+
 ## Troubleshooting
 
 | Symptom | First check |
@@ -115,7 +178,7 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 | `LINK HOLD` or `--` | `LINK HOLD` freezes the last readings while frames are missing. After about 2.5 seconds the clock returns. The `--` symbol marks a missing or invalid reading. |
 | CPU temperature or power is missing | Run `Start-SensorBridge.cmd` from the current folder after a reboot or upgrade. Approve the Windows prompt. If a previous helper is still running, check its path in Task Manager before closing that specific instance. Hardware and driver support varies. |
 
-[Full setup guide (Chinese)](docs/START-HERE.md) · [1.3.0 changes](docs/releases/1.3.0.md#whats-new-in-130) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
+[Full setup guide (Chinese)](docs/START-HERE.md) · [1.4.0 changes](docs/releases/1.4.0.md) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
 <details>
 <summary>All Windows launchers</summary>
@@ -130,6 +193,14 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 | `Start-Demo-Screen.cmd` | Full 220-second demo on the selected display. |
 | `Start-Mobile-Demo.cmd` | A looping mobile-only tour of about 64 seconds. |
 | `Start-1.1-Demo.cmd` | The 60-second takeoff and combat loop retained from 1.1. |
+| `Start-Fleet-Demo.cmd` | Fleet, gunner and shield tour, 50 seconds. |
+| `Start-Mobile-Fleet-Demo.cmd` | Mobile fleet tour. |
+| `Start-Horizon-Demo.cmd` | Boarding and quantum tour, 108 seconds. |
+| `Start-Horizon-Screen.cmd` | Horizon on the selected display. |
+| `Start-Mobile-Horizon-Demo.cmd` | Mobile Horizon tour. |
+| `Start-Random-Boarding.cmd` | Shuffle ships or hold a specific model. |
+| `Start-Random-Boarding-Screen.cmd` | Boarding gallery on the selected display. |
+| `Start-Mobile-Random-Boarding.cmd` | Mobile boarding gallery. |
 | `Configure-Telemetry.cmd` | Set a telemetry passphrase or restore automatic detection. |
 | `Start-SensorBridge.cmd` | Start the optional hardware sensor helper. |
 
@@ -153,10 +224,10 @@ npm test
 This install skips the Electron download. Quit any running copy of MERIDIAN from the tray. From the `app` directory, launch the demo using the portable runtime. Adjust the path to match your extracted folder.
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.3.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.4.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.3.0`. [Build and verify the portable ZIP](docs/RELEASE.md)
+If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.4.0`. [Build and verify the portable ZIP](docs/RELEASE.md)
 
 </details>
 

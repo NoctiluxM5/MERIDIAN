@@ -1,8 +1,78 @@
-# MERIDIAN 1.3.0 LIVE
+**简体中文** · [English](README.en.md)　　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.0/MERIDIAN-1.4.0-LIVE-win-x64.zip)**　·　[快速开始](#第一次使用)　·　[更新记录](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.0)
 
-**简体中文** · [English](README.en.md)　｜　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip)** · [1.3.0 更新日志](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.3.0) · [所有版本](https://github.com/NoctiluxM5/MERIDIAN/releases)
+![MERIDIAN 1.4.0 LIVE · HORIZON](docs/horizon/horizon.png)
 
-**把《星际公民》的飞行仪表放到手机、平板或桌面副屏上。** 起飞时看爬升率，量子抵达前看灯带倒数，交火时看四面护盾。MERIDIAN 在 Windows 上以只读方式连接游戏，自动切换页面，无需额外按键。手机扫码即可在浏览器中使用，无需安装 App。
+**把《星际公民》的飞行仪表放在手边。** MERIDIAN 在 Windows 上只读连接游戏。驾驶、跃迁、进入炮塔，仪表随你切换。桌面副屏、手机、平板可以共用一条遥测连接，移动端扫码即用。
+
+**第一次打开？** 完整解压便携包，双击 `Start-Horizon-Demo.cmd`。无需启动游戏，108 秒看完登舰与量子航行演示。[连接实机](#接入游戏) · [手机配对](#手机配对) · [4K 视频教程](https://youtu.be/BMVQTmeN3sg?t=114)
+
+## 从 Fury 到 Javelin
+
+登上 Fury，短小的机身停在画面中央。换成 Javelin，狭长的舰艏与舰尾几乎横贯整块屏幕。**17 家厂商、184 个型号、两套登舰动画**，船名、剪影和推进器尾迹随舰型排布。下面是用程序的模拟遥测渲染的六艘船。
+
+<p align="center"><img width="48%" src="docs/horizon/fury.png" alt="Mirai · Fury">
+<img width="48%" src="docs/horizon/scorpius.png" alt="RSI · Scorpius"></p>
+
+<p align="center"><img width="48%" src="docs/horizon/cutlass-black.png" alt="Drake · Cutlass Black">
+<img width="48%" src="docs/horizon/400i.png" alt="Origin · 400i"></p>
+
+<p align="center"><img width="48%" src="docs/horizon/carrack.png" alt="Anvil · Carrack">
+<img width="48%" src="docs/horizon/javelin.png" alt="Aegis · Javelin"></p>
+
+<details>
+<summary>看 400i 的另一套登舰动画，或直接找自己的船</summary>
+
+<p align="center"><img width="68%" src="docs/horizon/400i-boarding.gif" alt="Origin 400i 斜切登舰动画"></p>
+
+双击 `Start-Random-Boarding.cmd`，或在托盘选择 **Random boarding**。用 **Boarding controls → Find ship and hold** 按厂商选船。演示窗口中按空格定格，← / → 换船，V 换构图，R 重播。退出演示请选择 **Return to live monitoring**。
+
+</details>
+
+## 一次跃迁，三种结尾
+
+倒计时最后几秒，灯带从两侧向中央合拢。确认抵达时，圆环沿地平线展开，显示目的地。跨星系时，它会变成轨道图。
+
+<p align="center"><img width="48%" src="docs/horizon/tunnel.png" alt="量子航行末段的倒计时和灯带">
+<img width="48%" src="docs/horizon/arrival.png" alt="正常量子抵达后的目的地和星系"></p>
+
+<p align="center"><img width="48%" src="docs/horizon/pyro.png" alt="从 Stanton 进入 Pyro 的轨道图">
+<img width="48%" src="docs/horizon/interrupted.gif" alt="量子航行提前结束，隧道收束，仪表重新接管"></p>
+
+提前结束跃迁时，隧道从中间断开，仪表保留目标、剩余距离和进度。若遥测不足以判断是否到达，画面会标明 **UNCONFIRMED**。[查看提前退出的静帧](docs/horizon/interrupted.png)
+
+## 从炮手席看本舰
+
+坐进炮塔，先看舰体轮廓，再看武器编组、可用数与射击模式。**102 张本舰俯视图**也用于四面护盾页。没有匹配图形时，仪表沿用通用图标。轮廓用于辨认本舰，不指示具体炮塔位置。
+
+<p align="center"><img width="48%" src="docs/horizon/gunner.png" alt="Idris-M 炮手入座与本舰俯视轮廓">
+<img width="48%" src="docs/horizon/fire-control.png" alt="炮手火控、武器编组与护盾读数"></p>
+
+## 贴地飞行时，读数留在原位
+
+靠近障碍物时，**PROX** 只点亮顶部灯带。离地、收轮且雷达高度有效时，**PULL UP** 根据下降速度提前提醒，触发高度最低 10 米、最高 120 米。放轮后立即解除。紧急拉起、导弹、四面护盾和加力余量可以同时显示。
+
+<p align="center"><img width="48%" src="docs/horizon/prox.png" alt="近距提示保留速度和罗盘">
+<img width="48%" src="docs/horizon/pull-up.png" alt="拉起、导弹、护盾和加力并发显示"></p>
+
+<details>
+<summary>查看 Idris-M 四面护盾与登舰演示时间点</summary>
+
+<p align="center"><img width="64%" src="docs/horizon/idris-m.png" alt="Idris-M 在四面护盾中显示本舰轮廓"></p>
+
+`Start-Fleet-Demo.cmd` 依次演示 400i、Scorpius 和 Idris-M，约第 27 秒进入炮手席，第 39 秒看四面盾。所有演示均使用模拟飞行数据。
+
+</details>
+
+## 第一次使用
+
+在游戏电脑上下载 [`MERIDIAN-1.4.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.0/MERIDIAN-1.4.0-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
+
+**想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 220 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
+
+**托盘菜单语言**　右击 Windows 托盘中的双峰图标，选择 **Language / 语言 → 简体中文**。菜单默认英语，切换后自动记住。仪表、配对页和设置页仍为英文。
+
+<details>
+<summary>展开 4K 演示与连接教程</summary>
 
 [![点击观看 MERIDIAN 1.2 的 4K 演示与连接教程。左侧是双峰标志，右侧是待机时钟和硬件读数。](docs/meridian-1.2-youtube.jpg)](https://www.youtube.com/watch?v=BMVQTmeN3sg)
 
@@ -10,19 +80,7 @@
 
 [00:52 量子航行](https://youtu.be/BMVQTmeN3sg?t=52) · [01:18 战斗](https://youtu.be/BMVQTmeN3sg?t=78) · [01:54 电脑设置](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 桌面副屏](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 手机和平板](https://youtu.be/BMVQTmeN3sg?t=150)
 
-## 1.3.0 新增仪表
-
-服务器帧率降至 **15 FPS 或以下**时，底栏展开实时提醒。仪表根据飞行环境切换航向、高度与升降率、深空加速度和过载。拉起、导弹、四面盾与加力可同时显示。完整离线演示的最后 64 秒还展示了合约、炮手和医疗页面。程序界面统一为英文，游戏返回的文字保留原语言。[更新说明](docs/releases/1.3.0.md)
-
-<p align="center"><img src="docs/1.3.0-flight.png" width="48%" alt="深空飞行与低帧提醒"> <img src="docs/1.3.0-defense.png" width="48%" alt="四面盾并发告警"></p>
-
-1.3.0 离线演示，左图为服务器 15 FPS 提醒，右图为四面盾、拉起、导弹和加力同时显示。
-
-## 第一次使用
-
-在游戏电脑上下载 [`MERIDIAN-1.3.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.3.0/MERIDIAN-1.3.0-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
-
-**想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 220 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
+</details>
 
 ### 接入游戏
 
@@ -37,7 +95,7 @@
 | 两边同时显示 | 先启用桌面副屏。在托盘中保持「Desktop display」开启，再勾选「Phone & tablet」并扫码。两端共用一条遥测连接。 |
 | 下次沿用设置 | 运行 `Start-Live.cmd`。如果程序正在演示，也可以从托盘选「Return to live monitoring」。 |
 
-**在游戏主菜单看到时钟是正常的。** 进入游戏后，步行时显示生命体征与环境读数，登舰时显示船名，进入驾驶席后切到飞行仪表。
+**在游戏主菜单看到时钟是正常的。** 进入游戏后，步行时显示生命体征与环境读数，登舰时显示对应舰影和船名，进入驾驶席后切到飞行仪表。
 
 桌面副屏和移动端可独立开关。首次启动默认只开桌面副屏。关掉两路输出，程序会暂停遥测和内置采样、关闭手机服务，保留托盘菜单。
 
@@ -65,6 +123,9 @@
 </details>
 
 > **配对码请保密。** 局域网传输使用未加密的 HTTP 和 WebSocket。不要把端口开放到公网，也不要在直播或截图中展示配对码。手机只接收仪表需要的数据。电脑会将合约标识替换为会话内编号，游戏口令、账户资料和原始帧留在电脑上。详见[隐私与安全](SECURITY.md)。
+
+<details>
+<summary>更多飞行仪表与演示动图</summary>
 
 ## 一次飞行，看仪表怎么变
 
@@ -105,6 +166,8 @@
 
 以上画面使用演示数据。想重现这些片段，可运行 `Start-1.1-Demo.cmd` 观看 60 秒起降与战斗循环，或在手机演示开始约 33 秒时查看四面护盾。[查看所有触发条件与演示时间](docs/INSTRUMENTS.md)
 
+</details>
+
 ## 常见问题
 
 | 现象 | 先检查这里 |
@@ -130,6 +193,14 @@
 | `Start-Demo-Screen.cmd` | 在目标屏幕查看 220 秒完整演示。 |
 | `Start-Mobile-Demo.cmd` | 只用移动端，循环播放约 64 秒的演示。 |
 | `Start-1.1-Demo.cmd` | 循环播放保留的 60 秒起降与战斗演示。 |
+| `Start-Fleet-Demo.cmd` | 舰影、炮手与护盾，50 秒 |
+| `Start-Mobile-Fleet-Demo.cmd` | 移动端舰影演示 |
+| `Start-Horizon-Demo.cmd` | 登舰和量子航行，108 秒 |
+| `Start-Horizon-Screen.cmd` | 在副屏全屏播放 Horizon |
+| `Start-Mobile-Horizon-Demo.cmd` | 移动端 Horizon 演示 |
+| `Start-Random-Boarding.cmd` | 随机登舰与指定型号定格 |
+| `Start-Random-Boarding-Screen.cmd` | 副屏全屏随机登舰 |
+| `Start-Mobile-Random-Boarding.cmd` | 移动端随机登舰 |
 | `Configure-Telemetry.cmd` | 设置遥测口令或恢复自动读取。 |
 | `Start-SensorBridge.cmd` | 启动可选的硬件传感器桥。 |
 
@@ -153,10 +224,10 @@ npm test
 上述安装会跳过 Electron 下载。先从托盘退出已运行的 MERIDIAN，再从 `app` 目录调用便携包中的运行程序。请按实际解压位置修改路径。
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.3.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.4.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.3.0`。[构建和校验便携包](docs/RELEASE.md)
+如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.4.0`。[构建和校验便携包](docs/RELEASE.md)
 
 </details>
 

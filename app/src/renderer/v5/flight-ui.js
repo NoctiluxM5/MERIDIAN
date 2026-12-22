@@ -116,6 +116,31 @@ function pilotState(s,t){
 function heightMeter(tag,h){
  return meter(tag,numeric(abs(h)>9999?h/1000:h,abs(h)>9999?1:0),finite(h)?abs(h)>9999?'km':'m':'')
 }
+// Animate only the link in the existing header. Never draw a second
+// dial, speed, footer or a second flight scene for a coupling change.
+function coupling(s,z){
+ const e=s.extra.clutch;
+ if(!e||s.brief?.risk||s.horizon||s.extra.ann||s.v.alarms.length||s.v.proxBand||
+    s.boost?.held||s.extra.rim||s.v.stale||s.overlay)return;
+ const dt=z.t-e.start*.001;
+ const k=quiet?1:smo(dt,.02,.44),open=e.to?1-k:k;
+ const p=quiet?1:min(smo(dt,0,.14),1-smo(dt,1.24,1.55));
+ const caption=e.to?'COUPLED':'DECOUPLED';
+ const mode=s.v.model.flight.masterMode||'';
+ const status=(mode?mode+'   /   ':'')+caption;
+ const x=910-min(275,metricWidth(status,25,2.5,'B',600))-44;
+ isolate(p,()=>{
+   rect(536,36,393,47,BG);
+   type(status,910,69,25,e.to?INK:SIGNAL,'right',2.5,600,'B',275);
+   ctx.translate(x,60);ctx.scale(.66,.66);
+   for(const j of [-1,1]){
+     ctx.save();ctx.translate(j*(11+12*open),0);ctx.rotate((j>0?PI:0)-.60*open);
+     shape('M13 -14 H-3 A14 14 0 0 0 -3 14 H13',0,0,.95,color(INK,SIGNAL,open),3.8);
+     ctx.restore()
+   }
+   ln(-12+10*open,0,12-10*open,0,color(INK,BG,open),4)
+ })
+}
 function flightLabel(s,z,opacity=1){
  const {q,low,deep,backup,t,calm,alert}=z;
  if(opacity<=0)return;
@@ -125,6 +150,7 @@ function flightLabel(s,z,opacity=1){
  };
  isolate(opacity,()=>{
     ln(238,71,248,49,MID,2.22);
+    coupling(s,z);
     if(low)labelText('PLANETARY','LOW ALTITUDE',soft(q,.19,.74));
     else if(deep)labelText('PLANETARY','DEEP SPACE',soft(q,.19,.74));
     else if(backup)labelText('PLANETARY','ALTITUDE',soft(q,.21,.72));
@@ -561,7 +587,7 @@ function quadTerrain(s,z,part){
     const val=String(round(z.agl)),w=nums(val,x,meterY+13,47,INK,'left',10.1,8.2);
     type('m',x+w+10,meterY+59,28,METAL,'left',-.42,400,'M');
     ln(x,563,284,563,HAIR,1.4);
-    const vs=z.vs,str=(vs>0?'+':'')+vs.toFixed(1);
+    const vs=z.vs,str=finite(vs)?(vs>0?'+':'')+vs.toFixed(1):'--';
     type(str+' m/s',x,608,33.7,INK,'left',.08,500,'M',245);
  });
  const v=quiet?u:smo(time,.017,.358)*(1-smo(left,.066,.607));
@@ -701,7 +727,7 @@ function draw(h,t,legacy,nav){
  if(!s.v.model||s.v.stale)return legacy(h,t);
  if(b.life||b.gun||b.contract&&!nav)return CrewUI.draw(s,t);
  const active=b.risk&&e!=='quad'||s.key==='flight'&&s.adaptive&&!e&&!s.overlay&&!nav&&
-    h.p>=1&&!s.v.arrivalBlocked&&s.v.dial==='compass'&&!s.extra.ann?.major;
+    h.p>=1&&s.v.dial==='compass';
  if(active){
    const f=frame(s,t),z=pilotState(f,t);
    rect(0,0,W,H,BG);titleBar(f);flightLabel(f,z);deck(f,z);normalSpeed(f,z);
@@ -732,7 +758,36 @@ function draw(h,t,legacy,nav){
  }
  if(b.fps&&!nav&&h.p>=1)dividerCue(t,b.fps)
 }
+// Paint once, in the top margin of the final logical artboard on both screens.
+// No range, heading or ETA is inferred from the two annunciator levels.
+function proximityBand(s,t,w=W){
+ const b=s.v.proxBand,id=s.extra?.layer?.id;
+ if(!b||s.v.stale||s.overlay||s.brief?.risk||s.brief?.life||
+    s.v.alarms.some(x=>/^(MISSILE|HP |HULL )/.test(x))||
+    s.brief?.fc?.threat||s.brief?.fc?.hit||s.brief?.fc?.quad||
+    ['quad','missile','hit'].includes(id))return;
+ const still=quiet||noFlash,dt=max(0,t-b.start*.001);
+ const level=b.major?1:.76,off=b.clear==null?0:t-b.clear*.001;
+ const opacity=still?1:1-smo(off,.27,.45);
+ const cx=w/2,scale=min(1.05,w/900),y=19;
+ isolate(opacity,()=>{
+   if(id==='land')rect(0,0,w,34,BG);
+   ctx.translate(cx,0);ctx.scale(scale,1);
+   const run=still?1:soft(dt,0,.27);
+   for(let i=0;i<10;i++){
+     const k=still?1:soft(dt,.016*(9-i),.105+.016*(9-i));
+     const tint=color(HAIR,SIGNAL,k*level);
+     const size=(b.major?10:6)*(still?1:.52+.48*k);
+     for(const d of [-1,1]){
+       const x=d*(66+29*i);
+       rect(x-12,y-size*.5,24,size,tint)
+     }
+   }
+   const mark=still?1:.78+.22*run;
+   isolate(mark,()=>type('PROX',0,y+7.6,22,SIGNAL,'center',3.25,600,'B',90))
+ })
+}
 const legacy=stage;
 stage=(h,t,nav)=>draw(h,t,legacy,nav);
-return {draw,swapDeck,frame,pilotState,quadTerrain,dividerCue,rightPanel,deck,normalSpeed,flightLabel,deckSplit,adaptiveDeck,adjustedBase};
+return {draw,proximityBand,swapDeck,frame,pilotState,quadTerrain,dividerCue,rightPanel,tickSource,deck,normalSpeed,protectedRail,flightLabel,deckSplit,adaptiveDeck,adjustedBase};
 })();

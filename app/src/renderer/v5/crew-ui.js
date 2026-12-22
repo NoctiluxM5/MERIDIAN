@@ -555,6 +555,7 @@ function foldWaves(t,m,s){
  if(t>4.13)return;
  let a=m.enter,b=m.zoom;
  let x=CX-10*(1-a),y=CY+2*m.enter+6*b,base=2.215+.088*smo(t,1.39,3.49),z=base*(1+3.38*b*b);
+ if(m.plan)y=mix(y,312,a);
  const s0=soft(t,1.49,1.989)*(1-soft(t,3.32,3.921));
  const gain=smo(t,1.71,2.23);
  const sh=1-smo(t,3.31,3.94);
@@ -573,11 +574,14 @@ function foldWaves(t,m,s){
    let src=w.point(f);
    let q=(collapse*PI/2),k=f-.5,x1=361*k,y1=77*(.5-j/47)*(1-.32*sin(f*PI));
    const mid=[690+24*collapse+x1*cos(q)+y1*sin(q),266+9*collapse+x1*sin(q)-y1*cos(q)];
-   const seat=shipLine(newK,sign,f,z,[x,y]);
+   const seat=m.plan?Fleet.point(m.plan,newK,sign,f,x,y):shipLine(newK,sign,f,z,[x,y]);
    const u1=tup(src,mid,collapse);
    const d=tup(u1,seat,turn);
    return [d[0]+sign*11*spread*sin(f*PI),d[1]+18*vel*sin(f*TAU+u*.8)];
   },col,mix(w.width,j===0||j===47?2.2:1.08,turn),mix(1,(.12+.54*u**2.3)*(.2+.8*(1-gain))*(1-soft(turn,.943,1)),turn),88))
+ }
+ if(m.plan){
+  Fleet.wire(m.plan,x,y,166*(1-.53*b),s0,norm(t,1.56,2.55));return
  }
  if(s0>0){
   isolate(s0,()=>{
@@ -633,7 +637,7 @@ function edge(t,m) {
   const paint=color(SIGNAL,color('#FF612D','#FFD5B9',lev),smo(t,3.91,4.89));
   patch(wedge(0,span,up+(1-amt)*29,bt-(1-amt)*29),paint)
  }
- return {px,span,reel,wedge}
+ return {px,span,reel,wedge,up,bt}
 }
 const lampBounds = new Map();
 function centerFigures(s,x,y,h,col,w=8.6,gap=9){
@@ -680,13 +684,13 @@ function shield(t,m){
  const deploy=m.zoom;
  const flash0=bell(t-2.299,.138),passing=sin(deploy*PI);
  const kick=bell(m.impact-.11,.126),hit=m.hit,shield=m.faces;
- const RR=23+2.3*flash0+deploy*91;
- const x=CX,y=mix(244,CY,deploy);
+ const RR=m.plan?mix(194,114,deploy)+2.3*flash0:23+2.3*flash0+deploy*91;
+ const x=CX,y=mix(m.plan?312:244,CY,deploy);
  const s=m.exit;
  if(t>3.11&&t<4.4){
   for(let i=0;i<3;i++){
     let k=norm(t,3.095+.104*i,4.12+.079*i);
-    let r=20+(115+102*i)*k*k;
+    let r=m.plan?RR+9+(24+14*i)*k*k:20+(115+102*i)*k*k;
     let opacity=sin(PI*k)**1.25*(1-soft(t,3.86,4.138));
     isolate(opacity*(i==0?.78:.35),()=>{arc(x,y,r,0,TAU,i==0?SIGNAL:METAL,1.86-i*.24)})
   }
@@ -841,21 +845,32 @@ function gunner(s,now,b){
  const ev=fc.threat,q={incoming:(ev?.start??1e14)*.001,clear:(ev?.clear??1e14)*.001};
  const alert=!ev?0:quiet?1:span(now,q.incoming,q.incoming+.36,q.clear,q.clear+.33);
  const hit=fc.hit&&fc.hit.end>now*1000?fc.hit:null;
- const t=quiet||ev||hit?5:min(5,.93+now-gun.entered/1000);
+ const t=quiet||ev||hit||gun.interrupted?5:min(5,.93+now-gun.entered/1000);
  const raw=m.flags.shieldPowered===false?[]:m.defense.faces||[];
  const faces=raw.length===4?FlightDisplay.compassOrder.map(i=>raw[i]):raw.length===2?[raw[0],null,raw[1],null]:raw;
  const index=hit?FlightDisplay.compassOrder.indexOf(hit.index):-1;
  const k=smo(t,3.52,4.33),entry=smo(t,1,1.94),zoom=smo(t,3.12,4.29);
- const u={now,enter:entry,zoom,groupAge:now-gun.at*.001,nightAge:now-gun.nightAt*.001,
+ const u={now,plan:gun.plan,enter:entry,zoom,groupAge:now-gun.at*.001,nightAge:now-gun.nightAt*.001,
    q,alert,inventory:FlightDisplay.inventory(m,fc,now),index,hit:+!!hit,
    impact:hit?now-hit.tick/1000:99,hull:m.defense.hull,faces};
  const foot={...s,key:'pulse'};foot.l=content(foot,now);
  if(t<1.95)isolate(1-entry,()=>primary(foot,foot.l,now,0));
- foldWaves(t,u,foot);edge(t,u);
- isolate(entry*(1-zoom),()=>{
+ foldWaves(t,u,foot);
+ const panel=edge(t,u);
+ // The title is printed on the moving plate. Clip to both edges so it
+ // cannot ghost across the outgoing vitals or the new weapon group.
+ const reveal=u.plan?smo(t,1.19,1.76)*(1-smo(t,3.105,3.59)):entry*(1-zoom);
+ isolate(reveal,()=>{
+  if(u.plan){
+    const shape=panel.wedge(0,panel.span,panel.up,panel.bt);
+    ctx.beginPath();ctx.moveTo(...shape[0]);
+    for(let j=1;j<shape.length;j++)ctx.lineTo(...shape[j]);
+    ctx.closePath();ctx.clip();
+    ctx.translate(-21*(1-reveal),0)
+  }
   label('GUNNER',50,149,BG,'left',26,2.45);
   type('Turret',45,272,104,WHITE,'left',-3,500,'B',322);
-  type(m.ship?.name||'FIRE CONTROL',50,344,29,BG,'left',1.6,600,'B',318)
+  type((u.plan&&Fleet.lookup(m.ship)?.model)||m.ship?.name||'FIRE CONTROL',50,344,29,BG,'left',1.6,600,'B',318)
  });
  if(k>0)isolate(k,()=>{
    Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);label('FIRE CONTROL',101,69,INK,'left',27,3.3);

@@ -6,7 +6,8 @@ class AdaptivePilot {
  reset(){
    this.seq=null;this.last=-Infinity;this.mode=null;this.pending=null;this.start=-Infinity;
    this.hist=[];this.lastHd=null;this.lastHdAt=null;this.hdRef=null;this.bad=false;this.missing=null;this.moving=null;this.fresh=null;
-   this.risk=false;this.warnSince=null;this.okSince=null;
+   this.risk=false;this.warnSince=null;this.okSince=null;this.gearInhibit=false;this.upAt=-Infinity;
+   this.lastMode=null;this.switched=-Infinity;
    this.g=null;this.rawg=[];this.good=null;this.highAt=null;this.rejected=0;
    this.still=null;this.quiet=false;this.rate=null;this.current=null;this.owner=null;
  }
@@ -68,19 +69,26 @@ class AdaptivePilot {
       this.bad=true;this.moving=this.fresh=null;
     }
  }
- descent(a,v,now,valid){
-    if(!valid){this.risk=false;this.warnSince=this.okSince=null;return}
+ descent(a,v,now,valid,up){
+    // Confirmed gear up: 10 m floor plus 4 s of descent, capped at 120 m.
+    // A missing VSI never fabricates a sink rate. Aircraft with no known gear
+    // retain the previous positive-AGL, rapid-descent test.
+    const usable=Number.isFinite(v)&&Math.abs(v)<1e5;
+    if(!valid||(!usable&&(!up||a>15))){
+       this.risk=false;this.warnSince=this.okSince=null;return
+    }
+    const sink=usable?Math.max(0,-v):0;
+    const enter=up?a<=Math.max(10,Math.min(120,4*sink)):a<=120&&sink>=15&&a<=4*sink;
+    const leave=up?a>Math.max(15,Math.min(149,6*sink)):a>149||sink<=6||(a>25&&a>6*sink);
     if(!this.risk){
-       if(a>0&&a<=120&&v<=-15&&a<=-v*4){
+       if(enter){
           this.warnSince??=now;
           if(now-this.warnSince>=150){this.risk=true;this.warnSince=null}
        }else this.warnSince=null
-    }else{
-       if(a>149||v>=-6||(a>25&&a>Math.max(0,-v)*6)){
-          this.okSince??=now;
-          if(now-this.okSince>=250){this.risk=false;this.okSince=null}
-       }else this.okSince=null
-    }
+    }else if(leave){
+       this.okSince??=now;
+       if(now-this.okSince>=250){this.risk=false;this.okSince=null}
+    }else this.okSince=null
  }
  step(m,now,accepted=true){
     if(!Number.isFinite(now))return this.current;
@@ -108,7 +116,12 @@ class AdaptivePilot {
     const low=ag&&(a<=250||(this.mode==='LOW'&&a<=350));
     const terrain=ag||msl||atmo;
     const target=low?'LOW':!terrain?'DEEP':!this.bad?'PLANET':(ag||msl)&&F(v)&&Math.abs(v)<1e5?'ALT':'DEEP';
-    this.descent(a,v,now,ag&&F(v)&&Math.abs(v)<1e5&&m.flags.landed===false&&c.landingKnown!==false);
+    // Latch from the first extension packet through retraction. A missing field
+    // cannot re-arm terrain, or disable it on craft that never report gear.
+    if(c.gear==='RETRACTED'){this.gearInhibit=false;this.upAt=now}
+    else if(['DEPLOYING','DEPLOYED','RETRACTING'].includes(c.gear))this.gearInhibit=true;
+    const up=!this.gearInhibit&&now-this.upAt<500;
+    this.descent(a,v,now,!this.gearInhibit&&ag&&m.flags.landed===false&&c.landingKnown!==false,up);
     if(this.mode===null&&!m.flags.landed){
        this.mode='PLANET';this.start=now
     }
@@ -116,12 +129,21 @@ class AdaptivePilot {
        // A valid barometric height never substitutes for AGL in the terrain warning.
        const next='PARK';
        if(this.mode!==next)this.start=now;
-       this.mode=next;this.pending=null;
+       this.mode=next;this.pending=null;this.lastMode=null;this.switched=-Infinity;
     }else if(this.mode!==target){
        if(this.mode==='PARK'){this.mode='PLANET';this.start=now}
        if(this.pending!==target){this.pending=target;this.since=now}
        let delay=target==='LOW'?350:target==='DEEP'?2000:this.mode==='LOW'||this.mode==='DEEP'?1200:0;
-       if(now-this.since>=delay||this.risk){
+       // Never let a short change of sensor availability reverse an ongoing
+       // dial morph. Live figures may become unavailable without moving bays.
+       if(this.mode==='LOW'&&!ag)delay=target==='DEEP'?3300:2450;
+       if(this.mode==='DEEP'&&target==='LOW')delay=1000;
+       const guard=target===this.lastMode?2700:1450;
+       // Valid heading recovery already carries a full second of motion evidence.
+       const recovered=this.mode==='ALT'&&(target==='LOW'||target==='PLANET'&&!this.bad);
+       const settled=recovered||now-this.switched>=guard;
+       if(this.risk||settled&&now-this.since>=delay){
+          this.lastMode=this.mode;this.switched=now;
           this.mode=target;this.pending=null;this.start=now;
        }
     }else this.pending=null;
@@ -130,7 +152,7 @@ class AdaptivePilot {
     this.quiet=steady&&now-this.still>=8000;
     const trustworthy=!this.bad&&this.missing==null;
     const finiteV=F(v)&&Math.abs(v)<1e5;
-    return this.current={mode:this.mode,since:this.start,risk:this.risk,headingValid:trustworthy,
+    return this.current={mode:this.mode,since:this.start,risk:this.risk,gearInhibit:this.gearInhibit,headingValid:trustworthy,
       bearing:trustworthy?((f.heading%360)+360)%360:null,
       altitudeMSL:msl?f.altitude:null,altitudeSource:ag?'RADAR':msl?'MSL':null,
       g:this.g,acceleration:this.rate,quiet:this.quiet,agl:(ag||(good&&m.flags?.landed))?a:null,vertical:finiteV?v:null,historyLength:this.hist.length};

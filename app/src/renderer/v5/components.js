@@ -274,6 +274,7 @@ function canopy(e,L){
 }
 
 function welcomePlate(s,t,o){
+ if(o.ship){Boarding.paint(o,t,960,640);return}
  const L=(o.end-o.start)/1000,e=t-o.start/1000;
  if(e<0||e>L)return;
  ctx.save();

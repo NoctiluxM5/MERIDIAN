@@ -89,25 +89,30 @@ class Briefing {
   }else this.life.place=l.place;
  }
  route(m,v,now,a,cues,overlay,key){
-  if(!a||a.agl==null||a.vertical==null||m.flags.landed){
+  if(!a||a.gearInhibit||a.agl==null||a.vertical==null&&!a.risk||m.flags.landed){
    this.risk=false;this.entry=this.clear=-Infinity
   }else if(a.risk!==this.risk){
-   if(a.risk){this.entry=now;this.clear=-Infinity}else this.clear=now;
+   if(a.risk){
+     if(now-this.clear>=690)this.entry=now;
+     this.clear=-Infinity
+   }else this.clear=now;
    this.risk=a.risk
   }
   if(a?.mode!==this.mode){this.prior=this.mode;this.mode=a?.mode;this.modeAt=now;this.anchor=a?.bearing}
   // Sustained vacuum is normal in EVA. A new pressure alert still wins via overlay.
   const alarms=v.alarms.filter(x=>!(v.home==='eva'&&x==='KEEP HELMET ON'));
-  const threat=alarms.length||cues.instrument.layer(now)||cues.ann?.major||v.notice;
+  const threat=v.proxBand||alarms.length||cues.instrument.layer(now)||cues.ann?.major||v.notice;
   if(threat&&a)a.quiet=false;
   if(!!a?.quiet!==this.calm){this.calm=!!a?.quiet;this.calmAt=now}
   if(v.home==='gunner'){
     const w=m.weapons,bank=w.list.filter(o=>o.preset);
     const signature=[w.groupIndex,w.preset,...bank.map(o=>o.name)].join('|');
     if(!this.gun||this.gun.signature!==signature){
-     this.gun={signature,bank,previous:this.gun?.bank,at:now,entered:this.gun?.entered??now}
+     this.gun={signature,bank,plan:this.gun?.plan||null,interrupted:!!this.gun?.interrupted,previous:this.gun?.bank,at:now,entered:this.gun?.entered??now}
     }else this.gun.bank=bank;
     if(this.gun.night!==w.night){this.gun.nightAt=this.gun.night==null?-Infinity:now;this.gun.night=w.night}
+    if(cues.instrument.threat||cues.instrument.hit||cues.instrument.quad)this.gun.interrupted=true;
+    if(!this.gun.plan&&typeof Fleet!=='undefined'&&now-this.gun.entered<460)this.gun.plan=Fleet.lookup(m.ship)?.top;
   }else this.gun=null;
   if(threat||overlay||this.life||this.risk||now-this.clear<690||(v.arrivalBlocked&&v.home!=='eva')||m.context.menuOpen||
     !['pulse','eva','park','flight'].includes(key)||!['pilot','foot','eva'].includes(v.home)||
@@ -122,7 +127,7 @@ class Briefing {
   const risk=!!a&&(this.risk||now-this.clear<690);
   const contract=this.contract.cue?.end>now/1000?this.contract.cue:null;
   const steady=['pulse','park','eva','flight'].includes(s.key)&&!s.overlay&&!x.layer&&!life&&!gun&&!contract&&
-    !v.notice&&!v.arrivalBlocked&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
+    !v.notice&&!v.arrivalBlocked&&!v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
   const fps=this.fps.display(now,!steady);
   return {life,contract,gun,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
     anchor:this.anchor,calmAt:this.calmAt,calm:this.calm,fps,trace:a?.mode==='DEEP'||this.prior==='DEEP'?adaptive.hist:null}

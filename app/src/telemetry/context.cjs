@@ -1,4 +1,5 @@
 'use strict';
+const {navigation,isLevskiTarget}=require('./navigation.cjs');
 // Extend the incoming telemetry frame with the controls and states needed for automatic routing.
 // Keep missing values distinct from known zeros. Never synthesize a time, position or arrival.
 function withContext(model,raw){
@@ -22,7 +23,8 @@ function withContext(model,raw){
  if(!Number.isFinite(inst?.radarAltitude)||inst.radarAltitude<0||inst.radarAltitude>1e9)f.radarAltitude=undefined;
  if(model.quantum.remainingM<0)model.quantum.remainingM=null;
  if(state?.quantumTravel?.etaSeconds<0)model.quantum.etaSeconds=null;
- if(!state?.quantumTravel)model.quantum.state=undefined;
+ if(!state?.quantumTravel||state.quantumTravel.state==='QUANTUM_TRAVEL_STATE_UNSPECIFIED')model.quantum.state=undefined;
+ if(isLevskiTarget(state?.quantumTravel?.destination))model.quantum.dest='Levski';
  const tc=actor?.trackedContract,d=actor?._contract||tc?.details;
  const ends=Number(d?.endsAtUnixMs);
  const contract={id:d?.contractId||'',tracked:!!(tc||d),pending:!!tc&&!d,revision:tc?.revision,
@@ -37,11 +39,13 @@ function withContext(model,raw){
  // Return only the information used on the display.
  const {flight,defense,flags,location,resources,systems,quantum,weapons,vitals,telemetry,source,timestamp}=model;
  const title=String(state?.name||'').trim()||String(state?.className||'').replace(/_/g,' ').trim();
- const ship=state?{name:title.slice(0,180),manufacturer:String(state.manufacturer||'').trim().slice(0,100)}:null;
+ const ship=state?{name:title.slice(0,180),code:String(state.className||'').trim().slice(0,100),manufacturer:String(state.manufacturer||'').trim().slice(0,100)}:null;
  return {flight,defense,flags,location,resources,systems,quantum,weapons,vitals,telemetry,source,timestamp,ship,
-   contract,
+   nav:navigation(actor?.location?.hierarchy),contract,
    frameSeq:raw.header?.sequence==null?undefined:String(raw.header.sequence),
    context:{
+    vtol:shorten(state?.flight?.state?.vtol,'VEHICLE_COMPONENT_DEPLOYMENT_STATE_'),
+    lock:shorten(state?.doors?.lockState,'DOOR_LOCK_STATE_'),
     menuOpen:raw.game?.menuOpen,
     landingKnown:typeof state?.flight?.state?.isLanded==='boolean',
     missileKnown:!!lamps.misl&&lamps.misl!=='UNSPECIFIED',

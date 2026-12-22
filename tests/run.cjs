@@ -199,6 +199,11 @@ test('220s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
   tracker.sample(h,now/1000);
   if(tracker.event&&previous!==tracker.event){modes.push(tracker.event.to);previous=tracker.event}
   seen.add(s.overlay?.kind||q?.id||s.key);
+  // Coupling and proximity now leave the primary instrument in place.
+  assert.notEqual(q?.id,'clutch');
+  assert.notEqual(q?.id,'proximity');
+  if(x.clutch?.id==='clutch')seen.add('clutch');
+  if(s.v.proxBand)seen.add('proximity');
   if(s.brief.contract?.kind==='advance'&&s.brief.contract.data.objective==='Return to hangar')seen.add('mission');
   if(q?.id==='fuel'&&q!==prior)bands.push([q.tank,q.band]);
   if(s.boost.ready>.75)seen.add('ready');if(s.boost.empty<100)seen.add('empty');
@@ -245,14 +250,14 @@ test('loopback gRPC → LiveService → production motion controller, with synth
   assert.ok(auth);assert.equal(headers.at(-1),'516');assert.deepEqual(tanks,[['h2',75],['h2',50],['h2',25],['qf',75],['qf',50],['qf',25]]);
  }finally{clearTimeout(timer);service?.stop();srv.forceShutdown()}
 });
-test('MERIDIAN 1.3.0 LIVE metadata, window names and the dual peak master agree',()=>{
+test('MERIDIAN 1.4.0 LIVE metadata, window names and the dual peak master agree',()=>{
  const appInfo=load('./package.json'),lock=load('./package-lock.json');
- assert.equal(appInfo.version,'1.3.0');assert.equal(appInfo.productName,'MERIDIAN');
+ assert.equal(appInfo.version,'1.4.0');assert.equal(appInfo.productName,'MERIDIAN');
  assert.equal(lock.version,appInfo.version);assert.equal(lock.name,appInfo.name);
  assert.equal(lock.packages[''].name,appInfo.name);assert.equal(lock.packages[''].version,appInfo.version);
- assert.match(read('index.html'),/<title>MERIDIAN 1\.3\.0 LIVE<\/title>/);
- assert.match(read('demo.html'),/<title>MERIDIAN 1\.3\.0 DEMO<\/title>/);
- assert.ok(read('settings.html').includes('MERIDIAN 1.3.0 LIVE'));
+ assert.match(read('index.html'),/<title>MERIDIAN 1\.4\.0 LIVE<\/title>/);
+ assert.match(read('demo.html'),/<title>MERIDIAN 1\.4\.0 DEMO<\/title>/);
+ assert.ok(read('settings.html').includes('MERIDIAN 1.4.0 LIVE'));
  const vector=fs.readFileSync(path.join(app,'assets/mark.svg'),'utf8');
  const m=vm.runInNewContext(read('v5/meridian.js')+';Meridian',{Path2D:class{}});
  assert.equal(m.letters().map(x=>x.c).join(''),'MERIDIAN');

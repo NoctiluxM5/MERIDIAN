@@ -44,8 +44,9 @@ function content(s,t){
   case 'eva':return page('EVA',a.pressure<.01?'VACUUM':'EXTRAVEHICULAR','BLOOD OXYGEN',numeric(a.oxygen),'%',[pulse,meter('CORE',numeric(a.bodyTemp,1),'°C'),hp,meter('GRAVITY',numeric(a.gravity,1),'G')],{ink:a.oxygen<93?SIGNAL:INK});
   case 'park':return page('FLIGHT','LANDED','ON GROUND',0,'m/s',[headg,shield,hull,fuel],{park:true});
   case 'flight':{
+    const coupled=s.extra?.coupled??f.ifcs.coupled;
     const state=s.boost?.limit?'BOOST LIMITED':s.boost?.held?'BOOST ACTIVE':q.state==='COOLDOWN'?'COOLDOWN':v.dial==='calibration'?(ready?'JUMP READY':'ALIGN '+numeric(q.calibration*100)+'%'):
-      x.gear==='DEPLOYED'?'GEAR DOWN':f.ifcs.cruise?'CRUISE':f.ifcs.coupled==null?'':f.ifcs.coupled?'COUPLED':'DECOUPLED';
+      x.gear==='DEPLOYED'?'GEAR DOWN':f.ifcs.cruise?'CRUISE':coupled==null?'':coupled?'COUPLED':'DECOUPLED';
     return page('FLIGHT',mode+(state?'   /   '+state:''),'',numeric(f.speedMps),'m/s',standard,{speed:true,nav})
   }
   case 'hit':{

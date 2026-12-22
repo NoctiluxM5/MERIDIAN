@@ -431,7 +431,10 @@ function ringEvent(s,ev,px,wide,warn,t,m0,shots){
  });
  const strike=(i)=>bell(ev.age[i]-.123,.102);
  const dx=4*(strike(3)-strike(1)),dy=4*(strike(0)-strike(2));
- isolate(soft(px,.32,.96)*(1-soft(warn,0,.44)),()=>arrowShip(x+dx,y+dy,(1.25-.12*wide)*(.76+.24*px)*(1-.38*warn),INK));
+ isolate(soft(px,.32,.96)*(1-soft(warn,0,.44)),()=>{
+   const scale=(.76+.24*px)*(1-.38*warn);
+   if(!Fleet.center(s.v.model.ship,x+dx,y+dy,65*scale,INK))arrowShip(x+dx,y+dy,(1.25-.12*wide)*scale,INK)
+ });
  if(warn>0)alertCore(x,y,warn,t-m0,shots)
 }
 // Identical-phase circular strokes have no privileged direction.
@@ -596,7 +599,8 @@ function rim(s,t){
    const start=soft(elapsed,0,.48),end=soft(done,0,.491),beam=norm(done,0,.81);
    recoveryArc(t,tip,fraction,start,end,beam,show,PI/n-(n>1?.056:0));
    if(i!==states[0].i||s.extra.ann||s.v.alarms.length)continue;
-   rect(362,22,573,62,BG);
+   // Shield status takes over both header fields, including the mode separator.
+   rect(221,22,714,62,BG);
 
  const color1=color(color(RED,HOT,start),INK,end);
  const gain=soft(start,0,.94)*(1-soft(end,.18,.93));
@@ -755,7 +759,7 @@ function taxiStripe(x,g,ink,dt){
   }
  }
 }
-function radarHeight(alt,vs,t,flip=0,contact=0){
+function radarHeight(alt,vs,t,flip=0,contact=0,hover=false){
  const str=finite(alt)?alt.toFixed(1):'--';
  const h=min(123,35900/numw(str,100,9.5));
  label('RADAR ALTITUDE',50,156,METAL,'left',26,2.45);
@@ -763,10 +767,15 @@ function radarHeight(alt,vs,t,flip=0,contact=0){
  const w=retreat+nums(str,44+retreat,321-h,h,INK,'left',8.65,9.5);
  type('m',44+w+22,320,47,METAL,'left',-.7,400,'M');
  const v=!finite(vs)?'--':Math.abs(vs)<.05?'0.0':(vs>0?'+':'')+vs.toFixed(1);
+ // The live VSI can cross zero on every sample in a hover. Ease the
+ // arrows into one neutral mark instead of flashing their direction.
+ const motion=hover&&finite(vs)?soft(abs(vs),.9,1.8):1;
+ if(hover&&finite(vs)&&vs<0)flip=0;
+ if(motion<1)isolate(1-motion,()=>ln(51,385,73,385,METAL,3.2));
  for(let i=0;i<3;i++){
    let phase=frac(t*.945)*4;
    const lit=(1-contact)*(1-abs(sin(PI*flip)))*bell(phase-1-mix(i,2-i,flip),.78);
-   isolate(finite(vs)?1-contact:0,()=>shape('M-11 -4 L0 3 L11 -4',62,361+i*14,1,color('#4C3732',SIGNAL,.14+.86*lit),3.4,PI*flip))
+   isolate(finite(vs)?motion*(1-contact):0,()=>shape('M-11 -4 L0 3 L11 -4',62,361+i*14,1,color('#4C3732',SIGNAL,.14+.86*lit),3.4,PI*flip))
  }
  type(v+' m/s',95-47*soft(contact,.53,1),399,40,INK,'left',0,400,'M')
 }
@@ -796,7 +805,7 @@ function touchdownPlate(k,t,d){
 }
 // The deck starts and finishes at the same pivot points as the parked ship.
 function arrival(s,t,fc,e){
- const dt=max(0,t-e.start*.001-(e.carry?.32:0)),active=e.id==='land',lift=e.id==='lift',go=e.id==='go',leaving=go||e.id==='depart';
+ const dt=e.hold&&quiet?2.265:min(e.hold?2.265:Infinity,max(0,t-e.start*.001-(e.carry?.32:0))),active=e.id==='land',lift=e.id==='lift',go=e.id==='go',leaving=go||e.id==='depart';
  const f=s.v.model.flight,heading=f.heading??0,vs=f.vsi,alt=active?0:finite(f.radarAltitude)?max(0,f.radarAltitude):null;
  const l=page(s,t,'landing'),park=page(s,t,'park'),deploy=fc.gearAt(t*1000)??0;
  if(FlightUI.adaptiveDeck(s,t))s.l.base=FlightUI.adjustedBase(s,FlightUI.pilotState(s,t));
@@ -832,14 +841,15 @@ function arrival(s,t,fc,e){
    const fade=soft(a,.13,.52);
    if(fade<1)clip(33,350,502*(1-fade),82,()=>shift(1-fade,0,17*fade,()=>reserve(t,s)));
    const shown=soft(a,.49,.883)*rise;
-   if(shown>0)clip(22,343,502,95,()=>shift(shown,0,22*(1-shown),()=>radarHeight(alt,vs,t,ag,active?soft(dt,0,.27):0)));
+   if(shown>0)clip(22,343,502,95,()=>shift(shown,0,22*(1-shown),()=>radarHeight(alt,vs,t,ag,active?soft(dt,0,.27):0,e.hold)));
    if(lift){
     const mid=[l.l.base[0],s.l.base[1],s.l.base[2],park.l.base[0]];
     if(dt<2.84)changeFoot(park.l.base,mid,soft(dt,.118,.889),t);
     else changeFoot(mid,s.l.base,soft(dt,2.84,3.77),t)
    }else changeFoot(s.l.base,l.l.base,a,t)
  }
- const x=701+17*smo(u,2.04,3.18),hgt=(alt??0)*mount;
+ const floorAlpha=active?1:quiet?Number(alt!==null):fc.surfaceAt(t*1000);
+ const x=701+17*smo(u,2.04,3.18),hgt=(alt??fc.poseAGL??0)*mount;
  const clearance=1-Math.exp(-hgt*.139);
  const g=296+113*clearance;
 
@@ -847,11 +857,11 @@ function arrival(s,t,fc,e){
  const scale=1-.086*clearance-.846*smo(u,2.365,3.742);
  const fold=smo(u,3.17,3.79);
  const lights=mount*(1-soft(u,2.68,3.22))*(active?1-soft(dt,0,.32):1);
- lattice(x,g,hgt,1-smo(u,2.21,2.869));
- if(u<=2.26501)taxiStripe(x,g,color(SIGNAL,INK,active?soft(dt,0,.27):0),active||lift?dt:-1);
+ lattice(x,g,hgt,floorAlpha*(1-smo(u,2.21,2.869)));
+ if(u<=2.26501)isolate(floorAlpha,()=>taxiStripe(x,g,color(SIGNAL,INK,active?soft(dt,0,.27):0),active||lift?dt:-1));
  else if(FlightUI.adaptiveDeck(s,t))FlightUI.deckSplit(u,s,x,g,t);
  else dialFromDeck(u,{s,heading,valid:finite(f.heading)},x,g);
- const low=y+scale*65,op=(1-soft(u,2.19,2.71))*soft(g-low,18,69);
+ const low=y+scale*65,op=floorAlpha*(1-soft(u,2.19,2.71))*soft(g-low,18,69);
  if(op>.001){
    for(let i=0;i<3;i++){
     const wave=frac((t)*.89+i/3),v=mix(wave,1-wave,ag);
@@ -932,7 +942,7 @@ function render(s,t,e,damage){
  if(!e||!['quad','missile','hit','lift','land','go','depart','approach','gear'].includes(e.id))return false;
  if(['hull','health','ended','planet'].includes(s.key))return false;
  const fc=s.extra.flight;
- if(quiet&&['lift','go','depart','approach','land'].includes(e.id))return false;
+ if(quiet&&!e.hold&&['lift','go','depart','approach','land'].includes(e.id))return false;
  const flight=s.key==='flight'?s:page(s,t);
  rect(0,0,W,H,BG);
  const hit=event=>{

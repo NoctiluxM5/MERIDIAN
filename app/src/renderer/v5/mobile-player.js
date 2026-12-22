@@ -1,7 +1,8 @@
 'use strict';
 // In LIVE the only producer of flight data is the paired read-only channel.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.3.0 DEMO':'MERIDIAN 1.3.0 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.4.0 DEMO':'MERIDIAN 1.4.0 LIVE');
+const reel=showcase&&window.mobileMode?.random?new BoardingReel():null;
 let engine=new Motion(),cursor=-1,timebase=null,visible=false,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='';
 let animation=0,loaded=false,reported=false,protectedView=false;
 function displayError(e){
@@ -27,12 +28,15 @@ function statusEvent(s){
  }
 }
 function drive(ms){
+ if(reel)return reel.drive(ms);
  if(showcase){
   const {highlights:short,tour}=window.mobileMode;
-  const local=(ms-timebase)%((tour?64:short?60:DURATION)*1000),index=floor(local/50);
+  const fleet=!!window.mobileMode.fleet;
+  const skies=!!window.mobileMode.horizon;
+  const local=(ms-timebase)%((skies?HORIZON_SECONDS:fleet?50:tour?64:short?60:DURATION)*1000),index=floor(local/50);
   if(index<cursor){engine=new Motion();cursor=-1;MobileView.reset();signals.frames.length=0}
   while(cursor<index){
-   const sample=tour?mobileTour(++cursor):short?flightCheck(++cursor):sampleFrame(++cursor);
+   const sample=skies?horizonCheck(++cursor):fleet?fleetCheck(++cursor):tour?mobileTour(++cursor):short?flightCheck(++cursor):sampleFrame(++cursor);
    engine.step(sample,cursor*50);if(sample)frameSample(sample,cursor*50)
   }
   engine.step(null,local);return [engine.sample(local),local/1000]
@@ -50,23 +54,26 @@ function draw(){
  if(!visible||document.hidden)return;
  schedule();
  const ms=performance.now();
+ if(reel&&!reel.cue)return;
+ if(reel?.cue.held&&reel.rendered===reel.revision&&ms-frameAt<140)return;
+ if(reel)reel.rendered=reel.revision;
  const rest=engine.active==='clock'&&ms-engine.started>1100&&!showcase;
  if(ms-frameAt<1000/(rest?24:60)-1.1)return;
  frameAt=ms;timebase??=ms;
  try{
   localClock();
   const [history,t]=drive(ms);signals.demoLocal=t;
-  const view=history.current,scene=view.overlay?.kind||view.extra?.layer?.id||view.key;
+  const view=history.current,scene=view.overlay?.kind||view.extra?.layer?.id||view.horizon?.kind||view.key;
   advanceRoad(view,ms);
-  const busy=!!(view.brief?.risk||view.brief?.life||view.brief?.gun||view.brief?.fps||view.boost?.held||
-     view.extra?.layer||view.v.alarms?.length||view.v.notice||view.v.home==='quantum');
+  const busy=!!(view.horizon||view.brief?.risk||view.brief?.life||view.brief?.gun||view.brief?.fps||view.boost?.held||
+     view.extra?.layer||view.v.proxBand||view.v.alarms?.length||view.v.notice||view.v.home==='quantum');
   if(busy!==protectedView){
     protectedView=busy;document.body.classList.toggle('instrument-alert',busy)
   }
   const geom=MobileView.draw(history,t,ms);
   count++;
   if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
-  window.__monitorStats={id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
+  window.__monitorStats={...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
    link:signals.status,fps:measured,transition:history.p<1,...geom};
   if(scene!==lastPage){mon.report({id:scene});lastPage=scene}
   if(!reported){reported=true;mon.reveal()}
@@ -74,6 +81,7 @@ function draw(){
 }
 mon.onHardware(sampleHardware);
 mon.onControl(e=>{
+ if(reel&&e.review)reel.accept(e.review,performance.now());
  visible=e.visible!==false;
  if(typeof e.steady==='boolean')noFlash=e.steady;
  if(!visible){

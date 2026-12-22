@@ -61,8 +61,9 @@ class Motion {
      typeof require==='function'?require('./adaptive.js').AdaptivePilot:null;
    this.adaptive=Adaptive?new Adaptive():null;
    this.brief=new Briefing();
+   this.horizon=typeof HorizonTrack!=="undefined"?new HorizonTrack():null;
    this.router=new Router();this.cues=new Events();this.started=-1e6;this.previous=null;this.active=null;this.dur=1;
-   this.prevView=null;this.prevModel=null;this.last=0;this.beats=0;
+   this.prevView=null;this.prevModel=null;this.last=0;this.beats=0;this.demoVisits=0;this.lastBoardId=null;
    this.clear()
  }
  clear(){
@@ -98,7 +99,7 @@ class Motion {
    if(this.nextGroup!==group){this.nextGroup=group;this.swapAt=now;return}
    if(now-this.swapAt<180)return;
    this.weaponKey=group;this.nextGroup=null;
-   if(v.dial==='compass'&&!this.thrust.down&&m.flight.masterMode!=='NAV'&&!v.arrivalBlocked&&!this.cues.ann?.major&&!this.cues.instrument.layer(now)&&
+   if(v.dial==='compass'&&!this.thrust.down&&m.flight.masterMode!=='NAV'&&!v.arrivalBlocked&&!v.proxBand&&!this.cues.ann?.major&&!this.cues.instrument.layer(now)&&
      !v.notice&&now-this.lastWeapon>5500&&!this.overlay&&now-this.shipAt>3300){
       this.offer('weapons',now,1430);
       if(this.flash?.key==='weapons')this.lastWeapon=now
@@ -124,9 +125,17 @@ class Motion {
    const name=m.ship?.name?.trim();
    if(!name)return;
    this.boarded=true;
-   if(now-this.shipAt<7500||v.alarms.some(z=>/^(MISSILE|HP |HULL |PROXIMITY)/.test(z)))return;
-   const long=[...name].length>15;this.shipAt=now;
-   this.overlay={kind:'welcome',start:now,end:now+(long?3160:2830),name,maker:m.ship.manufacturer||''}
+   if(now-this.shipAt<7500||v.proxBand||v.alarms.some(z=>/^(MISSILE|HP |HULL )/.test(z)))return;
+   const ticket=m.boarding;
+   // A resumed display must not replay an old welcome. A late renderer joins in phase.
+   if(ticket && (this.lastBoardId===ticket.id || ticket.age>2200))return;
+   if(ticket)this.lastBoardId=ticket.id;
+   const ship=typeof Fleet!=='undefined'?Fleet.lookup(m.ship):null;
+   const style=ticket?.style||(m.source==='demo'?(this.demoVisits++%2?'02':'A'):(Math.random()<.5?'A':'02'));
+   const length=ship?Math.round(2640+760*cl((ship.span-440)/440)):[...name].length>15?3160:2830;
+   const start=ship&&ticket?now-Math.max(0,ticket.age-CFG.stable):now;
+   this.shipAt=now;
+   this.overlay={kind:'welcome',start,end:start+length,name,maker:m.ship.manufacturer||'',ship,style}
  }
  environment(m,v,now){
    const a=m.vitals||{},p=a.pressure,T=a.envTemp;
@@ -225,16 +234,28 @@ class Motion {
      if(!missile&&model.defense?.hull<30&&old?.defense?.hull>=30&&model.flags.hasVehicle)this.offer('hull',now,1450,true);
      const id=this.flash?.key;
      if(id==='missile'&&!missile||id==='hull'&&model.defense.hull>35||id==='contact'&&base!=='park'||
-        id==='mission'&&(base!=='pulse'||v.alarms.length)||id==='weapons'&&(base!=='flight'||v.arrivalBlocked||this.thrust.down))this.flash=null;
+        id==='mission'&&(base!=='pulse'||v.alarms.length)||id==='weapons'&&(base!=='flight'||v.arrivalBlocked||v.proxBand||this.thrust.down))this.flash=null;
      if(n){this.flash=null;this.overlay=null}
      if(this.overlay?.kind==='welcome'&&old?.flags.landed&&!model.flags.landed)this.overlay=null;
-     if(this.overlay&&v.alarms.some(z=>/^(MISSILE|PROXIMITY|HP |O2 |HULL )/.test(z)))this.overlay=null;
+     if(this.overlay&&(v.proxBand||v.alarms.some(z=>/^(MISSILE|HP |O2 |HULL )/.test(z))))this.overlay=null;
      const event=n?{key:n.id,end:n.end}:this.flash;
      if(event&&now<event.end-300)key=event.key
    }
    if(this.adaptive?.current?.risk||model?.life){this.overlay=null;this.flash=null;this.cues.page=null;this.cues.tank=null}
+   // An incoming shield hit must reach the existing impact handler on
+   // this same packet, even if the welcome has not finished peeling away.
+   if(accepted&&this.overlay?.ship&&v.home==='pilot'&&prev?.home==='pilot'&&
+       model.flags.shieldPowered!==false&&model.flight.masterMode!=='NAV'){
+     const front=old?.defense?.faces,face=model.defense?.faces;
+     if(front&&face&&front.length===face.length&&face.some((n,i)=>{
+       const delta=front[i]-n,state=this.cues.instrument.faces[i];
+       const partial=state&&now-state.since<=320?state.sum:0;
+       return Number.isFinite(n)&&Number.isFinite(front[i])&&delta>0&&(n===0||delta+partial+1e-6>=CFG.drop)
+     }))this.overlay=null
+   }
    this.cues.observe(v,now,accepted,key,this.overlay);
    if(this.adaptive?.current?.risk){
+     this.cues.clutch=null;
      const ctl=this.cues.instrument;
      if(ctl.deck?.id!=='approach')ctl.deck=null;
      ctl.gearEvent=null;this.cues.page=this.cues.tank=null
@@ -242,6 +263,10 @@ class Motion {
    if(accepted)this.brief.route(model,v,now,this.adaptive?.current,this.cues,this.overlay,key);
    if((this.cues.page||this.cues.instrument.layer(now))&&this.flash?.key==='weapons'){this.flash=null;key=base}
    if(this.adaptive?.current&&(v.alarms.length||this.cues.instrument.layer(now)))this.adaptive.still=null;
+   this.horizon?.step(v,now,accepted,key,this);
+   // The split tunnel is a single overlay on the live instrument. When it
+   // finishes or is preempted there is no legacy "ended" layer to unwind.
+   if(key==='ended'&&n?.interruption)key=base;
    if(key!==this.active){
      const exiting=key===base&&['planet','ended','health','hit','mission','hull','contact','missile','weapons'].includes(this.active);
      let duration=exiting?300:key==='planet'?570:key==='hit'?265:key==='health'?288:key==='tunnel'?720:key!==base?362:704;
@@ -263,6 +288,7 @@ class Motion {
    if(v.model&&!valid(v.model.flight.heading)&&valid(extra.lastHeading))
      current.v={...v,model:{...v.model,flight:{...v.model.flight,heading:extra.lastHeading}}};
    current.brief=this.brief.sample(current,now,this.adaptive,this.cues.instrument);
+   current.horizon=this.horizon?.read(current,now);
    return {current,old:this.previous,p:this.previous?Math.min(1,Math.max(0,(now-this.started)/this.dur)):1}
  }
 }

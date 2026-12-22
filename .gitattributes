@@ -6,3 +6,6 @@
 *.ttf binary
 app/licenses/*-OFL.txt -whitespace
 third_party/sensor-runtime/* -whitespace
+
+# Preserve the upstream observation files byte for byte.
+app/data/sky/*.csv binary

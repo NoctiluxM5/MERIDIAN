@@ -1,10 +1,12 @@
 'use strict';
 const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,safeStorage,dialog,shell}=require('electron');
 const path=require('node:path'),fs=require('node:fs');
+const stampBoarding=require('./boarding.cjs').createBoarding();
 const {HardwareSampler}=require('./hardware.cjs');
+const trayLabels=require('./tray-labels.cjs');
 
-const {physical,pick,layout}=require('./displays.cjs');
-const name='MERIDIAN 1.3.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const {physical,pick,layout,checkViewport}=require('./displays.cjs');
+const name='MERIDIAN 1.4.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
 app.setAppUserModelId('Meridian.FlightInstruments.Desktop');
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
@@ -20,12 +22,29 @@ function log(text){
 const arg=(argv,k)=>argv.includes('--'+k);
 let preferred='auto',steady=false,desktop=true,mobile=false;
 let adapter='',choices=[],pairWindow,bridge,lanError='',epoch=0,closeTimer,expiryTimer,standbyTimer,minimized=false;
+let fleet=arg(process.argv,'fleet'),horizon=arg(process.argv,'horizon');
 let tour=arg(process.argv,'tour');
-const mode=()=>({demo,highlights,tour,steady,kind:linkKind});
-function persist(){try{fs.writeFileSync(cfgFile,JSON.stringify({target:preferred,steady,desktop,mobile,adapter}))}catch{log('Display settings could not be saved')}}
-
-try{const cfg=JSON.parse(fs.readFileSync(cfgFile,'utf8')),v=cfg.target;steady=cfg.steady===true;
-desktop=cfg.desktop!==false;mobile=cfg.mobile===true;adapter=typeof cfg.adapter==='string'?cfg.adapter:'';if(typeof v==='string')preferred=v}catch{}
+const mode=()=>({demo,highlights,tour,fleet,horizon,review:review?.snapshot(),steady,kind:linkKind});
+let saved={};
+try{
+ const data=JSON.parse(fs.readFileSync(cfgFile,'utf8'));
+ if(data&&typeof data==='object'&&!Array.isArray(data))saved=data
+}catch{}
+if(typeof saved.target==='string')preferred=saved.target;
+steady=saved.steady===true;desktop=saved.desktop!==false;mobile=saved.mobile===true;
+if(typeof saved.adapter==='string')adapter=saved.adapter;
+const trayLanguage=()=>saved.trayLanguage==='zh-CN'?'zh-CN':'en';
+function persist(changes={target:preferred,steady,desktop,mobile,adapter}){
+ saved={...saved,...changes};
+ try{fs.writeFileSync(cfgFile,JSON.stringify(saved))}catch{log('Display settings could not be saved')}
+}
+function languageItem(value,label){
+ return {label,type:'radio',checked:trayLanguage()===value,click:()=>{
+   if(trayLanguage()===value)return;
+   // Keep temporary --mobile-only, --desktop-only and demo overrides out of the profile.
+   persist({trayLanguage:value});updateTray()
+ }}
+}
 function selectOutputs(argv){
  if(arg(argv,'mobile-only')){desktop=false;mobile=true}
  else if(arg(argv,'desktop-only')){desktop=true;mobile=false}
@@ -37,11 +56,43 @@ let demo=arg(process.argv,'demo'),windowOnly=arg(process.argv,'windowed')||(demo
 let win,settings,tray,hardware,link,screenTimer,closing=false,hidden=false;
 let target=null,scene='clock',lastSample=null,latest=null,loaded=false,restarts=0,layoutSig='';
 let linkKind='idle',lastKind='',lastLine='';
-const statusNames={
- idle:'Starting up',connecting:'Connecting to the game',connected:'Telemetry connected',
- waiting_game:'Waiting for the game or telemetry service',auth_error:'Passphrase rejected',waiting_auth:'Telemetry passphrase required',
- error:'Connection lost. Retrying…',demo:'Offline demo'
-};
+let review=null;
+function selectReview(enabled){
+ review?.close();review=null;
+ if(!enabled)return;
+ const {BoardingReview}=require('./boarding-review.cjs');
+ review=new BoardingReview(cue=>{
+   if(closing||!review)return;
+   if(localVisible()&&loaded)showReview(cue);
+   if(bridge?.active)bridge.send('review',cue)
+ })
+}
+selectReview(demo&&arg(process.argv,'random-boarding'));
+function showReview(cue){
+ if(!target&&alive(win))win.setTitle?.(name+'   /   DEMO   ·   '+cue.position+' of '+cue.count+'   ·   '+cue.maker+' '+cue.model+
+   '   /   '+cue.style+(cue.held?'   ·   HOLD':'')+'      ← →   Ship     Space   Hold     V   Layout     R   Replay');
+ send('control',{visible:localVisible(),steady,review:cue})
+}
+function reviewMenu(text){
+ const action=(label,op)=>({label,click:()=>review?.command(op)});
+ const makers=new Map();
+ require('./boarding-review.cjs').roster.forEach(({maker,model},id)=>{
+   if(!makers.has(maker))makers.set(maker,[]);
+   makers.get(maker).push({label:model,click:()=>review?.command('pick',id)})
+ });
+ return {label:text.controls,submenu:[
+    action(text.hold,'hold'),action(text.prev,'prev'),action(text.next,'next'),
+    action(text.swap,'swap'),action(text.replay,'replay'),{type:'separator'},
+    {label:text.pick,submenu:[...makers].map(([label,submenu])=>({label,submenu}))}
+ ]}
+}
+const reviewKeys=new Map([['Space','hold'],['ArrowLeft','prev'],['ArrowRight','next'],['KeyV','swap'],['KeyR','replay']]);
+function reviewKeyboard(w,e,key){
+ if(!review||!demo||w!==win||target||key.type!=='keyDown'||key.control||key.meta||key.alt)return;
+ const action=reviewKeys.get(key.code);
+ if(!action)return;
+ e.preventDefault();if(!key.isAutoRepeat)review.command(action)
+}
 function alive(w){return !!w&&!w.isDestroyed()}
 function send(topic,value){
  if(!desktop||((hidden||minimized)&&topic!=='control'))return;
@@ -65,11 +116,12 @@ function needed(){return !closing&&(localVisible()||!!bridge?.active)}
 function monitorHardware(){
  if(!hardware)return;
  const useClock=(localVisible()&&scene==='clock')||(bridge?.active&&bridge.idle);
- if(!closing&&useClock)hardware.start();
+ if(!closing&&!review&&useClock)hardware.start();
  else {hardware.stop();if(lastSample){lastSample=null;updateTray()}}
 }
 function sync(){
  if(closing)return;
+ review?.visible(!!((localVisible()&&loaded)||bridge?.active));
  if(!needed()||demo){
   if(link){link.stop();link=null}
   latest=null;
@@ -91,6 +143,7 @@ function visibility(){
  const show=localVisible();
  send('control',{visible:show,steady});
  if(show){
+  if(review&&loaded)showReview(review.snapshot());
   send('telemetry-status',{kind:linkKind});
   if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
   if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample)
@@ -209,7 +262,7 @@ function restartLink(){
  const {LiveService}=require('./telemetry/live-service.cjs');
  link=new LiveService({
    address:'127.0.0.1:2942',protoDir:path.join(__dirname,'telemetry','proto'),password:secret(),
-   onFrame:model=>{latest=model;send('telemetry',model);bridge?.frame(model)},
+   onFrame:sample=>{const model=stampBoarding(sample);latest=model;send('telemetry',model);bridge?.frame(model)},
    onStatus:s=>publish(s.kind),
    log:{error:msg=>{const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
  });
@@ -230,14 +283,17 @@ function show(){
  if(target){win.showInactive()}else{if(win.isMinimized())win.restore();win.show();win.focus()}
  visibility()
 }
-function chooseMode(isDemo,asWindow,short=false,quick=false){
+function chooseMode(isDemo,asWindow,short=false,quick=false,ships=false,skies=false,random=false){
+ selectReview(isDemo&&random);
+ horizon=isDemo&&skies;
+ fleet=isDemo&&ships;
  tour=isDemo&&quick;
  highlights=isDemo&&short;
  const changed=demo!==isDemo;
  demo=isDemo;windowOnly=asWindow;hidden=false;minimized=false;
  if(changed){latest=null;scene='clock';loaded=false}
  if(desktop)place(true);else if(alive(win))desktopVisible(false);
- if(bridge?.active)bridge.send('mode',{demo,highlights,tour});
+ if(bridge?.active)bridge.send('mode',{demo,highlights,tour,fleet,horizon});
  if(changed)restartLink();
  sync();pushPair()
 }
@@ -245,40 +301,48 @@ function updateTray(){
  if(!tray||closing)return;
  const primary=screen.getPrimaryDisplay();
  const opts=screen.getAllDisplays().filter(d=>d.id!==primary.id);
- const mode=!needed()?'PAUSED':demo?'DEMO':(localVisible()?scene==='clock':bridge?.idle)?'STANDBY':'LIVE';
- const subtitle=needed()?statusNames[linkKind]||'Check the connection status':mobile?'Waiting for a device · Sampling paused':'Output paused';
- const where=!desktop?'Desktop off':target?physical(target).join(' × '):'Window';
+ const text=trayLabels[trayLanguage()];
+ const active=needed(),idle=localVisible()?scene==='clock':bridge?.idle;
+ const state=!active?'paused':demo?'demo':idle?'standby':'live';
+ const subtitle=labels=>active?labels.status[linkKind]||labels.check:mobile?labels.waiting:labels.outputPaused;
+ const where=!desktop?text.desktopOff:target?physical(target).join(' × '):text.window;
  const entries=[
-  {label:'MERIDIAN 1.3.0   /   '+mode+'   ·   '+where,enabled:false},
-  {label:subtitle,enabled:false},
+  {label:name+'   /   '+text[state]+'   ·   '+where,enabled:false},
+  {label:subtitle(text),enabled:false},
   {type:'separator'},
-  {label:'Desktop display',type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
-  {label:'Phone & tablet'+(bridge?.active?' · Connected':''),type:'checkbox',checked:mobile,click:()=>{setPhone(!mobile);persist()}},
-  {label:bridge?.active?'Manage mobile device…':'Connect mobile device…',click:()=>{setPhone(true);persist()}},
+  {label:text.desktop,type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
+  {label:text.phone+(bridge?.active?text.connected:''),type:'checkbox',checked:mobile,click:()=>{setPhone(!mobile);persist()}},
+  {label:bridge?.active?text.manage:text.connect,click:()=>{setPhone(true);persist()}},
   {type:'separator'},
-  {label:hidden?'Show dashboard':'Show or locate dashboard',enabled:desktop,click:show},
-  {label:'Hide to tray',enabled:desktop&&!hidden,click:()=>{if(alive(win)){hidden=true;win.hide();visibility()}}},
-  {label:'Display location',enabled:desktop,submenu:[
-    {label:'Auto-detect 960 × 640 display',type:'radio',checked:!windowOnly&&preferred==='auto',click:()=>setTarget('auto')},
-    {label:'Windowed',type:'radio',checked:windowOnly||preferred==='window',click:()=>setTarget('window')},
-    ...opts.map((d,i)=>({label:'Display '+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
+  {label:hidden?text.show:text.locate,enabled:desktop,click:show},
+  {label:text.hide,enabled:desktop&&!hidden,click:()=>{if(alive(win)){hidden=true;win.hide();visibility()}}},
+  {label:text.location,enabled:desktop,submenu:[
+    {label:text.auto,type:'radio',checked:!windowOnly&&preferred==='auto',click:()=>setTarget('auto')},
+    {label:text.windowed,type:'radio',checked:windowOnly||preferred==='window',click:()=>setTarget('window')},
+    ...opts.map((d,i)=>({label:text.display+' '+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
        type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
   ]},
+  {label:'Language / 语言',submenu:[languageItem('en','English'),languageItem('zh-CN','简体中文')]},
   {type:'separator'},
-  {label:'Steady warning lights',type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});bridge?.send('steady',steady);pushPair();updateTray()}},
-  {label:'Set telemetry passphrase…',enabled:!demo,click:configure},
-  {label:'Reconnect',enabled:!demo&&needed(),click:restartLink},
-  {label:'Preview flight, quantum and shields · 64 s',click:()=>chooseMode(true,windowOnly,false,true)},
-  {label:'Preview takeoff, landing and combat · 60 s',click:()=>chooseMode(true,windowOnly,true)},
-  {label:demo?'Return to live monitoring':'Play offline demo',click:()=>chooseMode(!demo,demo?false:windowOnly)},
+  {label:text.steady,type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});bridge?.send('steady',steady);pushPair();updateTray()}},
+  {label:text.passphrase,enabled:!demo,click:configure},
+  {label:text.reconnect,enabled:!demo&&needed(),click:restartLink},
+  {label:text.random,click:()=>chooseMode(true,windowOnly,false,false,false,false,true)},
+  ...(review?[reviewMenu(text)]:[]),
+  {label:text.horizon,click:()=>chooseMode(true,windowOnly,false,false,false,true)},
+  {label:text.fleet,click:()=>chooseMode(true,windowOnly,false,false,true)},
+  {label:text.tour,click:()=>chooseMode(true,windowOnly,false,true)},
+  {label:text.highlights,click:()=>chooseMode(true,windowOnly,true)},
+  {label:demo?text.returnLive:text.play,click:()=>chooseMode(!demo,demo?false:windowOnly)},
   ...(lastSample?[{label:lastSample.cpuSensorOk?
-    (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?'CPU sensor bridge · Connected':'CPU sensor bridge · Partial readings'):
-    'CPU readings unavailable · Run Start-SensorBridge.cmd',enabled:false}]:[]),
-  {label:'Open local log folder',click:()=>shell.openPath(profile)},
+    (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
+    text.cpuUnavailable,enabled:false}]:[]),
+  {label:text.log,click:()=>shell.openPath(profile)},
   {type:'separator'},
-  {label:'Quit MERIDIAN',click:()=>app.quit()}
+  {label:text.quit,click:()=>app.quit()}
  ];
- tray.setToolTip(name+'  /  '+mode+'  ·  '+subtitle);
+ // Language selection applies strictly to the context menu and its submenus.
+ tray.setToolTip(name+'  /  '+trayLabels.en[state]+'  ·  '+subtitle(trayLabels.en));
  tray.setContextMenu(Menu.buildFromTemplate(entries))
 }
 function secureWindow(w){
@@ -302,11 +366,12 @@ function place(force=false){
  const normal=!target;
  scene='clock';monitorHardware();
  const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:'#090B0D',
-   frame:normal,focusable:normal,skipTaskbar:!normal,fullscreenable:!normal,autoHideMenuBar:true,
+   frame:normal,focusable:normal,skipTaskbar:!normal,fullscreenable:!normal,thickFrame:normal,autoHideMenuBar:true,
    maximizable:normal,minimizable:normal,resizable:normal,
    icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
    webPreferences:webPreferences('preload.cjs')});
  win=w;minimized=false;secureWindow(w);
+ if(review&&normal)w.webContents.on('before-input-event',(e,k)=>reviewKeyboard(w,e,k));
  w.on('minimize',()=>{if(w===win){minimized=true;visibility()}});
  w.on('restore',()=>{if(w===win){minimized=false;visibility()}});
  w.on('closed',()=>{if(w===win){win=null;loaded=false;if(!closing){if(mobile)desktopVisible(false);else app.quit()}}});
@@ -316,20 +381,23 @@ function place(force=false){
    if(restarts++<2)setTimeout(()=>{if(w===win)place(true)},750);
    else {dialog.showErrorBox(name,'Display failed to start. Extract the full ZIP and check the local log.');app.quit()}
  });
- w.loadFile(path.join(ui,demo?'demo.html':'index.html'),demo&&tour?{hash:'tour'}:demo&&highlights?{hash:'highlights'}:{}).then(()=>{
+ w.loadFile(path.join(ui,demo?'demo.html':'index.html'),review?{hash:'random-boarding'}:demo&&horizon?{hash:'horizon'}:demo&&fleet?{hash:'fleet'}:demo&&tour?{hash:'tour'}:demo&&highlights?{hash:'highlights'}:{}).then(()=>{
    if(w!==win||!alive(w))return;
    loaded=true;
    send('telemetry-status',{kind:linkKind});
    if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample);
    if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
    if(target){
-     // On Windows, DWM can still inset a frameless window. Place it on
+     // On Windows, DWM can inset or enlarge a frameless window. Keep thickFrame off for the native display. Place it on
      // the secondary display in DIPs before entering native fullscreen.
      w.setBounds(bounds);
      w.setFullScreen(true);
      w.setAlwaysOnTop(true,'pop-up-menu');w.setIgnoreMouseEvents(true);
      if(!hidden)w.showInactive()
-   }else if(!hidden)w.showInactive();
+   }else if(!hidden){
+     if(review)w.show();else w.showInactive()
+   }
+   if(review&&!hidden)showReview(review.snapshot());
    send('control',{visible:localVisible(),steady});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
  }).catch(()=>{if(w===win){dialog.showErrorBox(name,'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
@@ -346,7 +414,7 @@ function handleSecond(args){
  if(arg(args,'configure')){if(demo)chooseMode(false,false);configure();return}
  selectOutputs(args);
  if(!mobile&&(bridge||pairWindow))clearPair();
- if(arg(args,'demo'))chooseMode(true,!arg(args,'screen'),arg(args,'highlights'),arg(args,'tour'));
+ if(arg(args,'demo'))chooseMode(true,!arg(args,'screen'),arg(args,'highlights'),arg(args,'tour'),arg(args,'fleet'),arg(args,'horizon'),arg(args,'random-boarding'));
  else if(arg(args,'live')||arg(args,'windowed'))chooseMode(false,arg(args,'windowed'));
  else show();
  if(mobile&&(!bridge?.active||arg(args,'mobile-only')))pair()
@@ -354,7 +422,7 @@ function handleSecond(args){
 if(!app.requestSingleInstanceLock())app.quit();
 else{
  app.on('second-instance',(_e,args)=>{app.whenReady().then(()=>handleSecond(args))});
- app.on('before-quit',()=>{closing=true;clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
+ app.on('before-quit',()=>{closing=true;selectReview(false);clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
  app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
  app.whenReady().then(()=>{
   ipcMain.on('pair-action',(e,action,value)=>{
@@ -369,8 +437,9 @@ else{
   });
   ipcMain.on('renderer-status',(e,s)=>{
     if(!alive(win)||e.sender!==win.webContents)return;
+    if(s?.viewport&&target){const text=checkViewport(target,s.viewport);if(text&&win.lastViewport!==text){win.lastViewport=text;log(text)}}
     if(s?.error){log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
-    if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();updateTray()}
+    if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();if(!review)updateTray()}
   });
   ipcMain.handle('v5-setting',(e,action,key)=>{
     if(!alive(settings)||e.sender!==settings.webContents||!e.senderFrame||e.senderFrame.parent!==null)return 'denied';

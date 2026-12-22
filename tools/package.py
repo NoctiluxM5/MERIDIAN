@@ -15,14 +15,33 @@ APP_DIR = 'runtime/resources/app/'
 PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
 EXTRAS = json.loads((ROOT/'tools/mobile-runtime.json').read_text(encoding='utf8'))
 ADDED = {'node_modules/ws':'8.23.4', 'node_modules/qrcode-terminal':'0.12.0'}
-LAUNCHERS = ('Start-Desktop.cmd','Start-Mobile.cmd','Start-Mobile-Demo.cmd','Start-Live.cmd', 'Start-Preview.cmd', 'Start-Demo.cmd',
-             'Start-Demo-Screen.cmd','Start-1.1-Demo.cmd', 'Configure-Telemetry.cmd', 'Start-SensorBridge.cmd')
+LAUNCHERS = (
+    'Configure-Telemetry.cmd',
+    'Start-1.1-Demo.cmd',
+    'Start-Demo-Screen.cmd',
+    'Start-Demo.cmd',
+    'Start-Desktop.cmd',
+    'Start-Fleet-Demo.cmd',
+    'Start-Horizon-Demo.cmd',
+    'Start-Horizon-Screen.cmd',
+    'Start-Live.cmd',
+    'Start-Mobile-Demo.cmd',
+    'Start-Mobile-Fleet-Demo.cmd',
+    'Start-Mobile-Horizon-Demo.cmd',
+    'Start-Mobile-Random-Boarding.cmd',
+    'Start-Mobile.cmd',
+    'Start-Preview.cmd',
+    'Start-Random-Boarding-Screen.cmd',
+    'Start-Random-Boarding.cmd',
+    'Start-SensorBridge.cmd',
+)
 DOCS = {'docs/START-HERE.html':'START-HERE.html','docs/START-HERE.md':'START-HERE.md', 'docs/INSTRUMENTS.md':'FEATURE-GUIDE.md',
         'CHANGELOG.md':'CHANGELOG.md','SECURITY.md':'SECURITY.md', 'THIRD_PARTY.md':'THIRD_PARTY.md',
         'LICENSE':'LICENSE', 'NOTICE':'NOTICE', 'TRADEMARK.md':'TRADEMARK.md'}
 SENSOR_NOTICES = ROOT / 'third_party' / 'sensor-runtime'
 SENSOR_LICENSE_DIR = 'licenses/sensor-runtime/'
 PATTERNS = ('package.json','package-lock.json','assets/icon.png','assets/icon.ico','assets/mark.svg','licenses/*-OFL.txt',
+            'data/sky/bodies.csv','data/sky/locations.csv','data/sky/LICENSE','data/sky/README.md',
             'src/*.cjs','src/telemetry/*.cjs','src/telemetry/proto/sc/game/telemetry/v1/*.proto',
             'src/renderer/*.html','src/renderer/*.js','src/renderer/*.css','src/renderer/fonts/*.ttf',
             'src/renderer/v5/*.js','tools/sensors/SensorBridge.cs','tools/sensors/ensure-sensor-helper.ps1')
@@ -82,7 +101,7 @@ def assemble(base, dest):
             def add(name,data):
                 if name.lower() in checks or '\\' in name or ':' in name or name.startswith('/') or '..' in PurePosixPath(name).parts:
                     raise ValueError(f'Invalid or repeated entry {name}')
-                entry=ZipInfo(LABEL+'/'+name,(2026,12,22,0,0,0))
+                entry=ZipInfo(LABEL+'/'+name,(2026,12,23,0,0,0))
                 entry.create_system=3
                 entry.external_attr=0o100644<<16
                 z.writestr(entry,data,compress_type=ZIP_DEFLATED,compresslevel=6)
@@ -107,7 +126,7 @@ def assemble(base, dest):
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('base',type=Path,help='MERIDIAN 1.1 or 1.2 LIVE Windows x64 ZIP')
+    p.add_argument('base',type=Path,help='MERIDIAN 1.3.0 LIVE Windows x64 ZIP')
     p.add_argument('--out',type=Path,default=ROOT/'dist'/(LABEL+'.zip'))
     args=p.parse_args()
     try:

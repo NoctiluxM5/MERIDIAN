@@ -6,14 +6,14 @@ const flightStars=Array.from({length:400},(_,i)=>{
 })
 const capture=null;
 function qProgress(d){return cl(.58*norm(d,0,8)+.42*soft(d,0,8))}
-function fly(t,x,y,d,eta,fade) {
+function fly(t,x,y,d,eta,fade,exposureScale=1) {
   const up=soft(d,.04,.7), brake=soft(eta,-.02,.75), pace=up*brake;
   const tunnelMotion=quiet?.26:1;
   const brakeTime=cl(.86-eta,0,1);
   const distance=(d-.25*(1-Math.exp(-d*4))-.5*brakeTime**2-max(0,-eta-.14))*tunnelMotion*.64;
   const emerge=out(d,0,.52);
   const from=150*emerge+1;
-  const exposure=(.015+.127*pace+.042*bell(d-.7,.35))*tunnelMotion;
+  const exposure=(.015+.127*pace+.042*bell(d-.7,.35))*tunnelMotion*exposureScale;
   isolate(fade,()=>{
     // The focal point remains fixed during the cruise. Three bands move in depth.
     for(let j=0;j<4;j++){

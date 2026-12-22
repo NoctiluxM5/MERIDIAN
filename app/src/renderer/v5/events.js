@@ -37,7 +37,7 @@ class Events {
  constructor(){this.reset()}
  reset(){
    this.instrument=new FlightSignals();this.page=null;this.rim=null;this.lastBurn=-Infinity;this.home=null;this.hitLast=-Infinity;
-   this.coupled=null;this.mode=null;this.shiftAt=-Infinity;this.clutch=null;
+   this.coupled=null;this.coupledAt=-Infinity;this.mode=null;this.shiftAt=-Infinity;this.clutch=null;
    this.emptyAt=-Infinity;this.limitAt=-Infinity;this.limit=false;this.boostSession=false;
    this.tanks={h2:new FuelSteps(),qf:new FuelSteps()};this.tank=null;
    this.reserveAfter=-Infinity;this.flightSince=null;this.wasCooling=false;this.pendingCool=false;
@@ -68,6 +68,9 @@ class Events {
      if(id)this.ann={since:now,major:!!high.length,keys:chosen};
      else if(this.ann)this.ann={...this.ann,until:now+300}
    }
+   // A decorative fade must not veto an exit after a fresh THR clear.
+   if(!id&&this.ann?.until&&this.ann.keys.length===1&&this.ann.keys[0]==='THR'&&
+      (v.notice?.id==='planet'||v.notice?.showExit))this.ann=null;
  }
  thrust(old,m,now){
    const b=m.flight.boost||{},r=m.resources?.boost,prior=old?.resources?.boost;
@@ -143,21 +146,15 @@ class Events {
       this.altEdge=now;this.altOld=old.flight.radarAltitude
    }
    this.thrust(old,m,now);
-   const alert=v.alarms;
-   const rocket=alert.includes('MISSILE'),near=alert.includes('PROXIMITY');
-   const unsafe=v.arrivalBlocked||v.notice?.id==='health'||['hull','health'].includes(key);
+   const unsafe=v.arrivalBlocked||!!v.proxBand||v.notice?.id==='health'||['hull','health'].includes(key);
    this.instrument.ingest(old,m,v,now,key,overlay);
    const focus=this.instrument.layer(now);
    this.chaff=this.instrument.chaff;this.rim=this.instrument.rim;
-   if(focus)this.page=null;
-   const edge=target=>old&&!isFault(old.context.lamps?.[target]);
-   if(this.page?.id==='proximity'&&!near)this.page.end=Math.min(now+290,this.page.end);
-   if(!rocket&&near&&!focus&&(!old||edge('prox')||isFault(old.context.lamps?.misl)))
-     this.begin('proximity',now,2470);
-   if(unsafe&&!['missile','proximity'].includes(this.page?.id))this.page=null;
-   if(this.ann?.major&&['fuel','cool','lift','clutch'].includes(this.page?.id))this.page=null;
-   if(this.page&&['fuel','clutch','cool','lift','hit'].includes(this.page.id)&&!main)this.page=null;
-   if((f.boost?.engaged||now-this.shiftAt<1750)&&['fuel','clutch','cool'].includes(this.page?.id))this.page=null;
+   // The PROX strip never owns a page. Combat layers remain in FlightSignals.
+   if(focus||unsafe)this.page=null;
+   if(this.ann?.major&&['fuel','cool','lift'].includes(this.page?.id))this.page=null;
+   if(this.page&&['fuel','cool','lift','hit'].includes(this.page.id)&&!main)this.page=null;
+   if((f.boost?.engaged||now-this.shiftAt<1750)&&['fuel','cool'].includes(this.page?.id))this.page=null;
    const free=!focus&&main&&!unsafe&&!v.notice&&!overlay&&!f.boost?.engaged&&now-this.shiftAt>1780&&
       now-this.emptyAt>2540&&now-(this.lastBurn??-Infinity)>690&&!this.ann?.major;
    const cooling=m.quantum?.state==='COOLDOWN';
@@ -173,18 +170,25 @@ class Events {
      }
      if(this.pendingCool&&m.quantum?.state!=='IDLE')this.pendingCool=false
    }
+   // IFCS is a header annotation. It must never own a page or a
+   // mobile layout, even on the first or last frame of the animation.
    const c=f.ifcs?.coupled;
+   if(!free||this.page||this.ann||now>=this.clutch?.end)this.clutch=null;
    if(typeof c==='boolean'){
+     this.coupledAt=now;
      if(this.coupled===null)this.coupled=c;
      if(c===this.coupled)this.jetCandidate=undefined;
      else if(this.jetCandidate!==c){this.jetCandidate=c;this.jetAt=now}
      else if(now-this.jetAt>=160){
        this.coupled=c;this.jetCandidate=undefined;
-       if(free&&(!this.page||this.page.id==='clutch'))this.begin('clutch',now,1550,{to:c})
+       if(free&&!this.page&&!this.ann)this.clutch={id:'clutch',start:now,end:now+1550,to:c}
      }
-   }else {this.coupled=null;this.jetCandidate=undefined}
+   }else {
+     this.jetCandidate=undefined;
+     if(now-this.coupledAt>=300){this.coupled=null;this.clutch=null}
+   }
    // Preserve a beat of the unoccluded flight display after an insert.
-   if(!free||this.page||cooling||v.dial!=='compass'){
+   if(!free||this.page||this.clutch||cooling||v.dial!=='compass'){
      this.flightSince=null
    }else{
      this.flightSince??=now;
@@ -204,7 +208,8 @@ class Events {
    const empty=now-this.emptyAt;
    if(base.held&&v.model?.resources?.boost>0)lock=0;
    const engage=base.held&&!this.limit;
-   return {flight,layer:active,ann:this.ann&&!(now>=this.ann.until)?this.ann:null,
+   const clutch=flight&&!active&&now<this.clutch?.end?this.clutch:null;
+   return {flight,layer:active,clutch,coupled:flight?this.coupled:null,ann:this.ann&&!(now>=this.ann.until)?this.ann:null,
      rim:this.rim&&(this.rim.down||now<this.rim.end)?this.rim:null,
      chaff:this.chaff,heldAt:this.staleAt,restore:this.restore,lastHeading:this.lastHeading,altEdge:this.altEdge,altOld:this.altOld,
      o2At:this.o2At,o2Clear:this.o2Clear,lowO2:this.lowO2,
