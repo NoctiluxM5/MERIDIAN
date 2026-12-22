@@ -1,6 +1,6 @@
 **简体中文** · [English](README.en.md)　　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.0/MERIDIAN-1.4.0-LIVE-win-x64.zip)**　·　[快速开始](#第一次使用)　·　[更新记录](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.0)
 
-![MERIDIAN 1.4.0 LIVE · HORIZON](docs/horizon/horizon.png)
+![MERIDIAN 1.4.0 LIVE · HORIZON](docs/horizon/horizon.gif)
 
 **把《星际公民》的飞行仪表放在手边。** MERIDIAN 在 Windows 上只读连接游戏。驾驶、跃迁、进入炮塔，仪表随你切换。桌面副屏、手机、平板可以共用一条遥测连接，移动端扫码即用。
 

@@ -1,6 +1,6 @@
 [简体中文](README.md) · **English**　　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.0/MERIDIAN-1.4.0-LIVE-win-x64.zip)**　·　[Setup](#quick-start)　·　[Release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.0)
 
-![MERIDIAN 1.4.0 LIVE · HORIZON](docs/horizon/horizon.png)
+![MERIDIAN 1.4.0 LIVE · HORIZON](docs/horizon/horizon.gif)
 
 **A second screen for Star Citizen.** MERIDIAN reads local game telemetry on your Windows PC. The instruments follow you from the pilot’s seat into quantum travel and across to a turret. Use a second monitor, a phone or a tablet. Both displays can share one telemetry connection.
 
