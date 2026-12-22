@@ -269,18 +269,24 @@ function quad(s,t){
  const entry=quiet?1:out(t-s.extra.layer.start*.001,0,.51);
  at(X,Y,.92+.08*entry+min(tall?.23:.11,max(0,H-630)/1800),()=>{ctx.translate(-X,-Y);guardRing(t,states,warning,sa,t-q.incoming)});
  states.forEach((st,i)=>shift(.63+.37*entry,0,(1-entry)*(i===0?-20:20),()=>faceText(st)));
- const k=cl(W/1120,.89,1.14);
- title('DEFENSE',LEFT,65,INK,t,1-entry);
+ const k=tall?1.26:cl(W/1120,.89,1.14);
+ const risk=s.brief?.risk;
+ if(!risk)title('DEFENSE',LEFT,65,INK,t,1-entry);
+ else {
+  const z=FlightUI.pilotState(s,t);
+  at(0,0,k,()=>clip(0,0,342,123,()=>FlightUI.quadTerrain(s,z,'warning')));
+  at(0,H-640*k,k,()=>clip(0,451,301,189,()=>FlightUI.quadTerrain(s,z,'readings')))
+ }
  if(fc.threat&&warning>0)at(W-960*k,0,k,()=>upperRight(t,warning,q,sa));
  else if(!fc.threat||t>=q.clear+.39){
    const down=states.some(z=>z.down);
    label(down?'SHIELD DOWN':'MULTI HIT',RIGHT,65,down?WARN:METAL,'right',24,2.3)
  }
  const h=min(63,W*.047),yy=H-110;
- smallRead('HULL',numeric(m.defense.hull),LEFT,yy,'%',h);
+ if(!risk)smallRead('HULL',numeric(m.defense.hull),LEFT,yy,'%',h);
  const speed=numeric(m.flight.speedMps),xx=LEFT+W*.164;
  const speedSize=min(h,100*(X-115-xx)/(numw(speed,100,8.3)+122));
- if(speedSize>=21)smallRead('SPEED',speed,xx,yy,'m/s',speedSize);
+ if(!risk&&speedSize>=21)smallRead('SPEED',speed,xx,yy,'m/s',speedSize);
  const sc={...s,key:'flight'};
  sc.l=content(sc,t);
  at(W-960*k,H-640*k,k,()=>clip(608,454,410,186,()=>lowerRight(sc,1,fc,t)));
@@ -473,6 +479,24 @@ function grid(rows,top,bottom){
   }else smallRead(key,txt,x,baseline,unit,h,25)
  })
 }
+// Portrait reserves two independent instrument bays and a full-width rule.
+// All four readings stay in the bottom grid when the heading moves into it.
+function stackedPilot(s,t){
+ const f=FlightUI.frame(s,t),z=FlightUI.pilotState(f,t);
+ const rows=FlightUI.adjustedBase(f,z);
+ const start=H*.748,top=106,space=start-top-46;
+ const k=min(1.76,space/693),dy=(space-693*k)/3;
+ const one=top+dy,two=one+330*k+dy;
+ StudioParts.titleBar(f);FlightUI.flightLabel(f,z);
+ at(X,one,k,()=>{ctx.translate(-278,-104);FlightUI.normalSpeed(f,z)});
+ at(X,two,k,()=>{ctx.translate(-718,-90);clip(506,78,428,379,()=>FlightUI.rightPanel(f,{...z,anchored:true}))});
+ if(s.brief.risk)rows[0]=meter('SPEED',numeric(s.v.model.flight.speedMps),'m/s');
+ if(z.low&&!finite(z.reading))rows[3]=meter('HEADING','--');
+ if(s.brief.fps){
+   at(LEFT-50,start-466,1,()=>{ln(50,465.75,484,465.75,HAIR,1.5);FlightUI.dividerCue(t,s.brief.fps)});
+   grid(rows,start+35,H-23)
+ }else grid(rows,start,H-23)
+}
 function uprightFlight(s,t){
  const l=content(s,t),b=s.boost||{},k=cl(max(b.width||0,b.lock||0,b.ready||0));
  title('FLIGHT',LEFT,69,INK,t,b.on||0);
@@ -492,11 +516,11 @@ function uprightFlight(s,t){
  grid([l.base[0],l.base[1],l.base[2],l.base[3]],H*.73,H*.985)
 }
 function uprightInsert(h,t,nav){
- const s=h.current,y=(H-640)*.39,o=s.overlay;
+ const s=h.current,y=(H-640)*(s.brief?.life?.phase==='DEAD'?.5:.39),o=s.overlay;
  const p=o?.kind==='welcome'?(quiet?1:span(t-o.start*.001,.04,.5,(o.end-o.start)*.001-.6,(o.end-o.start)*.001-.09)):0;
  isolate(1-p,()=>{
   Meridian.emblem(ctx,X,y*.51,min(60,y*.21),SIGNAL,1,0);
-  if(!s.v.stale)grid(readings(s,t),y+640+min(52,H*.019),H-29)
+  if(!s.v.stale&&!s.brief?.life)grid(readings(s,t),y+640+min(52,H*.019),H-29)
  });
  isolate(p,()=>{
   rect(0,0,W,H,SIGNAL);
@@ -535,11 +559,16 @@ function readings(s,t){
   ['GPU POWER',numeric(hardwareValue('gpuPower',t)),'W'],
   ['MEM USED',numeric(hardwareValue('memUsed',t),1),'GB'],
   ['MEM TOTAL',numeric(hardwareValue('memTotal',t),1),'GB']];
+ if(s.brief?.gun)return [['HULL',numeric(m.defense.hull),'%'],['SHIELD',numeric(m.defense.shield),'%'],
+   ['SPEED',numeric(m.flight.speedMps),'m/s'],['HEALTH',numeric(m.vitals.health),'%']];
+ if(s.adaptive?.mode==='DEEP')return [['HEADING',headingText(s.adaptive.bearing),''],['HEALTH',numeric(m.vitals.health),'%'],
+   ['PULSE',numeric(m.vitals.heartRate),'bpm'],['OXYGEN',numeric(m.vitals.oxygen),'%']];
  if(!m.flags.hasVehicle)return [
   ['HEALTH',numeric(m.vitals.health),'%'],['OXYGEN',numeric(m.vitals.oxygen),'%'],
   ['EXTERNAL',numeric(m.vitals.envTemp),'°C'],['PRESSURE',numeric(m.vitals.pressure,2),'atm']];
  return [['H-FUEL',numeric(m.resources.h2),'%'],['Q-FUEL',numeric(m.resources.qf),'%'],
-   ['BOOST',numeric(m.resources.boost),'%'],
+   s.adaptive&&!s.extra.layer?['HEALTH',numeric(m.vitals.health),'%']:['BOOST',numeric(m.resources.boost),'%'],
+   s.adaptive?.mode==='LOW'?['G-FORCE',numeric(s.adaptive.g,1),'G']:
    ['lift','approach','land','go','depart','gear'].includes(s.extra?.layer?.id)||['park','landing','contact'].includes(s.key)?
    ['G-FORCE',numeric(s.g??m.flight.gForce,1),'G']:['HEADING',headingText(m.flight.heading),'']]
 }
@@ -564,7 +593,7 @@ function side(s,t,x,y,width,height,hinge=false){
 }
 function native(h,t,nav){
  const s=h.current,scale=min(W/960,H/640),w=960*scale,a=640*scale;
- const wide=W-w>=256,high=H-a>=141;
+ const wide=!s.brief?.life&&W-w>=256,high=!s.brief?.life&&H-a>=141;
  const xx=wide?max(0,(W-w-439)*.45):(W-w)/2,yy=high?(H-a-min(H-a,225))*.5:(H-a)/2;
  at(xx,yy,scale,()=>clip(0,0,960,640,()=>stage(h,t,nav)));
  if(!wide&&!high){
@@ -577,7 +606,7 @@ function native(h,t,nav){
   }
   return
  }
- const more=()=>wide?side(s,t,w+xx,0,min(W-w-xx,439),H):side(s,t,0,a+yy,W,min(H-a-yy,225));
+ const more=()=>s.brief?.life?null:wide?side(s,t,w+xx,0,min(W-w-xx,439),H):side(s,t,0,a+yy,W,min(H-a-yy,225));
  if(s.overlay?.kind==='welcome'){
    const o=s.overlay,e=t-o.start*.001,d=(o.end-o.start)*.001;
    const p=quiet?1:span(e,.04,.5,d-.6,d-.09);
@@ -608,9 +637,13 @@ function draw(h,t,ms){
  let layout='classic';
  if(s.key==='clock')layout='clock';
  else if(!s.overlay&&!v.stale&&e?.id==='quad'&&v.model?.defense?.faces?.length===4&&!['health','hull','planet','ended'].includes(s.key))layout='shield';
+ else if(s.brief?.life||s.brief?.gun||s.brief?.contract)layout='crew';
+ else if(s.brief?.risk||s.adaptive&&s.key==='flight'&&!e&&!s.overlay&&!nav){
+    layout=tall&&!e&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&!s.extra.ann&&!v.arrivalBlocked&&v.dial==='compass'&&h.p>=1?'stacked':'adaptive'
+ }
  else if(plain&&!e&&!nav&&['tunnel','align','planet'].includes(s.key))layout='quantum';
  else if(plain&&!e&&!nav&&s.key==='flight'&&(W>=1160||tall)&&v.dial==='compass'&&!v.arrivalBlocked&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&t*1000-s.extra.restore>=1080)layout=tall?'upright':'wide';
- const alarm=v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
+ const alarm=s.brief?.risk||s.brief?.life||s.brief?.fc?.threat||v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
  if(alarm||quiet)fadeFrom=null;
  if(was!==layout){
    if(was&&!quiet&&!alarm){
@@ -623,7 +656,7 @@ function draw(h,t,ms){
  try{
   ctx.resetTransform();rect(0,0,c.width,c.height,BG);
   ctx.scale(sizeInfo.dpi,sizeInfo.dpi);
-  if(sep)pane(s,t);
+  if(sep&&!s.brief?.life)pane(s,t);
   ctx.translate(ox,oy);
   if(turn===1){ctx.translate(ht,0);ctx.rotate(PI/2)}
   else if(turn===-1){ctx.translate(0,wd);ctx.rotate(-PI/2)}
@@ -632,6 +665,7 @@ function draw(h,t,ms){
    if(layout==='clock')(tall?uprightClock:standby)(s,t);
    else if(layout==='quantum')quantum(s,t,h.old);
    else if(layout==='shield')quad(s,t);
+   else if(layout==='stacked')stackedPilot(s,t);
    else if(layout==='wide')cruise(s,t);
    else if(layout==='upright')uprightFlight(s,t);
    else if(tall)uprightInsert(h,t,nav);

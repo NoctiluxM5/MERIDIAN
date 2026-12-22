@@ -43,12 +43,12 @@
   save:enabled=>{try{localStorage.setItem(setting,enabled?'1':'0')}catch{}},
   change({enabled,state}){
    const messages={
-    off:system?'关闭后沿用系统的自动锁屏时间。':apple?'使用本地无声视频尝试常亮，可能暂停其他音频。':'使用本地无声视频尝试常亮，省电模式可能限制效果。',
-    pending:'正在申请保持亮屏…',idle:'正在启动…',paused:'已暂停，回到仪表后恢复。',
-    system:'系统常亮已生效。离开仪表或断开时自动释放。',
-    compatible:'兼容模式运行中。系统仍可能锁屏，省电模式下请留意。',
-    interrupted:'系统或浏览器已暂停常亮。可轻点重试，或调整设备自动锁屏时间。',
-    tap:'需要轻点一次才能恢复。兼容模式可能暂停其他音频。'
+    off:system?'Your device will use its normal screen timeout.':apple?'Uses silent video and may pause other audio.':'Uses silent video. Power saving may limit its effect.',
+    pending:'Requesting screen wake lock…',idle:'Starting…',paused:'Paused. Return to the dashboard to resume.',
+    system:'Screen wake lock active while connected and visible.',
+    compatible:'Compatibility mode active. Power saving may still lock the screen.',
+    interrupted:'Wake lock interrupted. Retry or adjust your screen timeout.',
+    tap:'Tap to resume. Other audio may pause.'
    };
    $('awake').setAttribute('aria-checked',String(enabled));
    $('wake-status').textContent=messages[state];$('wake-status').dataset.state=state;
@@ -120,7 +120,7 @@
   mode=config;
   document.body.dataset.mode=v.demo?'demo':'live';
   window.mobileMode={highlights:v.highlights,tour:v.tour};
-  present('已连接','正在载入仪表');
+  present('Connected','Loading dashboard');
   try{
    loading??=(async()=>{
     // Fetch in parallel and execute once, in the same dependency order as the desktop.
@@ -135,7 +135,7 @@
    await loading
   }catch{
    loadingFailed=true;
-   if(g===generation){pause();present('仪表未能载入','请确认手机能访问电脑，再重新连接。',true)}
+   if(g===generation){pause();present('Unable to load','Check the connection to your PC and try again.',true)}
    return
   }
   if(g!==generation||document.hidden)return;
@@ -144,7 +144,7 @@
  }
  function expired(taken){
   blocked=true;ticket='';save('');
-  present(taken?'该连接已在其他页面打开':'请重新扫码','在电脑托盘选择「连接移动设备」，扫描新的配对码。')
+  present(taken?'Already open in another tab':'Scan a new code','Select Connect mobile device in the PC tray and scan the new code.')
  }
  function timer(g,ms){
   clearTimeout(deadline);deadline=setTimeout(()=>{if(g===generation){pause();retry()}},ms)
@@ -152,8 +152,8 @@
  function retry(){
   clearTimeout(retryTimer);
   if(blocked||document.hidden)return;
-  if(++attempt>6){present('连接已暂停','确认电脑已开启手机输出，或重新扫码配对。',true);return}
-  present('正在重连','请确认电脑和手机仍在同一局域网。');
+  if(++attempt>6){present('Connection paused','Enable mobile output on the PC or scan a new code.',true);return}
+  present('Reconnecting','Keep your PC and mobile device on the same network.');
   retryTimer=setTimeout(connect,Math.min(6000,400*2**(attempt-1)))
  }
  function connect(){
@@ -187,11 +187,11 @@
   }
  }
  window.monitor={onTelemetry:cb=>on('telemetry',cb),onHardware:cb=>on('hardware',cb),onTelemetryStatus:cb=>on('status',cb),onControl:cb=>on('control',cb),
-   report(s){if(s?.error){loadingFailed=true;pause();present('仪表绘制已暂停','轻点重新连接，再次载入仪表。',true)}
+   report(s){if(s?.error){loadingFailed=true;pause();present('Display paused','Tap Reconnect to reload the dashboard.',true)}
    else if(s?.id)scene(s.id)},reveal};
  function background(){
   if(blocked)return;
-  pause();present('仪表已暂停','返回此页即可继续。')
+  pause();present('Dashboard paused','Return to this page to resume.')
  }
  function back(){
   if(!blocked&&!document.hidden){attempt=0;connect()}
@@ -202,7 +202,7 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
  $('actions').addEventListener('click',e=>{if(e.target===$('actions'))closePanel()});
  $('retry').onclick=()=>{if(loadingFailed){location.reload();return}pause();back()};
- $('leave').onclick=()=>{blocked=true;if(ws?.readyState===1)ws.send('leave');pause();save('');present('已断开连接','再次使用时，请扫描电脑上的新配对码。')};
+ $('leave').onclick=()=>{blocked=true;if(ws?.readyState===1)ws.send('leave');pause();save('');present('Disconnected','Scan a new code on the PC to reconnect.')};
  $('back').onclick=closePanel;
  $('fullscreen').hidden=!document.fullscreenEnabled&&!document.webkitFullscreenEnabled;
  $('fullscreen').onclick=async()=>{
@@ -215,7 +215,7 @@
  document.addEventListener('click',e=>{
   if(!ready||!$('link').classList.contains('ready')||e.target.tagName!=='CANVAS')return;
   orient();$('tip').hidden=true;showRetry(false);$('actions').hidden=false;
-  $('fullscreen').textContent=document.fullscreenElement||document.webkitFullscreenElement?'退出全屏':'全屏显示';
+  $('fullscreen').textContent=document.fullscreenElement||document.webkitFullscreenElement?'Exit full screen':'Full screen';
   keepPanel()
  });
  connect()

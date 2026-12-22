@@ -36,6 +36,7 @@ class AutoDirector {
  desired(m){
   const x=m.context||{};
   if(x.game==='FRONT_END'||x.game==='LOADING'||m.source==='offline')return 'standby';
+  if(m.life&&x.game==='IN_GAME')return 'foot';
   if(x.motion==='EVA')return 'eva';
   if(x.motion==='ON_FOOT'||m.flags?.onFoot)return 'foot';
   if(x.role==='GUNNER'||x.op==='TURRET'||x.turret&&x.role!=='PILOT')return 'gunner';
@@ -115,8 +116,8 @@ class AutoDirector {
   let ending=null;
   if(want!==current){
    if(this.candidate?.id!==want)this.candidate={id:want,at:now};
-   const fast=want==='quantum'||current==='quantum';
-   if((fast&&(current!=='standby'||this.count>=2))||
+   const fast=!!m.life||want==='quantum'||current==='quantum';
+   if((fast&&(m.life||current!=='standby'||this.count>=2))||
      (now-this.candidate.at>=(want==='crew'&&['pilot','gunner'].includes(current)?1320:CFG.stable)&&this.count>=2)){
      if(current==='quantum'&&want==='pilot')ending=this.finish(m,now);
      else if(want!=='quantum')this.transit=null;

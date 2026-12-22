@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs');
 const {HardwareSampler}=require('./hardware.cjs');
 
 const {physical,pick,layout}=require('./displays.cjs');
-const name='MERIDIAN 1.2.1',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const name='MERIDIAN 1.3.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
 app.setAppUserModelId('Meridian.FlightInstruments.Desktop');
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
@@ -38,9 +38,9 @@ let win,settings,tray,hardware,link,screenTimer,closing=false,hidden=false;
 let target=null,scene='clock',lastSample=null,latest=null,loaded=false,restarts=0,layoutSig='';
 let linkKind='idle',lastKind='',lastLine='';
 const statusNames={
- idle:'正在初始化',connecting:'正在连接游戏',connected:'已连接遥测',
- waiting_game:'等待游戏或遥测服务',auth_error:'遥测口令被拒绝',waiting_auth:'需要遥测口令',
- error:'连接异常，正在重试',demo:'离线演示 · 未连接游戏'
+ idle:'Starting up',connecting:'Connecting to the game',connected:'Telemetry connected',
+ waiting_game:'Waiting for the game or telemetry service',auth_error:'Passphrase rejected',waiting_auth:'Telemetry passphrase required',
+ error:'Connection lost. Retrying…',demo:'Offline demo'
 };
 function alive(w){return !!w&&!w.isDestroyed()}
 function send(topic,value){
@@ -111,7 +111,7 @@ function waitForResume(){
 }
 function mobileEvent(reason){
  if(closing)return;
- if(reason==='error')lanError='连接已关闭，请刷新网络。';
+ if(reason==='error')lanError='Connection closed. Refresh the network list.';
  if(reason==='idle')waitForResume();
  if(reason==='leave'&&!bridge.ticket())bridge.stop();
  if(reason==='paired'||reason==='resumed'){
@@ -150,11 +150,11 @@ async function bindPhone(value,force=false){
  const current=choices.find(x=>x.address===value)||choices.find(x=>x.name===adapter)||choices[0];
  clearTimeout(expiryTimer);clearTimeout(standbyTimer);clearTimeout(closeTimer);
  if(!bridge)bridge=new MobileHost({change:mobileEvent,state:mode});
- if(!current){bridge.stop();lanError='没有可用的局域网地址，请连接 Wi-Fi 或有线网络。';sync();pushPair();return}
+ if(!current){bridge.stop();lanError='No local address. Connect to Wi-Fi or Ethernet.';sync();pushPair();return}
  if(!bridge.listening||bridge.net.address!==current.address||bridge.net.netmask!==current.netmask){
   const promise=bridge.open(current);sync();
   try{if(!await promise||id!==epoch)return}
-  catch{if(id===epoch){lanError='无法启动，请检查网卡和专用网络权限。';sync();pushPair()}return}
+  catch{if(id===epoch){lanError='Check the network adapter and private network permissions.';sync();pushPair()}return}
  }
  if(!mobile||id!==epoch||closing)return;
  if(force||!bridge.active)issueCode();
@@ -182,7 +182,7 @@ function pair(){
  }
  const area=screen.getPrimaryDisplay().workArea;
  const w=new BrowserWindow({width:Math.min(area.width-18,856),height:Math.min(area.height-45,526),useContentSize:true,
-  show:false,title:name+'  /  移动设备',resizable:false,maximizable:false,autoHideMenuBar:true,backgroundColor:'#090B0D',
+  show:false,title:name+'  /  Mobile device',resizable:false,maximizable:false,autoHideMenuBar:true,backgroundColor:'#090B0D',
   icon:path.join(root,'assets','icon.ico'),webPreferences:{...webPreferences('pair-preload.cjs'),backgroundThrottling:true}});
  pairWindow=w;secureWindow(w);
  w.on('closed',()=>{
@@ -194,7 +194,7 @@ function pair(){
  w.loadFile(path.join(ui,'pair.html')).then(()=>{
   if(w!==pairWindow||!alive(w))return;
   pushPair();w.show();w.focus();bindPhone(bridge?.net?.address)
- }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,'无法打开配对页，请完整解压运行包。')}})
+ }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,'Cannot open pairing. Extract the entire ZIP first.')}})
 }
 function setPhone(value){
  mobile=value;
@@ -246,37 +246,37 @@ function updateTray(){
  const primary=screen.getPrimaryDisplay();
  const opts=screen.getAllDisplays().filter(d=>d.id!==primary.id);
  const mode=!needed()?'PAUSED':demo?'DEMO':(localVisible()?scene==='clock':bridge?.idle)?'STANDBY':'LIVE';
- const subtitle=needed()?statusNames[linkKind]||'请查看连接状态':mobile?'等候手机连接 · 采样已暂停':'输出已暂停';
- const where=!desktop?'副屏已关':target?physical(target).join(' × '):'窗口';
+ const subtitle=needed()?statusNames[linkKind]||'Check the connection status':mobile?'Waiting for a device · Sampling paused':'Output paused';
+ const where=!desktop?'Desktop off':target?physical(target).join(' × '):'Window';
  const entries=[
-  {label:'MERIDIAN 1.2.1   /   '+mode+'   ·   '+where,enabled:false},
+  {label:'MERIDIAN 1.3.0   /   '+mode+'   ·   '+where,enabled:false},
   {label:subtitle,enabled:false},
   {type:'separator'},
-  {label:'桌面副屏',type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
-  {label:'手机与平板'+(bridge?.active?' · 已连接':''),type:'checkbox',checked:mobile,click:()=>{setPhone(!mobile);persist()}},
-  {label:bridge?.active?'管理移动设备…':'连接移动设备…',click:()=>{setPhone(true);persist()}},
+  {label:'Desktop display',type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
+  {label:'Phone & tablet'+(bridge?.active?' · Connected':''),type:'checkbox',checked:mobile,click:()=>{setPhone(!mobile);persist()}},
+  {label:bridge?.active?'Manage mobile device…':'Connect mobile device…',click:()=>{setPhone(true);persist()}},
   {type:'separator'},
-  {label:hidden?'显示仪表':'显示或定位仪表',enabled:desktop,click:show},
-  {label:'隐藏到托盘',enabled:desktop&&!hidden,click:()=>{if(alive(win)){hidden=true;win.hide();visibility()}}},
-  {label:'显示位置',enabled:desktop,submenu:[
-    {label:'自动识别 960 × 640 副屏',type:'radio',checked:!windowOnly&&preferred==='auto',click:()=>setTarget('auto')},
-    {label:'普通窗口',type:'radio',checked:windowOnly||preferred==='window',click:()=>setTarget('window')},
-    ...opts.map((d,i)=>({label:'副屏 '+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
+  {label:hidden?'Show dashboard':'Show or locate dashboard',enabled:desktop,click:show},
+  {label:'Hide to tray',enabled:desktop&&!hidden,click:()=>{if(alive(win)){hidden=true;win.hide();visibility()}}},
+  {label:'Display location',enabled:desktop,submenu:[
+    {label:'Auto-detect 960 × 640 display',type:'radio',checked:!windowOnly&&preferred==='auto',click:()=>setTarget('auto')},
+    {label:'Windowed',type:'radio',checked:windowOnly||preferred==='window',click:()=>setTarget('window')},
+    ...opts.map((d,i)=>({label:'Display '+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
        type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
   ]},
   {type:'separator'},
-  {label:'警示灯常亮（关闭闪烁提醒）',type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});bridge?.send('steady',steady);pushPair();updateTray()}},
-  {label:'设置遥测口令…',enabled:!demo,click:configure},
-  {label:'重新连接',enabled:!demo&&needed(),click:restartLink},
-  {label:'预览起飞、量子与四面盾 · 64 秒',click:()=>chooseMode(true,windowOnly,false,true)},
-  {label:'预览起降与战斗 · 60 秒',click:()=>chooseMode(true,windowOnly,true)},
-  {label:demo?'返回实时监控':'播放离线演示',click:()=>chooseMode(!demo,demo?false:windowOnly)},
+  {label:'Steady warning lights',type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});bridge?.send('steady',steady);pushPair();updateTray()}},
+  {label:'Set telemetry passphrase…',enabled:!demo,click:configure},
+  {label:'Reconnect',enabled:!demo&&needed(),click:restartLink},
+  {label:'Preview flight, quantum and shields · 64 s',click:()=>chooseMode(true,windowOnly,false,true)},
+  {label:'Preview takeoff, landing and combat · 60 s',click:()=>chooseMode(true,windowOnly,true)},
+  {label:demo?'Return to live monitoring':'Play offline demo',click:()=>chooseMode(!demo,demo?false:windowOnly)},
   ...(lastSample?[{label:lastSample.cpuSensorOk?
-    (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?'CPU 传感器桥 · 已连接':'CPU 传感器桥 · 部分读数不可用'):
-    'CPU 扩展读数未更新 · 可运行 Start-SensorBridge.cmd',enabled:false}]:[]),
-  {label:'打开本地日志目录',click:()=>shell.openPath(profile)},
+    (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?'CPU sensor bridge · Connected':'CPU sensor bridge · Partial readings'):
+    'CPU readings unavailable · Run Start-SensorBridge.cmd',enabled:false}]:[]),
+  {label:'Open local log folder',click:()=>shell.openPath(profile)},
   {type:'separator'},
-  {label:'退出 MERIDIAN',click:()=>app.quit()}
+  {label:'Quit MERIDIAN',click:()=>app.quit()}
  ];
  tray.setToolTip(name+'  /  '+mode+'  ·  '+subtitle);
  tray.setContextMenu(Menu.buildFromTemplate(entries))
@@ -314,7 +314,7 @@ function place(force=false){
    if(closing||w!==win||detail.reason==='clean-exit')return;
    log('renderer stopped '+detail.reason);
    if(restarts++<2)setTimeout(()=>{if(w===win)place(true)},750);
-   else {dialog.showErrorBox(name,'仪表绘制进程未能启动，请重新解压完整文件夹并查看本地日志。');app.quit()}
+   else {dialog.showErrorBox(name,'Display failed to start. Extract the full ZIP and check the local log.');app.quit()}
  });
  w.loadFile(path.join(ui,demo?'demo.html':'index.html'),demo&&tour?{hash:'tour'}:demo&&highlights?{hash:'highlights'}:{}).then(()=>{
    if(w!==win||!alive(w))return;
@@ -332,12 +332,12 @@ function place(force=false){
    }else if(!hidden)w.showInactive();
    send('control',{visible:localVisible(),steady});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
- }).catch(()=>{if(w===win){dialog.showErrorBox(name,'找不到仪表文件。请先完整解压，再运行启动脚本。');app.quit()}})
+ }).catch(()=>{if(w===win){dialog.showErrorBox(name,'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
 }
 function configure(){
  if(alive(settings)){settings.show();settings.focus();return}
  const w=new BrowserWindow({width:546,height:430,useContentSize:true,resizable:false,maximizable:false,show:false,
-  title:name+' / 遥测设置',backgroundColor:'#101214',icon:path.join(root,'assets','icon.ico'),webPreferences:webPreferences('settings-preload.cjs')});
+  title:name+' / Telemetry settings',backgroundColor:'#101214',icon:path.join(root,'assets','icon.ico'),webPreferences:webPreferences('settings-preload.cjs')});
  settings=w;secureWindow(w);
  w.on('closed',()=>{if(settings===w)settings=null});
  w.loadFile(path.join(ui,'settings.html')).then(()=>{if(alive(w)){w.show();w.focus()}}).catch(()=>log('settings unavailable'));
@@ -405,7 +405,7 @@ else{
   if(desktop)place(true);
   if(mobile)pair();
   sync();
-  if(!desktop&&!mobile&&!arg(process.argv,'configure'))tray.displayBalloon?.({title:name,content:'两路输出已关闭。右键托盘图标可选择副屏或手机。',noSound:true});
+  if(!desktop&&!mobile&&!arg(process.argv,'configure'))tray.displayBalloon?.({title:name,content:'Both outputs are off. Right-click the tray icon to enable a display.',noSound:true});
   if(arg(process.argv,'configure'))configure()
- }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,'启动失败，请完整解压文件夹并查看本地日志。\n'+String(err.message).slice(0,200));app.exit(1)})
+ }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,'Startup failed. Extract the full ZIP and check the local log.\n'+String(err.message).slice(0,200));app.exit(1)})
 }

@@ -183,7 +183,7 @@ class FlightSignals {
    this.countermeasures(old,m,v,now);
    const safe=!overlay&&!v.notice&&!v.alarms.some(z=>/^(HP |HULL )/.test(z)||z==='PROXIMITY'&&!this.threat)&&
      !['health','hull','planet','ended','tunnel'].includes(key);
-   this.shields(old,m,v,now,safe&&v.dial==='compass');
+   this.shields(old,m,v,now,safe&&(v.dial==='compass'||v.dial==='approach'));
    const deckAllowed=!m.flight.boost?.engaged||!!m.flags.landed||!!old?.flags.landed||this.deck?.id==='lift';
    this.wheels(old,m,v,now,safe&&!this.threat&&!this.hit&&!this.quad&&deckAllowed&&v.dial!=='calibration');
  }

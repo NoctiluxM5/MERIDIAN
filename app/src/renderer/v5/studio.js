@@ -1,4 +1,5 @@
 'use strict';
+let StudioParts;
 // Paint each transient with the underlying panel's own heading, fonts and telemetry.
 // This file never creates a clock, network connection or demonstration value.
 function detailReserve(t,s){
@@ -506,6 +507,7 @@ function altitude(s,t){
  rect(35,480,235,125,BG);
  cutover(k,()=>footSlot(was,0,t,0),()=>footSlot(s.l,0,t,0),0,48,[35,481,233,120])
 }
+StudioParts={titleBar,dial,word,connection,fault};
 const layers={proximity,fuel,cool,clutch,mission:contract};
 stage=function instrumentStage(h,t){
  const s=h.current,x=s.extra,v=s.v;

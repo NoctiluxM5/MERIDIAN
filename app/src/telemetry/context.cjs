@@ -23,7 +23,15 @@ function withContext(model,raw){
  if(model.quantum.remainingM<0)model.quantum.remainingM=null;
  if(state?.quantumTravel?.etaSeconds<0)model.quantum.etaSeconds=null;
  if(!state?.quantumTravel)model.quantum.state=undefined;
- model.contract.id=actor?._contract?.contractId||'';
+ const tc=actor?.trackedContract,d=actor?._contract||tc?.details;
+ const ends=Number(d?.endsAtUnixMs);
+ const contract={id:d?.contractId||'',tracked:!!(tc||d),pending:!!tc&&!d,revision:tc?.revision,
+   expired:ends>0&&ends<=model.timestamp,title:String(d?.title||'').slice(0,1024),
+   giver:String(d?.giverName||'').slice(0,180),objective:String(d?.currentObjective?.text||'').slice(0,2048),
+   completed:d?.objectivesCompleted,total:d?.objectivesTotal};
+ const w=raw.weapons?.settings;
+ Object.assign(model.weapons,{staggered:w?.staggeredFire,lag:w?.useLagPips,single:w?.useSinglePips,
+   night:raw.turret?.lightAmplification});
  model.telemetry.frameTime=raw.game?.debug?.frameTimeMs;
  model.weapons.available=!!raw.weapons;
  // Return only the information used on the display.
@@ -31,10 +39,11 @@ function withContext(model,raw){
  const title=String(state?.name||'').trim()||String(state?.className||'').replace(/_/g,' ').trim();
  const ship=state?{name:title.slice(0,180),manufacturer:String(state.manufacturer||'').trim().slice(0,100)}:null;
  return {flight,defense,flags,location,resources,systems,quantum,weapons,vitals,telemetry,source,timestamp,ship,
-   contract:{id:model.contract.id,completed:model.contract.completed,total:model.contract.total,objective:model.contract.objective},
+   contract,
    frameSeq:raw.header?.sequence==null?undefined:String(raw.header.sequence),
    context:{
     menuOpen:raw.game?.menuOpen,
+    landingKnown:typeof state?.flight?.state?.isLanded==='boolean',
     missileKnown:!!lamps.misl&&lamps.misl!=='UNSPECIFIED',
     game:shorten(raw.game?.state,'GAME_STATE_'),
     motion:shorten(actor?.locomotion,'ACTOR_LOCOMOTION_STATE_'),

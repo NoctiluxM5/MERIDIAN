@@ -1,9 +1,9 @@
 'use strict';
 // In LIVE the only producer of flight data is the paired read-only channel.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.2.1 DEMO':'MERIDIAN 1.2.1 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.3.0 DEMO':'MERIDIAN 1.3.0 LIVE');
 let engine=new Motion(),cursor=-1,timebase=null,visible=false,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='';
-let animation=0,loaded=false,reported=false;
+let animation=0,loaded=false,reported=false,protectedView=false;
 function displayError(e){
  console.error('MERIDIAN display',e?.name,e?.stack);
  mon.report({error:'display'})
@@ -58,6 +58,11 @@ function draw(){
   const [history,t]=drive(ms);signals.demoLocal=t;
   const view=history.current,scene=view.overlay?.kind||view.extra?.layer?.id||view.key;
   advanceRoad(view,ms);
+  const busy=!!(view.brief?.risk||view.brief?.life||view.brief?.gun||view.brief?.fps||view.boost?.held||
+     view.extra?.layer||view.v.alarms?.length||view.v.notice||view.v.home==='quantum');
+  if(busy!==protectedView){
+    protectedView=busy;document.body.classList.toggle('instrument-alert',busy)
+  }
   const geom=MobileView.draw(history,t,ms);
   count++;
   if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}

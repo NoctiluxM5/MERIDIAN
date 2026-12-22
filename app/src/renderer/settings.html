@@ -1,11 +1,12 @@
-<!doctype html><html lang="zh-CN"><head>
+<!doctype html><html lang="en"><head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'">
-<title>MERIDIAN 1.2.1 LIVE · 遥测设置</title>
+<title>MERIDIAN 1.3.0 LIVE · Telemetry settings</title>
 <style>
-@font-face{font-family:B;src:url(fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(fonts/Barlow-Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(fonts/Barlow-SemiBold.ttf)}
 *{box-sizing:border-box}
-body{margin:0;padding:30px 34px;color:#f7f6ef;background:#101214;font:14px/1.58 'Microsoft YaHei UI','Noto Sans CJK SC',sans-serif;user-select:none}
+body{margin:0;padding:30px 34px;color:#f7f6ef;background:#101214;font:500 15px/1.48 B,sans-serif;user-select:none}
 header{letter-spacing:2.3px;font:600 15px B;letter-spacing:1.85px;color:#f5f4ef} header span{color:#9aa2a7;float:right;letter-spacing:1px}
 h1{font-size:25px;margin:22px 0 10px;line-height:1.2}
 p{color:#c2c7ca;margin:6px 0} b{color:#fbf7f1;font-weight:500}
@@ -18,12 +19,12 @@ button:disabled{opacity:.55}
 small{display:block;font-size:13px;line-height:1.6;color:#a6afb2;margin:0 0 18px}
 #result{margin-top:16px;color:#ffa884;line-height:1.45}
 </style></head><body>
-<header><svg width="40" height="23" viewBox="-120 -76 240 152" aria-hidden="true" style="vertical-align:middle;margin-right:13px"><path d="M-108 63L-28 -63L9 -5M-9 63L71 -63L108 -5" fill="none" stroke="#FF612D" stroke-width="11"/></svg>MERIDIAN 1.2.1 LIVE<span>LOCAL &nbsp; 127.0.0.1</span></header>
-<h1>设置游戏遥测口令</h1>
-<p>在游戏的 <b>Options → Comms, FOIP, VR &amp; Head Tracking</b> 中<br>找到遥测口令。请勿输入 RSI 账号密码。</p>
+<header><svg width="40" height="23" viewBox="-120 -76 240 152" aria-hidden="true" style="vertical-align:middle;margin-right:13px"><path d="M-108 63L-28 -63L9 -5M-9 63L71 -63L108 -5" fill="none" stroke="#FF612D" stroke-width="11"/></svg>MERIDIAN 1.3.0 LIVE<span>LOCAL &nbsp; 127.0.0.1</span></header>
+<h1>Game telemetry passphrase</h1>
+<p>In Star Citizen, open <b>Options → Comms, FOIP, VR &amp; Head Tracking</b>.<br>Copy the telemetry passphrase. Never enter your RSI password.</p>
 <form id="form" autocomplete="off">
-<input aria-label="遥测口令" type="password" id="key" placeholder="Telemetry passphrase" autocomplete="off" maxlength="128" autocapitalize="off" spellcheck="false" required autofocus>
-<small>仅在当前 Windows 用户下加密保存。选择自动读取会删除 MERIDIAN 保存的口令，并重新尝试读取本机游戏配置。</small>
-<button type="button" id="clear">恢复自动读取</button><button type="submit">保存并重连</button></form>
+<input aria-label="Telemetry passphrase" type="password" id="key" placeholder="Telemetry passphrase" autocomplete="off" maxlength="128" autocapitalize="off" spellcheck="false" required autofocus>
+<small>Encrypted for this Windows account. Automatic detection removes the saved passphrase and reads your local game settings.</small>
+<button type="button" id="clear">Use automatic detection</button><button type="submit">Save and reconnect</button></form>
 <div id="result" role="status"></div>
 <script src="settings.js"></script></body></html>

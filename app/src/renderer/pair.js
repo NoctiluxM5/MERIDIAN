@@ -65,8 +65,8 @@
   if(active){
    const left=Math.ceil(remaining/1000),clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
    if($('seconds'))$('seconds').textContent=clock;
-   else $('time').innerHTML='<strong id="seconds">'+clock+'</strong>配对码剩余时间';
-  }else $('time').textContent=ok?'已配对  ·  关闭此窗口不影响连接':state.error?'请检查网络':'MERIDIAN    /    1.2.1';
+   else $('time').innerHTML='<strong id="seconds">'+clock+'</strong>remaining';
+  }else $('time').textContent=ok?'Paired · You can close this window':state.error?'Check network':'MERIDIAN    /    1.3.0';
   if(t<1&&!document.hidden)raf=requestAnimationFrame(paint)
  }
  function render(v){
@@ -74,21 +74,21 @@
   const ready=!!(v.modules&&v.expires>Date.now()),ok=v.active&&!ready;
   const k=ready?'ready':ok?'connected':v.error?'error':v.known?'idle':v.expires?'expired':'wait';
   const titles={
-   ready:['PAIR DEVICE',v.active?'更换设备':'扫码连接',v.active?'用新设备扫描右侧二维码。\n配对成功后，原设备将断开。':'手机与电脑接入同一局域网。\n用系统相机扫码，打开仪表。'],
-   connected:['LINK ESTABLISHED','仪表已连接','仪表随手机方向自动排版。\n轻点仪表可开启「保持亮屏」。'],
-   idle:['STANDBY','等待设备','原设备可回到浏览器继续使用。\n更换设备请生成新的配对码。'],
-   expired:['PAIRING EXPIRED','配对码已过期','刷新后，用手机相机扫描新码。'],
-   error:['CHECK NETWORK','检查网络',v.error],
-   wait:['LOCAL NETWORK','等候配对','点击刷新配对码，开始新的连接。']
+   ready:['PAIR DEVICE',v.active?'Replace device':'Scan to pair',v.active?'Scan with the new device.\nPairing will disconnect the old device.':'Connect both devices to the same network.\nScan the code with your camera.'],
+   connected:['LINK ESTABLISHED','Connected','The display follows your device orientation.\nTap the dashboard for Keep awake.'],
+   idle:['STANDBY','Waiting for device','Open the browser on your paired device.\nGenerate a new code to switch devices.'],
+   expired:['PAIRING EXPIRED','Code expired','Refresh and scan the new code.'],
+   error:['CHECK NETWORK','Check network',v.error],
+   wait:['LOCAL NETWORK','Ready to pair','Refresh the code to start a new connection.']
   };
   const [en,title,subtitle]=titles[k];
   $('mode').textContent='MOBILE   /   '+(v.demo?'DEMO':'LIVE');
   $('eyebrow').textContent=en;$('headline').textContent=title;$('sub').textContent=subtitle;
   const list=v.choices||[];
-  $('network').replaceChildren(...(list.length?list:[{name:'等待网络',address:''}]).map(z=>new Option(z.name+'   '+z.address,z.address)));
+  $('network').replaceChildren(...(list.length?list:[{name:'No network',address:''}]).map(z=>new Option(z.name+'   '+z.address,z.address)));
   $('network').value=v.current||'';$('network').disabled=list.length<2;
-  $('done').hidden=!ok;$('refresh').textContent=ok?'更换设备':v.error?'重新检测':'刷新配对码';
-  $('detail').textContent=list.length>1?'仅限可信网络，未加密。切换网卡会断开连接。':'仅在可信的专用网络使用，连接未加密。';
+  $('done').hidden=!ok;$('refresh').textContent=ok?'Replace device':v.error?'Check again':'Refresh code';
+  $('detail').textContent=list.length>1?'Unencrypted. Switching adapters disconnects the device.':'Use a trusted private network. Traffic is unencrypted.';
   document.body.dataset.state=k;
   if(key!==k+v.expires){
    key=k+v.expires;stamp=performance.now();

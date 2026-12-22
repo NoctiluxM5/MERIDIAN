@@ -1,7 +1,7 @@
 # Optional sensor runtime · third-party notices
 
 This directory records the third-party components redistributed in the optional
-hardware-sensor runtime of the MERIDIAN 1.2.1 LIVE Windows x64 package. The same
+hardware-sensor runtime of the MERIDIAN 1.3.0 LIVE Windows x64 package. The same
 files are placed in the portable package under `licenses/sensor-runtime/`.
 
 The third-party libraries are shipped unmodified and remain under their own

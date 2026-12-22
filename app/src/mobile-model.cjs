@@ -11,16 +11,17 @@ function gauges(){
  let last=null,revision=0;
  return m=>{
   const c=m.contract||{};
-  if(last!==c.id){revision++;last=c.id}
+  if(!c.pending&&last!==c.id){revision++;last=c.id}
   const pods=m.weapons?.countermeasures;
   const values=array(m.defense?.faces,8);
   return {
    source:'live',...pick(m,'frameSeq timestamp'),
+   life:m.life?pick(m.life,'phase serial age place'):undefined,
    ship:m.ship?pick(m.ship,'name manufacturer'):null,
    flags:pick(m.flags,'hasVehicle landed shieldPowered onFoot spooled'),
-   context:{...pick(m.context,'game role motion op turret kind gear menuOpen missileKnown'),
+   context:{...pick(m.context,'epoch game landingKnown role motion op turret kind gear menuOpen missileKnown'),
     lamps:pick(m.context?.lamps,'misl prox pwr thr shld cool qdrv wpn radr')},
-   flight:{...pick(m.flight,'speedMps heading masterMode altitude radarAltitude vsi gForce'),
+   flight:{...pick(m.flight,'speedMps heading masterMode altitude radarAltitude vsi gForce atmosphere'),
     boost:pick(m.flight?.boost,'engaged critical output reserves'),ifcs:pick(m.flight?.ifcs,'coupled gSafe cruise')},
    resources:pick(m.resources,'h2 qf boost'),
    quantum:pick(m.quantum,'dest state etaSeconds remainingM calibration spool'),
@@ -28,9 +29,10 @@ function gauges(){
    defense:{...pick(m.defense,'shield hull'),faces:values.every(Number.isFinite)?values:[]},
    systems:array(m.systems).map(z=>pick(z,'online')),
    location:{hierarchy:array(m.location?.hierarchy).filter(z=>typeof z==='string').slice(-1).map(z=>z.slice(0,70)),...pick(m.location,'jurisdiction')},
-   weapons:{...pick(m.weapons,'available groupIndex preset'),list:array(m.weapons?.list).map(z=>pick(z,'powered ready preset')),
+   weapons:{...pick(m.weapons,'available groupIndex preset staggered lag single night'),list:array(m.weapons?.list).map(z=>pick(z,'name powered ready preset')),
     countermeasures:array(pods).map(z=>pick(z,'type amount'))},
-   contract:{id:c.id?String(revision):'',...pick(c,'completed total objective')},
+   contract:{id:c.id?String(revision):'',...pick(c,'completed total tracked pending revision expired giver'),
+    title:String(c.title||'').slice(0,1024),objective:String(c.objective||'').slice(0,2048)},
    telemetry:pick(m.telemetry,'fps ping serverFps packetLoss frameTime')
   }
  }

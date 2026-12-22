@@ -1,7 +1,8 @@
 'use strict';
 // Synthetic 20 Hz showcase. Loaded only by the two DEMO entry points. No page or animation is selected here.
-const DURATION=156;
+const DURATION=220;
 function sampleFrame(i){
+ if(i>=3120)return instrumentCheck(i-3120);
  // Leave time for fuel after drive cooldown, without forcing a page.
  const tick=i>1959?Math.max(1959,i-96):i, t=tick/20, elapsed=i/20;
  const A=(x,y)=>t>=x&&t<y,S=(x,y)=>soft(t,x,y),L=(x,y)=>cl((t-x)/(y-x));
@@ -44,8 +45,8 @@ function sampleFrame(i){
   defense:{shield:round(faces.reduce((a,b)=>a+b,0)/4),faces,hull:100},location:{hierarchy:['STANTON',t<93.45?'CRUSADER':'MICROTECH']},
   systems:Array.from({length:9},()=>({online:true})),
   weapons:{available:seat,groupIndex:index,preset:index?'All cannons':'Main battery',list:Array.from({length:4},(_,j)=>({ready:j<3||t>60.1,preset:true})),countermeasures:[{type:'DECOY',amount:t<55.55?24:21},{type:'NOISE',amount:5}]},
-  contract:{id:'demo',completed:mission,total:4,objective:mission===2?'Deliver the cargo':'Return to hangar'},
-  telemetry:{fps:round(86+6*sin(t*8)+5*cos(t*14)),ping:32,serverFps:29,packetLoss:0}
+  contract:{id:'demo',tracked:true,title:'Cargo delivery',giver:'Covalex',completed:mission,total:4,objective:mission===2?'Deliver the cargo':'Return to hangar'},
+  telemetry:{fps:round(86+6*sin(t*8)+5*cos(t*14)),ping:32,serverFps:A(30,34)?15:29,packetLoss:0}
  }
 }
 
@@ -89,6 +90,48 @@ function mobileTour(i){
    m.resources.h2=90
   }
   if(i>=610){m.resources.qf=75;m.resources.h2=90}
+ }
+ return m
+}
+
+// Final 64 seconds of the full demo, isolated from the live entry point.
+// Generate instrument inputs only. The display uses the regular state machines.
+function instrumentCheck(i){
+ const t=i/20,seat=t<22||t>=36&&t<49;
+ const m=sampleFrame(seat?700:120),f=m.flight,c=m.context;
+ m.frameSeq=i+3120;m.contract={tracked:false};
+ m.location.hierarchy=['STANTON',t<57?'CRUSADER':'AREA18'];
+ if(t<22){
+   f.gForce=.25;
+   f.speedMps=220+58*soft(t,4,7)-159*soft(t,9,12);
+   if(t<8){delete f.radarAltitude;delete f.altitude;f.atmosphere=0}
+   else{
+    f.radarAltitude=235-152*soft(t,8,13)-48*soft(t,13,17)+132*soft(t,17,22);
+    f.altitude=f.radarAltitude+510;f.vsi=t<12?-11:t<17?-27:24
+   }
+   m.telemetry.serverFps=t>=4&&t<9?15:t>=11&&t<19?7.4:24;
+   f.boost.engaged=t>=12.2&&t<17.8;
+   m.resources.boost=100-100*soft(t,12.2,17)+100*soft(t,17.8,20.2);
+   if(t>=11)m.defense.faces[3]=68;
+   if(t>=11.45)m.defense.faces[0]=53;
+   if(t>=11.7&&t<18.25)c.lamps.misl='MAJOR_ON';
+   if(t>14.6)m.weapons.countermeasures[0].amount=21;
+ }else if(t>=23&&t<36){
+   const n=t<27.35?0:t<31.65?1:2;
+   m.contract={tracked:true,id:'cargo',revision:n+1,title:'Priority cargo',giver:'Covalex',
+     objective:['Collect 5 SCU at Area18','Deliver 5 SCU to Port Tressler',''][n],completed:n,total:2}
+ }else if(t>=36&&t<49){
+   c.role='GUNNER';c.op='TURRET';c.turret=true;
+   const w=m.weapons;w.night=t>41;w.lag=t>42;w.staggered=t>40.6;w.groupIndex=t<41?0:t<43?1:2;
+   w.list=w.list.map((o,j)=>({...o,ready:j!==3||t>46,powered:true,
+     name:j<2?'M7A':'CF-447 Rhino Laser Repeater',preset:t>=43||(t<41?j<2:j>=2)}));
+   if(t>=44)m.defense.faces[3]=51;
+   if(t>=45&&t<47.6)c.lamps.misl='MAJOR_ON';
+   if(t>=46)m.weapons.countermeasures[0].amount=21
+ }else if(t>=50&&t<61){
+   const [phase,serial,edge]=t<53.5?['DOWNED',1,50]:t<57?['DEAD',2,53.5]:['RESPAWN',3,57];
+   m.life={phase,serial,age:(t-edge)*1000,place:m.location.hierarchy.at(-1)};
+   m.vitals.health=t<57?0:98;m.vitals.heartRate=t<53.5?113:t<57?undefined:78
  }
  return m
 }

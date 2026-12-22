@@ -1,4 +1,4 @@
-// MERIDIAN 1.2.1 LIVE | Master modes | NAV
+// MERIDIAN 1.3.0 LIVE | Master modes | NAV
 'use strict';
 var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
   const HOLD = 1.68;           // includes entry and return
@@ -11,7 +11,7 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
   // Host integration: V5's raw alarms list also carries persistent minor faults such as
   // WPN/RADR MINOR_ON. Our director exposes arrivalBlocked only for genuine safety threats;
   // minor faults stay visible in the status area but must not suppress the mode change UI.
-  const canPaint = s => !s.overlay && !s.extra?.layer && !s.extra?.ann?.major && !s.v.notice && !s.v.arrivalBlocked &&
+  const canPaint = s => !s.brief?.risk && !s.brief?.life && !s.overlay && !s.extra?.layer && !s.extra?.ann?.major && !s.v.notice && !s.v.arrivalBlocked &&
     !s.v.stale && !s.v.contact && !s.boost?.held && !(s.boost?.fan > .025) &&
     !s.v.model?.flags?.landed && !s.v.model?.context?.menuOpen;
 
@@ -280,7 +280,7 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
     const nativeStage=stage;
     stage=function signalMasterStage(h,t,forced){
       const q=forced===undefined?tracker.sample(h,t):forced;
-      nativeStage(h,t);
+      nativeStage(h,t,q);
       if(!q)return;
       const {ev,e,link}=q, s=h.current;
       const style=ev.to==='NAV'?navigation:combat;

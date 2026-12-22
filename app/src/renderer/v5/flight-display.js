@@ -204,8 +204,8 @@ function upperRight(t,m,q,salvo){
  const dt=t-q.incoming,stop=q.clear-q.incoming;
  const pos=quiet?1:onoff(t,q.incoming,q.incoming+.263,q.clear,q.clear+.262);
  const face=bandPaint(min(dt,stop)-.269,.813,.664);
- field(648,26,75,document.body.dataset.device==='mobile'?1008:960,pos,face,()=>{
-   wordAt('MISSILE',913,84,60,BG,'right',1.54,246)
+ field(648,FlightAlertText.compact.top,FlightAlertText.compact.height,document.body.dataset.device==='mobile'?1008:960,pos,face,()=>{
+   FlightAlertText.write('MISSILE',913,'right')
  });
  const op=quiet?1:onoff(t,q.incoming+.104,q.incoming+.397,q.clear,q.clear+.197);
  shift(op,0,-17*(1-op),()=>{
@@ -277,13 +277,13 @@ function lowerRight(s,alpha,fc,t){
     const text=contrast?BG:INK;
     wordAt('BOOST',labelX,531-20*lifted,25,sub,'left',2.28,100);
     shift(lifted,0,10*(1-lifted),()=>{
-      const label=(a,b,u)=>swapText(a,b,u,labelX,550,31,.88,text,text,'left',99);
+      const label=(a,b,u)=>swapText(a,b,u,labelX,550,29,.82,text,text,'left',105);
       if(interrupted)label('REGEN','ACTIVE',soft(t,start,start+.188));
       else if(ready>.02&&t>=fullAt)label('REGEN','READY',soft(t,fullAt,fullAt+.196));
       else if(regen>.01)label(emptyAge>=0?'EMPTY':'ACTIVE','REGEN',regen);
       else if(emptyAge>=0)label('LOW','EMPTY',lowToEmpty);
       else if(lowAge>=0)label('ACTIVE','LOW',activeToLow);
-      else wordAt('ACTIVE',labelX,550,31,text,'left',.88,99)
+      else wordAt('ACTIVE',labelX,550,29,text,'left',.82,105)
     });
     nums(mark,873,top,px,ink,'right',9.65,7.86);
     type('%',911,top+px-1,32,ink,'right',-.3,400,'M');
@@ -799,6 +799,7 @@ function arrival(s,t,fc,e){
  const dt=max(0,t-e.start*.001-(e.carry?.32:0)),active=e.id==='land',lift=e.id==='lift',go=e.id==='go',leaving=go||e.id==='depart';
  const f=s.v.model.flight,heading=f.heading??0,vs=f.vsi,alt=active?0:finite(f.radarAltitude)?max(0,f.radarAltitude):null;
  const l=page(s,t,'landing'),park=page(s,t,'park'),deploy=fc.gearAt(t*1000)??0;
+ if(FlightUI.adaptiveDeck(s,t))s.l.base=FlightUI.adjustedBase(s,FlightUI.pilotState(s,t));
  const open=leaving?norm(dt,go?1.085:0,go?2.816:1.68):lift?norm(dt,2.265,3.96):active?0:1-norm(dt,0,1.651);
  const u=2.265+1.695*open;
  const a=leaving?1-smo(dt,go?1.28:.335,go?2.362:1.39):lift?1-smo(dt,2.787,3.46):active?1:smo(dt,.02,1.025);
@@ -848,6 +849,7 @@ function arrival(s,t,fc,e){
  const lights=mount*(1-soft(u,2.68,3.22))*(active?1-soft(dt,0,.32):1);
  lattice(x,g,hgt,1-smo(u,2.21,2.869));
  if(u<=2.26501)taxiStripe(x,g,color(SIGNAL,INK,active?soft(dt,0,.27):0),active||lift?dt:-1);
+ else if(FlightUI.adaptiveDeck(s,t))FlightUI.deckSplit(u,s,x,g,t);
  else dialFromDeck(u,{s,heading,valid:finite(f.heading)},x,g);
  const low=y+scale*65,op=(1-soft(u,2.19,2.71))*soft(g-low,18,69);
  if(op>.001){
@@ -863,7 +865,7 @@ function arrival(s,t,fc,e){
   const z=fc.gear,k=soft(t-z.at*.001,0,.24);
   shift(memo,0,14*(1-memo),()=>swapText(names[z.prev]||names[z.state],names[z.state],names[z.prev]?k:1,x,144,24,2.35,HOT,z.state.endsWith('ING')?HOT:METAL,'center',290))
  }
- if(ko<=0)liner(x,y,scale,fold,deploy,impact,smo(u,3.06,3.65),lights);
+ if(ko<=0)isolate(1-soft(u,3.05,3.69),()=>liner(x,y,scale,fold,deploy,impact,smo(u,3.06,3.65),lights));
  else touchdownPlate(ko,t,dt)
 }
 function gearCycle(flight,t,fc,e,weight=1){

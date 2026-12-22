@@ -190,7 +190,7 @@ test('real model mapper rejects invalid altitude, fuel and malformed faces',()=>
  const m=withContext(buildLiveModel(raw),raw);
  assert.equal(m.frameSeq,'6000000000');assert.equal(m.flight.radarAltitude,undefined);assert.equal(m.resources.h2,undefined);assert.deepEqual(m.defense.faces,[]);
 });
-test('156s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
+test('220s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
  const e=new Motion(),tracker=new api.MeridianMasterModes.Tracker(),seen=new Set(),bands=[],modes=[];
  let prior=null,previous=null;
  for(let frame=0;frame<Math.round(api.DURATION*60);frame++){
@@ -199,6 +199,7 @@ test('156s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
   tracker.sample(h,now/1000);
   if(tracker.event&&previous!==tracker.event){modes.push(tracker.event.to);previous=tracker.event}
   seen.add(s.overlay?.kind||q?.id||s.key);
+  if(s.brief.contract?.kind==='advance'&&s.brief.contract.data.objective==='Return to hangar')seen.add('mission');
   if(q?.id==='fuel'&&q!==prior)bands.push([q.tank,q.band]);
   if(s.boost.ready>.75)seen.add('ready');if(s.boost.empty<100)seen.add('empty');
   if(q?.broken)seen.add('breach');if(x.chaff?.after===21)seen.add('decoy');
@@ -244,14 +245,14 @@ test('loopback gRPC → LiveService → production motion controller, with synth
   assert.ok(auth);assert.equal(headers.at(-1),'516');assert.deepEqual(tanks,[['h2',75],['h2',50],['h2',25],['qf',75],['qf',50],['qf',25]]);
  }finally{clearTimeout(timer);service?.stop();srv.forceShutdown()}
 });
-test('MERIDIAN 1.2.1 LIVE metadata, window names and the dual peak master agree',()=>{
+test('MERIDIAN 1.3.0 LIVE metadata, window names and the dual peak master agree',()=>{
  const appInfo=load('./package.json'),lock=load('./package-lock.json');
- assert.equal(appInfo.version,'1.2.1');assert.equal(appInfo.productName,'MERIDIAN');
+ assert.equal(appInfo.version,'1.3.0');assert.equal(appInfo.productName,'MERIDIAN');
  assert.equal(lock.version,appInfo.version);assert.equal(lock.name,appInfo.name);
  assert.equal(lock.packages[''].name,appInfo.name);assert.equal(lock.packages[''].version,appInfo.version);
- assert.match(read('index.html'),/<title>MERIDIAN 1\.2\.1 LIVE<\/title>/);
- assert.match(read('demo.html'),/<title>MERIDIAN 1\.2\.1 DEMO<\/title>/);
- assert.ok(read('settings.html').includes('MERIDIAN 1.2.1 LIVE'));
+ assert.match(read('index.html'),/<title>MERIDIAN 1\.3\.0 LIVE<\/title>/);
+ assert.match(read('demo.html'),/<title>MERIDIAN 1\.3\.0 DEMO<\/title>/);
+ assert.ok(read('settings.html').includes('MERIDIAN 1.3.0 LIVE'));
  const vector=fs.readFileSync(path.join(app,'assets/mark.svg'),'utf8');
  const m=vm.runInNewContext(read('v5/meridian.js')+';Meridian',{Path2D:class{}});
  assert.equal(m.letters().map(x=>x.c).join(''),'MERIDIAN');

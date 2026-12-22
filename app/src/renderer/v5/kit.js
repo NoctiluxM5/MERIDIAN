@@ -19,8 +19,11 @@ function arc(x,y,r,a=0,b=TAU,col=INK,l=2,cap='butt'){if(r<=0||b<=a)return;ctx.li
 function polar(x,y,r,a,rr,b,col,l=2,cap='butt'){if(capture&&capture.length<144){const x1=x+r*sin(a),y1=y-r*cos(a),x2=x+rr*sin(b),y2=y-rr*cos(b);capture.push({point:u=>[mix(x1,x2,u),mix(y1,y2,u)],col,width:l})}ln(x+r*sin(a),y-r*cos(a),x+rr*sin(b),y-rr*cos(b),col,l,cap)}
 function shape(commands,x,y,scale,col,w=0,rot=0){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(rot);let path=new Path2D(commands);if(w){ctx.lineWidth=w;ctx.strokeStyle=col;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(path)}else{ctx.fillStyle=col;ctx.fill(path)}ctx.restore()}
 function type(t,x,y,px=24,col=INK,align='left',track=0,weight=500,font='B',width=1500){
+  if(font==='M'||font==='I'){font='B';weight=500}
   ctx.save();ctx.font=weight+' '+px+'px '+font+', "Microsoft YaHei UI", sans-serif';ctx.letterSpacing=track+'px';ctx.textBaseline='alphabetic';ctx.textAlign=align;ctx.fillStyle=col;
-  ctx.fillText(t,x+(align==='right'?track:align==='center'?track/2:0),y,width);ctx.restore()
+  const fit=min(1,width/max(ctx.measureText(t).width,1));
+  ctx.translate(x,y);if(fit<1)ctx.scale(fit,fit);
+  ctx.fillText(t,align==='right'?track:align==='center'?track/2:0,0);ctx.restore()
 }
 function label(t,x,y,col=DIM,align='left',px=24,track=2.6){type(t,x,y,px,col,align,track,600)}
 // Drawn, tabular, monoline figures. 66 by 100, square ends and continuous corners.

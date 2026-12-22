@@ -109,9 +109,11 @@ class Events {
    if(v.home==='foot'||v.home==='eva'){
      this.oxygen(m,now);
      if(v.arrivalBlocked||overlay||v.notice||key!=='pulse')this.page=null;
-     else if(old?.contract?.id&&old.contract.id===m.contract?.id&&Number.isFinite(old.contract.completed)&&
-       m.contract.completed>old.contract.completed&&m.contract.objective)
-       this.begin('mission',now,3070,{was:old.contract.completed});
+     return
+   }
+   if(v.home==='gunner'){
+     this.instrument.countermeasures(old,m,v,now);
+     this.instrument.shields(old,m,v,now,true);
      return
    }
    if(!space)return;

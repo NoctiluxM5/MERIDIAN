@@ -6,6 +6,7 @@ const path = require('node:path');
 const { LiveLink, buildLiveModel } = require('./flight-model.cjs');
 
 const {withContext}=require('./context.cjs');
+const {EventStream}=require('./event-stream.cjs');
 class LiveService {
   constructor(options) {
     this.options = options || {};
@@ -25,12 +26,14 @@ class LiveService {
     const password = String(this.options.password || '').trim();
     const log = this.options.log || {};
     const protoDir = this.options.protoDir || path.join(__dirname, 'proto');
+    const events=new EventStream();
     const link = new LiveLink({
       address: this.options.address || '127.0.0.1:2942',
       password,
       protoDir,
       allowDiscovery: !password,
       onStatus: s => {
+        if(s.kind==='connected')events.reset();
         this._emitStatus(s);
         const k = s.kind + '|' + s.label;
         if (k !== this.lastLogKey) {
@@ -41,7 +44,8 @@ class LiveService {
       onData: raw => {
         try {
           const now = Date.now();
-          const model = withContext(buildLiveModel(raw, now),raw);
+          const model = events.push(withContext(buildLiveModel(raw, now),raw),raw,now);
+          if(!model)return;
           this.frames++;
           if (this.options.onFrame) this.options.onFrame(model);
         } catch (err) {

@@ -77,7 +77,7 @@ function content(s,t){
 // Balance two display lines using the loaded instrument font. Prefer intact words at equal widths.
 function splitName(s){
  const text=shorten(s,58),chars=[...text];
- ctx.save();ctx.font='400 80px I, "Microsoft YaHei UI", sans-serif';ctx.letterSpacing='-3.5px';
+ ctx.save();ctx.font='500 80px B, "Microsoft YaHei UI", sans-serif';ctx.letterSpacing='-3.5px';
  const width=txt=>ctx.measureText(txt).width;
  const candidates=[];
  for(let i=1;i<chars.length;i++)if(chars[i]===' ')candidates.push(i);
@@ -106,7 +106,7 @@ function primary(s,l,t,white){
  if(l.tunnel||l.contact)return;
  if(l.words){
   label(l.title,50,159,SIGNAL,'left',25,2.4);
-  ctx.save();ctx.font='400 100px I, "Microsoft YaHei UI", sans-serif';ctx.letterSpacing='-4.4px';
+  ctx.save();ctx.font='500 100px B, "Microsoft YaHei UI", sans-serif';ctx.letterSpacing='-4.4px';
   const size=min(104,46800/max(...l.words.map(x=>ctx.measureText(x).width),1));
   ctx.restore();
   const step=size*1.02;

@@ -66,10 +66,10 @@ test('default desktop: hide, restore, minimise, stop, remember both off',async t
  const u=await fixture(t,'Start-Live');assert.equal(u.host(),undefined);const [w]=u.windows();
  assert.equal(w.file,'index.html');assert.equal(w.opts.width,768);
  assert.deepEqual(u.data(),{running:1,total:1,sampling:true});
- u.click('隐藏到托盘');assert.deepEqual(u.data(),{running:0,total:1,sampling:false});
- u.click('显示仪表');assert.equal(u.data().running,1);
+ u.click('Hide to tray');assert.deepEqual(u.data(),{running:0,total:1,sampling:false});
+ u.click('Show dashboard');assert.equal(u.data().running,1);
  w.emit('minimize');assert.equal(u.data().running,0);w.emit('restore');assert.equal(u.data().running,1);
- u.click('桌面副屏');assert.equal(u.windows().length,0);assert.equal(u.data().sampling,false);
+ u.click('Desktop display');assert.equal(u.windows().length,0);assert.equal(u.data().sampling,false);
  const settings=JSON.parse(fs.readFileSync(path.join(u.home,'MERIDIAN Flight Instruments','display.json')));
  assert.equal(settings.desktop,false);assert.equal(settings.mobile,false)
 });
@@ -83,24 +83,24 @@ test('mobile only, simultaneous use, idle, resume and independent shutdown',asyn
  assert.deepEqual(u.data(),{running:1,total:1,sampling:true});
  u.windows()[0].close();assert.ok(host.active);
  w.send('flight');await wait(()=>!u.data().sampling);
- u.click('桌面副屏');assert.equal(u.windows().length,1);assert.deepEqual(u.data(),{running:1,total:1,sampling:true});
+ u.click('Desktop display');assert.equal(u.windows().length,1);assert.deepEqual(u.data(),{running:1,total:1,sampling:true});
  const [display]=u.windows();u.ipcMain.emit('renderer-status',{sender:display.webContents},{id:'flight'});
  assert.equal(u.data().sampling,false);
- u.click('桌面副屏');assert.deepEqual(u.data(),{running:1,total:1,sampling:false});assert.equal(u.windows().length,0);
+ u.click('Desktop display');assert.deepEqual(u.data(),{running:1,total:1,sampling:false});assert.equal(u.windows().length,0);
  w.close();await wait(()=>!host.active&&u.data().running===0);
  const r=new WS(host.origin.replace('http:','ws:')+'/display',{origin:host.origin});await once(r,'open');r.send(JSON.stringify({resume:hello.key}));await once(r,'message');
  assert.equal(u.data().running,1);
- u.click('桌面副屏');u.click('手机与平板');assert.equal(host.listening,false);
+ u.click('Desktop display');u.click('Phone & tablet');assert.equal(host.listening,false);
  assert.deepEqual(u.data(),{running:1,total:2,sampling:true});
- u.click('桌面副屏');assert.deepEqual(u.data(),{running:0,total:2,sampling:false})
+ u.click('Desktop display');assert.deepEqual(u.data(),{running:0,total:2,sampling:false})
 });
 test('phone demonstration has no live subscription, second launcher can switch outputs',async t=>{
  const u=await fixture(t,'Start-Mobile-Demo');await wait(()=>u.host()?.ticket());
  assert.equal(u.host().state().tour,true);assert.equal(u.host().state().demo,true);assert.equal(u.data().total,0);
  u.windows()[0].close();assert.equal(u.host().listening,false);
- await u.second('Start-Desktop');assert.deepEqual(u.windows().map(w=>w.file),['index.html']);assert.equal(u.data().running,1);assert.ok(!u.item('手机与平板').checked);
+ await u.second('Start-Desktop');assert.deepEqual(u.windows().map(w=>w.file),['index.html']);assert.equal(u.data().running,1);assert.ok(!u.item('Phone & tablet').checked);
  await u.second('Start-Mobile');await wait(()=>u.host()?.ticket());assert.equal(u.data().running,0);assert.equal(u.windows()[0].file,'pair.html');
- u.click('手机与平板');assert.ok(!u.host().listening);assert.equal(u.windows().length,0)
+ u.click('Phone & tablet');assert.ok(!u.host().listening);assert.equal(u.windows().length,0)
 });
 for(const n of ['Start-1.1-Demo','Start-Demo','Start-Demo-Screen','Start-Preview','Configure-Telemetry']){
  test('legacy launcher '+n,async t=>{
@@ -119,11 +119,11 @@ test('selected display uses OS fullscreen at 125% scaling, window and pairing st
  assert.equal(display.shownFullscreen,true);
  assert.equal(display.opts.focusable,false);assert.equal(display.opts.frame,false);
  assert.equal(display.top,'pop-up-menu');assert.equal(display.clickthrough,true);
- u.item('显示位置').submenu[1].click();await flush();
+ u.item('Display location').submenu[1].click();await flush();
  const normal=u.windows()[0];
  assert.equal(normal.shownFullscreen,false);assert.equal(normal.opts.frame,true);
  assert.equal(normal.opts.fullscreenable,false);
- u.item('显示位置').submenu[0].click();await flush();
+ u.item('Display location').submenu[0].click();await flush();
  assert.equal(u.windows()[0].shownFullscreen,true);
  u.screens.getAllDisplays=()=>[primary];
  u.screens.emit('display-removed');
@@ -134,9 +134,9 @@ test('selected display uses OS fullscreen at 125% scaling, window and pairing st
 });
 test('sensor guidance appears only while sampling and uses the current bridge state',async t=>{
  const u=await fixture(t,'Start-Live');
- u.sample({cpuSensorOk:false});assert.match(u.item('CPU 扩展').label,/Start-SensorBridge/);
- u.sample({cpuSensorOk:true,cpuPowerW:0});assert.match(u.item('CPU 传感器').label,/部分/);
- u.sample({cpuSensorOk:true,cpuPowerW:65,cpuTempC:41});assert.match(u.item('CPU 传感器').label,/已连接/);
+ u.sample({cpuSensorOk:false});assert.match(u.item('CPU readings').label,/Start-SensorBridge/);
+ u.sample({cpuSensorOk:true,cpuPowerW:0});assert.match(u.item('CPU sensor').label,/Partial/);
+ u.sample({cpuSensorOk:true,cpuPowerW:65,cpuTempC:41});assert.match(u.item('CPU sensor').label,/Connected/);
  u.ipcMain.emit('renderer-status',{sender:u.windows()[0].webContents},{id:'flight'});
  u.sample({cpuSensorOk:false});assert.equal(u.item('CPU '),undefined)
 });

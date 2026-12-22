@@ -57,11 +57,16 @@ class Afterburner {
 class Motion {
  constructor(){
    const Router=typeof AutoDirector!=='undefined'?AutoDirector:require('./director.js').AutoDirector;
+   const Adaptive=typeof AdaptivePilot!=='undefined'?AdaptivePilot:
+     typeof require==='function'?require('./adaptive.js').AdaptivePilot:null;
+   this.adaptive=Adaptive?new Adaptive():null;
+   this.brief=new Briefing();
    this.router=new Router();this.cues=new Events();this.started=-1e6;this.previous=null;this.active=null;this.dur=1;
    this.prevView=null;this.prevModel=null;this.last=0;this.beats=0;
    this.clear()
  }
  clear(){
+   this.adaptive?.reset();
    this.flash=null;this.blocked=0;this.armTime=null;this.overlay=null;
    this.thermals=[];this.envCooldown=0;this.tempCooldown=0;this.pressureSince=null;this.lowAir=false;this.previousBreathable=null;
    this.boarded=false;this.shipAt=-1e6;this.shipSeen=-1e6;this.offSince=null;
@@ -161,9 +166,22 @@ class Motion {
    if(!history.length||now-history[history.length-1].at>=48)history.push({at:now,T})
  }
  step(m,now){
-   const b=this.router,last=b.last;b.ingest(m,now);
-   const accepted=!!m&&b.last===now&&(last!==now||m===b.page)&&b.page===m;
+   const b=this.router;
+   if(m&&m.context?.epoch!=null&&this.epoch!==m.context.epoch){
+     if(this.epoch!=null){b.reset();this.clear();this.cues.reset();this.brief.reset()}
+     this.epoch=m.context.epoch;
+   }
+   const last=b.last,seq=b.seq;b.ingest(m,now);
+   const incoming=!!m&&b.last===now&&(last!==now||seq!==b.seq);
+   if(!m&&b.last===-Infinity)this.brief.reset();
+   if(incoming)this.brief.ingest(m,now);
+   if(incoming&&b.desired(m)!=='pilot')this.adaptive?.reset();
+   if(incoming&&b.candidate)this.brief.contract.cue=this.brief.contract.finish=null;
+   const accepted=incoming&&b.page===m;
    const v=b.view(now),model=v.model,prev=this.prevView,old=this.prevModel;
+   // Advisory state only. Decide from the original model before sample() restores the last heading.
+   if(v.stale||v.home!=='pilot')this.adaptive?.reset();
+   else this.adaptive?.step(model,now,accepted);
    this.beats+=Math.max(0,Math.min(.15,(now-this.last)*.001))*(model?.vitals?.heartRate??0)/60;this.last=now;
    if(now>=this.overlay?.end)this.overlay=null;
    if(now>=this.flash?.end||prev?.home!==v.home)this.flash=null;
@@ -177,7 +195,8 @@ class Motion {
    }else if(accepted){
      if(v.home==='pilot')this.flight(model,v,now);
      else if(prev?.home==='pilot'){this.thrust=new Afterburner();this.g=null;this.recentG=[];this.weaponKey='';this.nextGroup=null}
-     this.boarding(model,v,now);
+     if(v.home==='gunner'){this.boarded=true;this.overlay=null}
+     else this.boarding(model,v,now);
      this.environment(model,v,now)
    }
    let key='clock',n=v.notice;
@@ -213,8 +232,16 @@ class Motion {
      const event=n?{key:n.id,end:n.end}:this.flash;
      if(event&&now<event.end-300)key=event.key
    }
+   if(this.adaptive?.current?.risk||model?.life){this.overlay=null;this.flash=null;this.cues.page=null;this.cues.tank=null}
    this.cues.observe(v,now,accepted,key,this.overlay);
+   if(this.adaptive?.current?.risk){
+     const ctl=this.cues.instrument;
+     if(ctl.deck?.id!=='approach')ctl.deck=null;
+     ctl.gearEvent=null;this.cues.page=this.cues.tank=null
+   }
+   if(accepted)this.brief.route(model,v,now,this.adaptive?.current,this.cues,this.overlay,key);
    if((this.cues.page||this.cues.instrument.layer(now))&&this.flash?.key==='weapons'){this.flash=null;key=base}
+   if(this.adaptive?.current&&(v.alarms.length||this.cues.instrument.layer(now)))this.adaptive.still=null;
    if(key!==this.active){
      const exiting=key===base&&['planet','ended','health','hit','mission','hull','contact','missile','weapons'].includes(this.active);
      let duration=exiting?300:key==='planet'?570:key==='hit'?265:key==='health'?288:key==='tunnel'?720:key!==base?362:704;
@@ -231,8 +258,11 @@ class Motion {
       g:this.g,boost:this.thrust.sample(now),overlay:this.overlay&&now<this.overlay.end&&!v.stale?this.overlay:null};
    const extra=this.cues.sample(now,v,current.boost);
    current.extra=extra;current.boost=extra.boost;
+   current.adaptive=v.home==='pilot'&&!v.stale&&this.adaptive&&now-this.adaptive.last<500 ?
+     this.adaptive.current:null;
    if(v.model&&!valid(v.model.flight.heading)&&valid(extra.lastHeading))
      current.v={...v,model:{...v.model,flight:{...v.model.flight,heading:extra.lastHeading}}};
+   current.brief=this.brief.sample(current,now,this.adaptive,this.cues.instrument);
    return {current,old:this.previous,p:this.previous?Math.min(1,Math.max(0,(now-this.started)/this.dur)):1}
  }
 }

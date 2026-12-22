@@ -4,19 +4,19 @@
 @font-face{font-family:I;font-weight:400;src:url(fonts/Inter_400Regular.ttf)}
 @font-face{font-family:C;font-weight:600;src:url(fonts/BarlowCondensed-SemiBold.ttf)}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090B0D;color:#f5f4ef;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none;font:16px system-ui,sans-serif}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090B0D;color:#f5f4ef;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none;font:16px B,system-ui,sans-serif}
 #limits{position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 canvas{display:block;position:fixed;z-index:1;background:#090b0d;left:0;top:0}
 #link,#actions{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center;background:#090b0d;padding:12px max(20px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-right))}
 #link{transition:opacity .36s}
 #link.ready{opacity:0;pointer-events:none}
-#word{font:400 clamp(18px,4.6vmin,34px) M,system-ui;letter-spacing:.295em;text-indent:.295em}
+#word{font:400 clamp(18px,4.6vmin,34px) B,system-ui;letter-spacing:.295em;text-indent:.295em}
 svg{width:clamp(70px,24vmin,165px);margin-bottom:2vmin}
 svg path{stroke-dasharray:229;animation:trace .58s cubic-bezier(.18,.8,.32,1) both}
 svg path+path{animation-delay:.126s}
 h1{font-size:clamp(16px,4.68vmin,26px);font-weight:450;margin:4.5vmin 0 1vmin}
 #info{font-size:clamp(13px,3.4vmin,16px);color:#bac1c4;line-height:1.65;max-width:29em}
-button{font:500 16px system-ui;color:#101113;background:#F5F4EF;cursor:pointer;min-height:46px;min-width:151px;padding:11px 21px;margin:12px 5px;border:0;border-radius:6px}
+button{font:500 16px B,system-ui;color:#101113;background:#F5F4EF;cursor:pointer;min-height:46px;min-width:151px;padding:11px 21px;margin:12px 5px;border:0;border-radius:6px}
 #tip{z-index:10;position:fixed;bottom:max(8vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:13px;padding:9px 16px;background:#22272bf5;white-space:nowrap;border-radius:5px;pointer-events:none;animation:intro 2s ease both}
 [hidden]{display:none!important}
 @keyframes trace{from{stroke-dashoffset:229}to{stroke-dashoffset:0}}
@@ -40,7 +40,7 @@ button{font:500 16px system-ui;color:#101113;background:#F5F4EF;cursor:pointer;m
 #awake i:before{content:'';display:block;background:#f5f4ef;border-radius:50%;width:19px;height:19px;margin:3px;transition:transform .25s cubic-bezier(.23,.94,.34,1)}
 #awake[aria-checked=true] i,#options #back{background:#ff612d;color:#090b0d}
 #awake[aria-checked=true] i:before{background:#090b0d;transform:translateX(21px)}
-#options p{color:#bac1c4;font:400 13px/1.55 system-ui;margin:0;min-height:20px}
+#options p{color:#bac1c4;font:400 13px/1.55 B,system-ui;margin:0;min-height:20px}
 #options #wake-retry,#options #wake-status[data-state=interrupted]{color:#ff875e}
 #options #wake-retry{padding:0}
 #options footer{padding-top:14px;gap:6px}
@@ -57,3 +57,7 @@ button{font:500 16px system-ui;color:#101113;background:#F5F4EF;cursor:pointer;m
 @media(max-height:300px){#options header{display:none}#wake-row{padding-top:0}}
 @media(max-width:355px){#options button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#options{animation:none}#awake i,#awake i:before{transition:none}}
+
+/* System hints yield to instrument warnings. The wake option remains in the menu. */
+.instrument-alert #tip,.instrument-alert #resume-awake{display:none!important}
+#tip{max-width:90vw;white-space:normal;text-align:center}

@@ -1,6 +1,6 @@
-# MERIDIAN 1.2.1 LIVE
+# MERIDIAN 1.3.0 LIVE
 
-[简体中文](README.md) · **English**　|　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2.1/MERIDIAN-1.2.1-LIVE-win-x64.zip)** · [1.2.1 release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.2.1) · [All releases](https://github.com/NoctiluxM5/MERIDIAN/releases)
+[简体中文](README.md) · **English**　|　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases)** · [1.3.0 release notes](https://github.com/NoctiluxM5/MERIDIAN/releases) · [All releases](https://github.com/NoctiluxM5/MERIDIAN/releases)
 
 **Turn your phone, tablet or second monitor into a flight display for Star Citizen.** See your climb rate on takeoff, a countdown as you exit quantum travel and all four shield faces under fire. MERIDIAN switches views using read-only telemetry from your Windows PC. Scan a QR code to open it in your mobile browser. No app required on your phone.
 
@@ -10,24 +10,28 @@
 
 [00:52 Quantum travel](https://youtu.be/BMVQTmeN3sg?t=52) · [01:18 Combat](https://youtu.be/BMVQTmeN3sg?t=78) · [01:54 PC setup](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 Second monitor](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 Mobile](https://youtu.be/BMVQTmeN3sg?t=150)
 
+### New in 1.3.0
+
+At **15 server FPS or below**, the divider opens into a live warning. In flight the dial shifts between heading, altitude and vertical speed, or acceleration and G-force. Terrain warnings keep the boost and missile indicators in view. The update also adds gunner fire control, contract progress and medical events. The last 64 seconds of the full demo show the new views. [Release details](docs/releases/1.3.0.md)
+
 ## Quick start
 
-Download [`MERIDIAN-1.2.1-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.2.1/MERIDIAN-1.2.1-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
+Download [`MERIDIAN-1.3.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
 
-**Try it without the game.** Double-click `Start-Demo.cmd` for a 156-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
+**Try it without the game.** Double-click `Start-Demo.cmd` for a 220-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
 
 ### Connect to Star Citizen
 
 1. In Star Citizen, open **Options → Comms, FOIP, VR & Head Tracking** and enable telemetry.
-2. Choose a display below. Run all `.cmd` files on the PC. Right-click the twin peaks in the Windows system tray to open the menu. The Chinese labels below match the controls in the app.
+2. Choose a display below. Run all `.cmd` files on the PC. Right-click the twin peaks in the Windows system tray to open the menu.
 3. If you see `SET PASSPHRASE` or `CHECK PASSPHRASE`, run `Configure-Telemetry.cmd`. Use the **telemetry passphrase** from the game settings. Never enter your RSI account password.
 
 | Display | What to do on the PC |
 | --- | --- |
-| Second monitor | Press `Win + P`, choose **Extend** and set the monitor to landscape. Run `Start-Desktop.cmd` and select the monitor under **Display location** (显示位置). |
+| Second monitor | Press `Win + P`, choose **Extend** and set the monitor to landscape. Run `Start-Desktop.cmd` and select the monitor under **Display location**. |
 | Phone, tablet or foldable | Run `Start-Mobile.cmd` and scan the QR code. This switches off the desktop display. |
-| Both at once | Set up the second monitor first. Leave **Desktop display** (桌面副屏) enabled, check **Phone & tablet** (手机与平板) and scan the code. Both displays share one read-only telemetry connection. |
-| Resume your setup | Run `Start-Live.cmd` to use your saved settings. From a demo, you can also choose **Return to live monitoring** (返回实时监控) in the tray. |
+| Both at once | Set up the second monitor first. Leave **Desktop display** enabled, check **Phone & tablet** and scan the code. Both displays share one read-only telemetry connection. |
+| Resume your setup | Run `Start-Live.cmd` to use your saved settings. From a demo, you can also choose **Return to live monitoring** in the tray. |
 
 **A clock at the main menu is normal.** On foot, you’ll see your vitals and surroundings. Board a ship to see its name, then take the pilot’s seat for flight instruments. The dashboard switches views automatically, with no extra keybindings.
 
@@ -38,10 +42,10 @@ Only the desktop display is on by default. You can toggle the two displays indep
 Keep both devices on **the same trusted private network and IPv4 subnet**. The PC can use Ethernet while the phone uses Wi-Fi on the same router. If Windows Firewall asks, allow access only on trusted private networks.
 
 1. Use your camera to scan the code on **your own PC**. Open the link in your browser. Each code works once and expires after two minutes.
-2. The dashboard reflows on rotation. With system rotation locked in portrait, tap the display and choose **Left** (左转) or **Right** (右转). Returning to landscape clears that override. Tap the display for full screen or **Keep screen awake** (保持亮屏).
-3. One mobile device can connect at a time. To switch, open **Manage mobile device** (管理移动设备) in the tray and choose **Replace device** (更换设备). The old device stays connected until the new one pairs.
+2. The dashboard reflows on rotation. With system rotation locked in portrait, tap the display and choose **Left** or **Right**. Returning to landscape clears that override. Tap the display for full screen or **Keep awake**.
+3. One mobile device can connect at a time. To switch, open **Manage mobile device** in the tray and choose **Replace device**. The old device stays connected until the new one pairs.
 
-On a local HTTP address, **Keep screen awake** is opt-in. A silent clip plays locally when a system lock is unavailable. This can pause other audio and may not prevent sleep under power-saving policies. Hiding the tab or disconnecting releases the lock or stops playback. Tap the recovery prompt if needed.
+On a local HTTP address, **Keep awake** is opt-in. A silent clip plays locally when a system lock is unavailable. This can pause other audio and may not prevent sleep under power-saving policies. Hiding the tab or disconnecting releases the lock or stops playback. Tap the recovery prompt if needed.
 
 <details>
 <summary>Pairing window, foldable layouts and reconnection</summary>
@@ -52,7 +56,7 @@ The codes in this image and the video are for demonstration only. Scan the live 
 
 - **Layouts.** Wide screens place supporting data beside the main dial. Nearly square displays stack the destination and calibration ring. If the browser reports a physical hinge, MERIDIAN keeps readings clear of the gap.
 - **Returning to a tab.** Animation pauses in the background. Reopen the original tab to resume. The session can recover for up to 12 hours after a drop if the PC app stays running, the network stays the same and the browser keeps the session.
-- **Pairing again.** If you disconnect manually, switch network adapters, turn off mobile output or quit the PC app, open **Connect mobile device** (连接移动设备) in the tray and scan a fresh code.
+- **Pairing again.** If you disconnect manually, switch network adapters, turn off mobile output or quit the PC app, open **Connect mobile device** in the tray and scan a fresh code.
 
 </details>
 
@@ -68,7 +72,7 @@ As the ship lifts off, radar altitude and climb rate replace the parked readout.
 
 ### Quantum travel
 
-The calibration ring opens into star trails. As the arrival estimate counts down, two banks of lights meet in the middle and flash three times in the final second. For steady lights during both quantum travel and combat, enable **Steady warning lights** (警示灯常亮) in the tray.
+The calibration ring opens into star trails. As the arrival estimate counts down, two banks of lights meet in the middle and flash three times in the final second. For steady lights during both quantum travel and combat, enable **Steady warning lights** in the tray.
 
 <p align="center"><img src="docs/mobile-quantum.png" width="720" alt="The mobile quantum display shows distance, progress and the final countdown between two banks of arrival lights"></p>
 
@@ -101,13 +105,13 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 
 | Symptom | First check |
 | --- | --- |
-| A clock or `NO FRAMES` in the pilot's seat | Check the tray status, telemetry setting and passphrase, then choose **Reconnect** (重新连接). The game telemetry service runs locally at `127.0.0.1:2942`. |
+| A clock or `NO FRAMES` in the pilot's seat | Check the tray status, telemetry setting and passphrase, then choose **Reconnect**. The game telemetry service runs locally at `127.0.0.1:2942`. |
 | The phone can't open the link | Select the PC adapter on your phone's subnet. Check for a VPN, virtual adapter, guest Wi-Fi or client isolation. Check private network access in Windows Firewall. |
-| The dashboard opens on the main monitor | Select your monitor under **Display location** (显示位置). Auto-detection looks for a physical 960 × 640 display and falls back to a window if none matches. |
+| The dashboard opens on the main monitor | Select your monitor under **Display location**. Auto-detection looks for a physical 960 × 640 display and falls back to a window if none matches. |
 | `LINK HOLD` or `--` | `LINK HOLD` freezes the last readings while frames are missing. After about 2.5 seconds the clock returns. The `--` symbol marks a missing or invalid reading. |
 | CPU temperature or power is missing | Run `Start-SensorBridge.cmd` from the current folder after a reboot or upgrade. Approve the Windows prompt. If a previous helper is still running, check its path in Task Manager before closing that specific instance. Hardware and driver support varies. |
 
-[Full setup guide (Chinese)](docs/START-HERE.md) · [1.2.1 changes](docs/releases/1.2.1.md#whats-new-in-121) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
+[Full setup guide (Chinese)](docs/START-HERE.md) · [1.3.0 changes](docs/releases/1.3.0.md#whats-new-in-130) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
 <details>
 <summary>All Windows launchers</summary>
@@ -118,8 +122,8 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 | `Start-Desktop.cmd` | Desktop only. Closes the mobile connection and LAN listener. |
 | `Start-Mobile.cmd` | Mobile only. Opens the pairing window for live telemetry. |
 | `Start-Preview.cmd` | Live telemetry in a regular window. |
-| `Start-Demo.cmd` | Full 156-second demo in a window. |
-| `Start-Demo-Screen.cmd` | Full 156-second demo on the selected display. |
+| `Start-Demo.cmd` | Full 220-second demo in a window. |
+| `Start-Demo-Screen.cmd` | Full 220-second demo on the selected display. |
 | `Start-Mobile-Demo.cmd` | A looping mobile-only tour of about 64 seconds. |
 | `Start-1.1-Demo.cmd` | The 60-second takeoff and combat loop retained from 1.1. |
 | `Configure-Telemetry.cmd` | Set a telemetry passphrase or restore automatic detection. |
@@ -145,10 +149,10 @@ npm test
 This install skips the Electron download. Quit any running copy of MERIDIAN from the tray. From the `app` directory, launch the demo using the portable runtime. Adjust the path to match your extracted folder.
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.2.1-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.3.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.2.1`. [Build and verify the portable ZIP](docs/RELEASE.md)
+If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.3.0`. [Build and verify the portable ZIP](docs/RELEASE.md)
 
 </details>
 

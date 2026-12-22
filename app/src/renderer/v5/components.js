@@ -6,6 +6,7 @@ function gradient(x,y,u,v,...stops){
  return g
 }
 function metricWidth(s,size,track=0,font='I',weight=400){
+ if(font==='M'||font==='I'){font='B';weight=500}
  ctx.save();ctx.letterSpacing=track+'px';ctx.font=weight+' '+size+'px '+font+', "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';
  let w=ctx.measureText(s).width;ctx.restore();return w
 }
