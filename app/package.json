@@ -1,10 +1,10 @@
 {
   "name": "meridian-flight-instruments",
   "productName": "MERIDIAN",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "license": "Apache-2.0",
-  "description": "MERIDIAN 1.4.0 LIVE · HORIZON · Desktop & mobile flight instruments",
+  "description": "MERIDIAN 1.4.1 LIVE · HORIZON · Desktop & mobile flight instruments",
   "main": "src/main.cjs",
   "dependencies": {
     "@grpc/grpc-js": "1.14.7",

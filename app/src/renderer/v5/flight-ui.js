@@ -105,7 +105,8 @@ function pilotState(s,t){
  const u=!b.risk?0:quiet?+a.risk:smo(time,.001,.426)*(1-smo(left,.023,.683));
  const press=soft(time,0,.193)*(1-soft(left,.17,.61));
  const pulse=quiet||noFlash?0:bell(mod(time-.064,.732)-.366,.154);
- const alert={u,press,pulse,time,left,mode:quiet?u:soft(time,0,.215)*(1-soft(left,.24,.575))};
+ const restore=quiet||b.releaseAt==null?0:1-smo(t-b.releaseAt*.001,0,.34);
+ const alert={u,press,pulse,time,left,restore,mode:quiet?u:soft(time,0,.215)*(1-soft(left,.24,.575))};
  if(b.risk)q=1;
  const p=smo(q,0,1),dock=low?smo(q,.097,.839):0;
  const settle=quiet?0:bell(dt-1.33,.146);
@@ -202,8 +203,8 @@ function deck(s,z){
  }else bottomRule();
  let a=adjustedBase(s,z);
  if(deep&&calm>0)calmFuel(t,50,'Q-FUEL',s.v.model.resources.qf,calm,s.brief.calmAt/1000);
- else if(alert.u>0){
-   swapDeck(a[0],meter('SPEED',numeric(s.v.model.flight.speedMps),'m/s'),0,alert.u,t)
+ else if(alert.u>0||alert.restore>0){
+   swapDeck(a[0],meter('SPEED',numeric(s.v.model.flight.speedMps),'m/s'),0,max(alert.u,alert.restore),t)
  }else if(deep)swapDeck(b[0],a[0],0,smo(q,.125,.733),t);
  else swapDeck(b[0],a[0],0,smo(q,.367,.87),t);
  footSlot(s.l,1,t,0);footSlot(s.l,2,t,0);
@@ -257,7 +258,7 @@ function verticalStudy(s,z){
      const j=side===1?slot:-(slot+1),i=mod(anchor+j,96),old=bearingStroke(s,i);
      const u=slot/47;
      const k=grow(u);
-     if(k<=.000001){paintLine(old);continue}
+     if(k<=.000001){if(collectMarks)collectMarks[i]=old;else paintLine(old);continue}
      let theta=gap+j*degrees;
      const v=(slot-23.5)/23.5;
      const final=side*(PI/2+v*sweep);
@@ -388,7 +389,7 @@ function accelStudy(s,z){
    const u=n===0?(j+24)/48:n===1?(72-j)/28:(44-j)/20;
    const idx=mod(anchor+j,96);
    const A=bearingStroke(s,idx),k=grow(u,n),kn=sin(PI*k);
-   if(k<=.00001){paintLine(A);continue}
+   if(k<=.00001){if(collectMarks)collectMarks[idx]=A;else paintLine(A);continue}
    const zero=j===0,big=j%6===0,axis=(u-.5)*2;
    const energy=n===2?soft(tip-u,-.016,.026):n===0?cl((abs(a)-abs(axis))*24+1)*+(axis*a>0):0;
    const tint=n===2?color(j%5===4?'#CED3D2':'#68747A',EC,energy):n===0?color(zero?INK:big?METAL:'#66737B',EC,energy):color('#3D474D','#67767A',smo(u,.12,1));
@@ -553,7 +554,13 @@ function protectedRail(s,z){
 function normalSpeed(s,z){
  const {alert,t}=z;
  const p=alert.u;
- if(!p){
+ if(!p&&alert.restore){
+    const k=alert.restore;
+    clip(25,104,503,229,()=>isolate(1-.68*k,()=>{
+      ctx.translate(0,31*k);primary(s,s.l,t,0)
+    }));
+    isolate(k,()=>ln(50,331,50+455*k,331,METAL,2))
+ }else if(!p){
     clip(25,104,503,229,()=>primary(s,s.l,t,0))
  }else{
    clip(31,105,483,225,()=>{
@@ -671,9 +678,10 @@ function rightPanel(s,z){
  else if(z.deep)accelStudy(stable,z);else verticalStudy(stable,z)
 }
 function tickSource(s,z,alpha){
+ const saved=collectMarks;
  collectMarks=[];ctx.save();ctx.globalAlpha*=alpha;
- rightPanel(s,{...z,anchored:true});
- ctx.restore();const saved=collectMarks;collectMarks=null;return saved
+ try{rightPanel(s,{...z,anchored:true});return collectMarks}
+ finally{ctx.restore();collectMarks=saved}
 }
 function deckSplit(u,s,x,g,t){
  if(u<=2.265)return;

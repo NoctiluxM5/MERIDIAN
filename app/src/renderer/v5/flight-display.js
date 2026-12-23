@@ -58,9 +58,9 @@ function slotStrike(labelText,amount,x,y,unit='%',color=INK,align='left',h=46){
 function cruise(t,s,fn){
  flyHdr(s,'FLIGHT','',0);vel(s,t);compass(s);bottom(s,t);if(fn)fn()
 }
-function motionTick(s,j,a,rad,height,col,width,t,x=718,y=270,opacity=1,aligned=false){
+function motionTick(s,j,a,rad,height,col,width,t,x=718,y=270,opacity=1,aligned=false,source=null){
  const head=s.v.model.flight.heading??0,snap=round(head/3.75);
- const i=mod(j+snap,96),A=bearingStroke(s,i);
+ const i=mod(j+snap,96),A=source?.[i]||bearingStroke(s,i);
  if(t<.0001){paintLine(A);return}
  const off=deg(snap*3.75-head),aa=j*TAU/96+off;
  const z=sin(t*PI)**2;
@@ -68,6 +68,14 @@ function motionTick(s,j,a,rad,height,col,width,t,x=718,y=270,opacity=1,aligned=f
  const ra=mix(159,rad,t)+4*z;
  const h=mix(i%8===0?26:i%4===0?16:8,height,t);
  const C=color(color(A.tint,col,t),SIGNAL,z*(i%4===0?.47:.05));
+ if(source){
+   const point=(v,r)=>{
+     const b=mp(x,y,a,r),old=A.point(v);
+     return [mix(old[0],b[0],t),mix(old[1],b[1],t)-10*z]
+   };
+   isolate(mix(A.opacity,opacity,t),()=>ln(...point(0,rad),...point(1,rad-height),C,mix(A.width,width,t)));
+   return
+ }
  const X=aligned?x:mix(718,x,t),Y=aligned?y:mix(270,y,t);
  isolate(mix(1,opacity,t),()=>polar(X,Y,ra,theta,ra-h,theta,C,mix(A.width,width,t)))
 }
@@ -386,9 +394,9 @@ function missileOnly(s,t,fc){
  changeFoot(b,[meter('SPEED',numeric(s.v.model.flight.speedMps),'m/s'),meter('NOISE',amountOf(s.v.model,'NOISE')),b[1],b[2]],f,t)
 }
 const sides=['FRONT','RIGHT','REAR','LEFT'];
-function ringEvent(s,ev,px,wide,warn,t,m0,shots){
+function ringEvent(s,ev,px,wide,warn,t,m0,shots,source=null){
  const x=718-238*wide,y=270+50*wide,r=147-11*wide;
- if(px<=0){compass(s);return}
+ if(px<=0&&!source){compass(s);return}
  for(let q=0;q<4;q++){
    const power=ev.value[q],age=ev.age[q],angle=q*PI/2;
    const down=power===0,hot=down?1:1-soft(age,.69,1.69),delta=bell(age-.13,.104);
@@ -406,10 +414,10 @@ function ringEvent(s,ev,px,wide,warn,t,m0,shots){
      const z=smo(px,.044*abs(k)/12,.938+.057*abs(k)/12);
      const slide=1.96*sin(5.8*t+.52*q)*warn;
      const R=r-12*outward+5*delta+slide;
-     motionTick(s,24*q+j-12,theta,R,h,paint,5.1+hot*.91,z,x,y,1,true)
+     motionTick(s,24*q+j-12,theta,R,h,paint,5.1+hot*.91,z,x,y,1,true,source)
    }
  }
- isolate(1-soft(px,.022,.375),()=>compassFace(s));
+ if(!source)isolate(1-soft(px,.022,.375),()=>compassFace(s));
  isolate(soft(px,.305,.93),()=>{
   for(let q=0;q<4;q++){
     const power=ev.value[q],age=ev.age[q],angle=q*PI/2;
@@ -521,13 +529,24 @@ function battle(s,t,fc,e,drawHit){
  }
  paint(false);
  function paint(handoff){
-   wingTitle(t,ev,s,soft(p,.0,.9),w,m,q,shots);
-   if(!handoff){
+   const seat=e.seatPhase!=null&&!quiet&&!handoff&&t<grow+.642;
+   const f=!handoff&&!seat&&p<1&&s.adaptive?FlightUI.frame(s,t):null;
+   const z=f&&FlightUI.pilotState(f,t);
+   // Both ends of the event use the live instrument, even if the altitude
+   // tape starts to open while the four-face view is still on screen.
+   const source=seat?InstrumentFlow.seatMarks(s,e.seatPhase,fc.faces.map(face=>face.was)):
+     z?.q?FlightUI.tickSource(f,z,1-soft(p,.022,.375)):null;
+   const swap=soft(p,0,.9);
+   if(source&&!seat&&!m&&!z.alert.u){
+     isolate(1-soft(p,0,.34),()=>{StudioParts.titleBar(f);FlightUI.flightLabel(f,z)});
+     isolate(soft(p,.24,.69),()=>wingTitle(t,ev,s,1,w,m,q,shots))
+   }else wingTitle(t,ev,s,seat?1:swap,w,m,q,shots);
+   if(!handoff&&!seat){
     const rest=1-soft(p,.036,.485);
-    shift(rest,-62*(1-rest),0,()=>vel(s,t));
-    shift(1-soft(w,0,.42),0,47*w,()=>bottom(s,t))
+    shift(rest,-62*(1-rest),0,()=>source?FlightUI.normalSpeed(f,z):vel(s,t));
+    shift(1-soft(w,0,.42),0,47*w,()=>source?FlightUI.deck(f,z):bottom(s,t))
    }
-   ringEvent(s,ev,p,w,m,t,q.incoming,shots);
+   ringEvent(s,ev,p,w,m,t,q.incoming,shots,source);
    const pos=ev.value.indexOf(0);
    if(pos>=0)isolate(1-soft(p,0,.247),()=>band(718,270,166,pos*PI/2-.34,pos*PI/2+.34,RED,4));
    if(w>0){

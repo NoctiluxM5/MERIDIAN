@@ -3,6 +3,12 @@
  const base=stage;
  stage=function horizonPanel(h,t,nav){
    const s=h.current,a=s.horizon;
+   if(h.old?.transfer){
+     const from=()=>stage({current:h.old,p:1,old:null},h.old.frozen/1000,null);
+     const to=()=>stage({current:s,p:1,old:null},t,nav);
+     if(nav||s.brief?.life||s.brief?.risk||s.extra?.layer)return to();
+     return InstrumentFlow.paint(h,t,from,to)
+   }
    if(a?.kind==='interrupt'){
      const view={...s,key:'flight',horizon:null,v:{...s.v,notice:null}};
      return QuantumInterrupt(s,t,{},null,()=>base({current:view,p:1,old:null},t,null))

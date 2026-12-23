@@ -6,7 +6,7 @@ const {HardwareSampler}=require('./hardware.cjs');
 const trayLabels=require('./tray-labels.cjs');
 
 const {physical,pick,layout,checkViewport}=require('./displays.cjs');
-const name='MERIDIAN 1.4.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const name='MERIDIAN 1.4.1',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
 app.setAppUserModelId('Meridian.FlightInstruments.Desktop');
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));

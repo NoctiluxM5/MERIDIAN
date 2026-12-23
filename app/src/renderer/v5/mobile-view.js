@@ -270,7 +270,13 @@ function quad(s,t){
     recharge:z.regen==null?0:cl(raw/100)}
  });
  const entry=quiet?1:out(t-s.extra.layer.start*.001,0,.51);
- at(X,Y,.92+.08*entry+min(tall?.23:.11,max(0,H-630)/1800),()=>{ctx.translate(-X,-Y);guardRing(t,states,warning,sa,t-q.incoming,m.ship)});
+ const fromSeat=s.extra.layer.seatPhase!=null&&entry<1&&!warning&&!s.brief?.risk&&!quiet;
+ const bay=fromSeat&&!tall?nativeBays(s):null;
+ const phase=fromSeat?smo(s.extra.layer.seatPhase,.06,.878):0;
+ const start=fromSeat&&tall?portraitBays():null;
+ const x=fromSeat?mix(tall?mix(711,X,phase):bay.xx+mix(711,718,phase)*bay.scale,X,entry):X;
+ const y=fromSeat?mix(tall?mix((H-640)*.39+266,start.two+180*start.k,phase):bay.yy+mix(266,270,phase)*bay.scale,Y,entry):Y;
+ at(x,y,.92+.08*entry+min(tall?.23:.11,max(0,H-630)/1800),()=>{ctx.translate(-X,-Y);guardRing(t,states,warning,sa,t-q.incoming,m.ship)});
  states.forEach((st,i)=>shift(.63+.37*entry,0,(1-entry)*(i===0?-20:20),()=>faceText(st)));
  const k=tall?1.26:cl(W/1120,.89,1.14);
  const risk=s.brief?.risk;
@@ -469,14 +475,22 @@ function uprightClock(s,t){
   type(format(b,0,i===2?' GB':' °C'),RIGHT,y+H*.086,39,INK,'right',.1,500,'B',220)
  }
 }
-function grid(rows,top,bottom){
+function grid(rows,top,bottom,back=null){
  const dy=(bottom-top)/2,w=(RIGHT-LEFT-42)/2;
+ const fit=(value,unit)=>min(83,dy*.414,100*(w-16)/(numw(value,100,8.3)+max(1,unit?.length||0)*53));
  rows.forEach(([key,value,unit],i)=>{
   const x=LEFT+(i%2)*(w+42),y=top+dy*floor(i/2),txt=String(value);
   ln(x,y,x+w,y,HAIR,2);
-  const h=min(83,dy*.414,100*(w-16)/(numw(txt,100,8.3)+max(1,unit?.length||0)*53));
+  const h=fit(txt,unit);
   const baseline=y+dy*.312;
-  if(txt==='OFF'){
+  if(!i&&back){
+   const a=back.fade;
+   // Keep the two live readings one full row apart, even on tall phones.
+   clip(x-2,y+2,w+4,dy-3,()=>{
+     shift(soft(a,.12,.77),0,-dy*(1-a),()=>smallRead('SPEED',back.speed,x,baseline,'m/s',fit(back.speed,'m/s'),25));
+     shift(1-soft(a,.25,.92),0,dy*a,()=>smallRead(key,txt,x,baseline,unit,h,25))
+   })
+  }else if(txt==='OFF'){
    label(key,x,baseline,DIM,'left',25,2.15);
    label(txt,x,baseline+h+17,METAL,'left',h,.8)
   }else smallRead(key,txt,x,baseline,unit,h,25)
@@ -525,7 +539,7 @@ function stackedPilot(s,t){
  if(s.brief.fps){
    at(LEFT-50,start-466,1,()=>{ln(50,465.75,484,465.75,HAIR,1.5);FlightUI.dividerCue(t,s.brief.fps)});
    grid(rows,start+35,H-23)
- }else grid(rows,start,H-23)
+ }else grid(rows,start,H-23,z.alert.restore?{fade:z.alert.restore,speed:numeric(s.v.model.flight.speedMps)}:null)
 }
 function uprightFlight(s,t){
  const l=content(s,t),b=s.boost||{},k=cl(max(b.width||0,b.lock||0,b.ready||0));
@@ -713,6 +727,36 @@ function interrupted(s,t){
    at(0,Y-300,1,()=>flightStars(t,x,y-(Y-300),d,eta,fade*soft(d,0,.69),blur))
  },()=>home?stackedPilot(view,t):native({current:view,p:1,old:null},t,null))
 }
+// Geometry follows the current artboard. No stored screen coordinates
+// or captured bitmaps survive a rotation or cross a phone hinge.
+function handoff(h,t,layout){
+ const s=h.current,old=h.old,ts=old.frozen*.001;
+ const prev={current:old,old:null,p:1},next={current:s,old:null,p:1};
+ const before=nativeBays(old),after=nativeBays(s),bay=portraitBays();
+ const q=layout==='quantum',cut=old.horizon?.kind==='interrupt';
+ const stacked=tall&&(q||old.key==='flight');
+ const from=()=>cut?interrupted(old,ts):stacked?stackedPilot(old,ts):
+   tall?uprightInsert(prev,ts,null):native(prev,ts,null);
+ const to=()=>q?quantum(s,t,null):layout==='stacked'?stackedPilot(s,t):
+   tall?uprightInsert(next,t,null):native(next,t,null);
+ const k=tall?stacked?bay.k:1:before.scale,off=(H-640)*.39;
+ if(q){
+   const g={k,w:W,h:H,x:tall?X+114*k:before.xx+832*k,y:tall?bay.two+261*k:before.yy+351*k,
+     logo:tall?[66,60,18]:[before.xx+66*k,before.yy+60*k,18*k],
+     cx:X,cy:Y-17,zoom:tall?cl(H/970,1.18,1.55):1};
+   return InstrumentFlow.paint(h,t,from,to,g)
+ }
+ const pulse=s.key==='pulse',fly=old.key==='flight',zoom=tall?pulse?1:bay.k:after.scale;
+ const g={k,w:W,h:H,stacked,zoom,
+   x:cut?(tall?X:W*.74):stacked?X:(tall?0:before.xx)+(fly?718:711)*k,
+   y:cut?(tall?H*mix(.553,.51,soft(H,1200,1810)):Y-39):stacked?bay.two+180*k:(tall?off:before.yy)+(fly?270:266)*k,
+   cx:tall?(pulse?680:X):after.xx+(pulse?680:718)*zoom,
+   cy:tall?(pulse?off+263:bay.two+180*zoom):after.yy+(pulse?263:270)*zoom,
+   split:cut?W*.5:(tall?0:before.xx)+508*k,
+   top:stacked?(cut?H*.34:bay.two-12*k):cut?92:(tall?off:before.yy)+91*k,
+   bottom:stacked?(cut?H*.74:bay.start):cut?H-149:(tall?off:before.yy)+460*k};
+ InstrumentFlow.paint(h,t,from,to,g)
+}
 let terrainWasVisible=false;
 function draw(h,t,ms){
  if(dirty)geometry();
@@ -727,15 +771,16 @@ function draw(h,t,ms){
    layout=s.horizon.kind==='interrupt'?'interrupt':transit?'horizon':tall?'stacked':'adaptive'
  }
  else if(s.brief?.risk||s.adaptive&&s.key==='flight'&&!e&&!s.overlay&&!nav){
-    layout=tall&&!e&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&v.dial==='compass'&&(h.p>=1||h.old?.key==='planet')?'stacked':'adaptive'
+    layout=tall&&!e&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&v.dial==='compass'&&(h.p>=1||h.old?.key==='planet'||h.old?.transfer==='fire')?'stacked':'adaptive'
  }
  else if(plain&&!e&&!nav&&['tunnel','align'].includes(s.key))layout='quantum';
  else if(plain&&!e&&!nav&&s.key==='flight'&&(W>=1160||tall)&&v.dial==='compass'&&!v.arrivalBlocked&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&t*1000-s.extra.restore>=1080)layout=tall?'upright':'wide';
- const alarm=terrainWasVisible||s.brief?.risk||s.brief?.life||s.brief?.fc?.threat||v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
+ const alarm=v.alarms?.length||v.proxBand||s.extra?.ann?.major||terrainWasVisible||s.brief?.risk||s.brief?.life||s.brief?.fc?.threat||v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
  terrainWasVisible=!!s.brief?.risk;
  const welcome=s.overlay?.kind==='welcome'&&s.overlay.ship;
  const organic=welcome||s.brief?.gun?.plan;
- const carried=layout==='interrupt'||was==='interrupt'||layout==='horizon'&&!!s.horizon?.trip||was==='horizon'&&layout==='adaptive';
+ const carried=h.old?.transfer||layout==='interrupt'||was==='interrupt'||layout==='horizon'&&!!s.horizon?.trip||
+   was==='horizon'&&layout==='adaptive'||layout==='shield'&&e.seatPhase!=null;
  if(alarm||quiet||organic||carried)fadeFrom=null;
  if(was!==layout){
    if(was&&!quiet&&!alarm&&!organic&&!carried){
@@ -759,6 +804,7 @@ function draw(h,t,ms){
     if(tall)uprightInsert(bed,t,nav);else native(bed,t,nav);
     Boarding.paint(s.overlay,t,W,H)
    }else if(layout==='clock')(tall?uprightClock:standby)(s,t);
+   else if(h.old?.transfer&&!alarm&&!e&&!nav&&['classic','adaptive','stacked','quantum'].includes(layout))handoff(h,t,layout);
    else if(layout==='quantum')quantum(s,t,h.old);
    else if(layout==='interrupt')interrupted(s,t);
    else if(layout==='shield')quad(s,t);
@@ -776,10 +822,9 @@ function draw(h,t,ms){
    if(fadeFrom){
     const a=smo(ms-start,0,layout==='shield'?248:397);
     if(a>=1){fadeFrom=null;return}
-    const h=H*1.21*(1-a);
-    ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,h-.21*H);ctx.lineTo(0,h);ctx.closePath();ctx.clip();
-    ctx.resetTransform();ctx.globalAlpha=1-soft(a,.13,.89);ctx.drawImage(fadeFrom,0,0);ctx.restore();
-    isolate(.75*sin(PI*a),()=>ln(0,h,W,h-.21*H,SIGNAL,2))
+    // A new layout may have its own continuous animation. Do not cut
+    // across it with an independent diagonal wipe or luminous scan line.
+    ctx.save();ctx.resetTransform();ctx.globalAlpha=1-a;ctx.drawImage(fadeFrom,0,0);ctx.restore()
    }
   });
   FlightUI.proximityBand(s,t,W)

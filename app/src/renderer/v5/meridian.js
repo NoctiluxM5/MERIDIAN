@@ -1,5 +1,5 @@
 'use strict';
-// MERIDIAN 1.4.0 / master outlines in optical units. Render this geometry directly
+// MERIDIAN 1.4.1 / master outlines in optical units. Render this geometry directly
 // at each size. Two open peaks share a baseline and angle at every size.
 const Meridian=(()=>{
  const symbol='M-108 63L-28 -63L9 -5M-9 63L71 -63L108 -5';

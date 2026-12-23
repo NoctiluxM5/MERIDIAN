@@ -73,7 +73,7 @@ class Briefing {
  constructor(){this.reset()}
  reset(){
   this.last=-Infinity;this.fps=new ServerRate();this.contract=new ContractTrack();
-  this.risk=false;this.entry=this.clear=-Infinity;this.mode=this.prior=null;
+  this.releaseAt=null;this.risk=false;this.entry=this.clear=-Infinity;this.mode=this.prior=null;
   this.calm=false;this.calmAt=-Infinity;this.gun=null;this.life=null;this.modeAt=-Infinity;
  }
  ingest(m,now){
@@ -89,6 +89,11 @@ class Briefing {
   }else this.life.place=l.place;
  }
  route(m,v,now,a,cues,overlay,key){
+  // Gear suppression cancels PULL UP on this packet. Only the return
+  // of the live speed readout is animated, never a stale warning.
+  if(this.risk&&a?.gearInhibit&&a.agl!=null&&!m.flags.landed)this.releaseAt=now;
+  if(!a?.gearInhibit||a.agl==null||m.flags.landed||key!=='flight'||v.alarms.length||
+     v.proxBand||overlay||cues.instrument.layer(now)||now-this.releaseAt>=340)this.releaseAt=null;
   if(!a||a.gearInhibit||a.agl==null||a.vertical==null&&!a.risk||m.flags.landed){
    this.risk=false;this.entry=this.clear=-Infinity
   }else if(a.risk!==this.risk){
@@ -129,7 +134,8 @@ class Briefing {
   const steady=['pulse','park','eva','flight'].includes(s.key)&&!s.overlay&&!x.layer&&!life&&!gun&&!contract&&
     !v.notice&&!v.arrivalBlocked&&!v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
   const fps=this.fps.display(now,!steady);
-  return {life,contract,gun,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
+  const releaseAt=steady&&!v.alarms.length&&a?.gearInhibit&&this.releaseAt!=null&&now-this.releaseAt<340?this.releaseAt:null;
+  return {life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
     anchor:this.anchor,calmAt:this.calmAt,calm:this.calm,fps,trace:a?.mode==='DEEP'||this.prior==='DEEP'?adaptive.hist:null}
  }
 }

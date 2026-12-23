@@ -1,6 +1,6 @@
-# MERIDIAN 1.4.0 LIVE · 构建与验证
+# MERIDIAN 1.4.1 LIVE · 构建与验证
 
-HORIZON 的应用清单与依赖锁文件使用 `1.4.0`，本次交付为独立的 Windows x64 便携包与源码快照。公开发行记录以仓库 Releases 为准。
+HORIZON 的应用清单与依赖锁文件使用 `1.4.1`，本次交付为独立的 Windows x64 便携包与源码快照。公开发行记录以仓库 Releases 为准。
 
 ## 首次整理仓库
 
@@ -21,21 +21,21 @@ python tools/check_repo.py
 ## 本地重建
 
 1. 使用 Node.js 24、npm 和 Python 3.10 或更高版本；在 `app` 目录执行 `npm ci --ignore-scripts --no-fund --no-audit` 与 `npm test`。`--ignore-scripts` 只用于测试与打包，不下载 Electron 二进制。
-2. 准备一个兼容的 Windows x64 底包 ZIP（本次使用 1.3.0 便携包），选择与源文件不同的输出位置。底包中的运行环境由 `tools/base-runtime.json` 固定，`ws` 与 `qrcode-terminal` 由 `tools/mobile-runtime.json` 固定。
+2. 准备一个兼容的 Windows x64 底包 ZIP（本次使用 1.4.0 便携包），选择与源文件不同的输出位置。底包中的运行环境由 `tools/base-runtime.json` 固定，`ws` 与 `qrcode-terminal` 由 `tools/mobile-runtime.json` 固定。
 3. 用 Python 3.10+ 在仓库根目录执行以下命令（把底包路径换成你的实际位置）：
 
 ```sh
-python tools/package.py ../MERIDIAN-1.3.0-LIVE-win-x64.zip
-python tools/verify.py dist/MERIDIAN-1.4.0-LIVE-win-x64.zip
+python tools/package.py ../MERIDIAN-1.4.0-LIVE-win-x64.zip
+python tools/verify.py dist/MERIDIAN-1.4.1-LIVE-win-x64.zip
 ```
 
 脚本读取底包中列入 `tools/base-runtime.json` 的 1,242 个条目，并从本地 `app/node_modules` 选取 `tools/mobile-runtime.json` 锁定的 30 个文件，逐一检查 SHA-256，再放入当前项目的 18 个启动脚本、程序代码、字体、协议、文档、`LICENSE`、`NOTICE`、`TRADEMARK.md` 以及 `third_party/sensor-runtime/` 中的许可清单与全文，写入新的 `INTEGRITY-SHA256.txt`。输出已存在时可以用 `--out` 指定新文件，或先归档旧输出。
 
 这是一套使用已有运行环境的组装流程。它不会重新编译 Electron、`SensorBridge.exe` 或其他本机库。修改 C# 文件需要另行编译桥接程序并刷新相应底包哈希。升级 Electron 或依赖时，应先在独立的 Windows 环境中检查新运行库并审阅哈希差异，再更新清单。当前脚本只适配随附的运行环境。源码归档本身不包含 Electron 二进制；如果在本机从源码打开图形界面，需要使用已有的匹配版本。
 
-## 1.4.0 验收
+## 1.4.1 验收
 
-本次运行的 `npm test` 合计 191 项，覆盖遥测与回环连接、桌面与移动端、控制菜单、起降、近地提醒、量子航行和异常退出。使用模拟输入，不需要游戏账号。对解压后的便携版可将环境变量 `MERIDIAN_TEST_APP` 设为该目录内 `runtime/resources/app` 的绝对路径，然后在源码目录执行 `npm --prefix app test`。`tools/verify.py` 核对清单、源码、启动脚本、离线观测表、依赖和版本。实机测试请隐去配对信息和个人数据。
+本次运行的 `npm test` 合计 209 项，覆盖遥测与回环连接、桌面与移动端、控制菜单、起降、近地提醒、量子航行和异常退出。使用模拟输入，不需要游戏账号。对解压后的便携版可将环境变量 `MERIDIAN_TEST_APP` 设为该目录内 `runtime/resources/app` 的绝对路径，然后在源码目录执行 `npm --prefix app test`。`tools/verify.py` 核对清单、源码、启动脚本、离线观测表、依赖和版本。实机测试请隐去配对信息和个人数据。
 
 | 实机检查 | 预期结果 |
 | --- | --- |
@@ -57,7 +57,7 @@ python tools/verify.py dist/MERIDIAN-1.4.0-LIVE-win-x64.zip
 
 ## 交付与隐私
 
-便携文件名为 `MERIDIAN-1.4.0-LIVE-win-x64.zip`，源码快照为 `MERIDIAN-1.4.0-Source.zip`。在本机计算成品 SHA-256 后再发布。源码归档仅从已审阅的 Git 树导出，排除依赖目录、账户信息、网络票据、配置、传感器快照、原始回放和开发日志。
+便携文件名为 `MERIDIAN-1.4.1-LIVE-win-x64.zip`，源码快照为 `MERIDIAN-1.4.1-Source.zip`。在本机计算成品 SHA-256 后再发布。源码归档仅从已审阅的 Git 树导出，排除依赖目录、账户信息、网络票据、配置、传感器快照、原始回放和开发日志。
 
 ## 安全与支持
 

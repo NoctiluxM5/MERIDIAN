@@ -67,6 +67,7 @@ class Motion {
    this.clear()
  }
  clear(){
+   this.presented=this.previous=null;
    this.adaptive?.reset();
    this.flash=null;this.blocked=0;this.armTime=null;this.overlay=null;
    this.thermals=[];this.envCooldown=0;this.tempCooldown=0;this.pressureSince=null;this.lowAir=false;this.previousBreathable=null;
@@ -174,6 +175,31 @@ class Motion {
    }
    if(!history.length||now-history[history.length-1].at>=48)history.push({at:now,T})
  }
+ // Keep the last *displayed* layout across the router's confirmation window.
+ // Never delay a real page change to finish a decorative transition.
+ handoff(key,v,now){
+   const frame=this.presented,s=frame?.current;
+   if(!s||s.key!==this.active||now-frame.time>250||now<frame.time||
+     s.v.stale||s.v.proxBand||s.v.alarms.length||s.overlay||s.extra.layer||
+     s.brief.risk||s.brief.life||s.brief.fc?.threat||s.extra.ann?.major)return;
+   const code=m=>m?.ship?.code||m?.ship?.name;
+   if(v.home!=='foot'&&(!code(v.model)||code(v.model)!==code(s.v.model)))return;
+   let transfer;
+   if(key==='tunnel'&&s.key==='flight'&&s.v.dial==='compass'&&!s.horizon&&
+       s.adaptive&&['DEEP','ALT','LOW'].includes(s.adaptive.mode)){
+     const eta=v.model.quantum?.etaSeconds;
+     const settled=s.adaptive.mode==='DEEP'&&frame.time-s.brief.modeAt>=1340;
+     transfer=Number.isFinite(eta)&&eta<2.2?'direct':settled?'load':'blend'
+   }
+   if(v.home==='foot'&&key==='pulse'&&(s.horizon?.kind==='interrupt'||
+      (!s.horizon&&s.key==='flight'&&s.adaptive&&s.v.dial==='compass')))transfer='pulse';
+   if(s.brief.gun&&(key==='flight'&&v.home==='pilot'&&v.dial==='compass'||v.home==='foot'&&key==='pulse')){
+     const ready=s.brief.gun.interrupted||frame.time-s.brief.gun.entered>=3540;
+     transfer=ready?'fire':'blend'
+   }
+   if(!transfer)return;
+   return {...s,transfer,frozen:frame.time,brief:s.brief.fc?{...s.brief,fc:{...s.brief.fc}}:s.brief}
+ }
  step(m,now){
    const b=this.router;
    if(m&&m.context?.epoch!=null&&this.epoch!==m.context.epoch){
@@ -184,7 +210,8 @@ class Motion {
    const incoming=!!m&&b.last===now&&(last!==now||seq!==b.seq);
    if(!m&&b.last===-Infinity)this.brief.reset();
    if(incoming)this.brief.ingest(m,now);
-   if(incoming&&b.desired(m)!=='pilot')this.adaptive?.reset();
+   // A candidate can bounce back within 300 ms. Keep the last accepted
+   // instrument during that window. AdaptivePilot itself expires at 500 ms.
    if(incoming&&b.candidate)this.brief.contract.cue=this.brief.contract.finish=null;
    const accepted=incoming&&b.page===m;
    const v=b.view(now),model=v.model,prev=this.prevView,old=this.prevModel;
@@ -272,7 +299,27 @@ class Motion {
      let duration=exiting?300:key==='planet'?570:key==='hit'?265:key==='health'?288:key==='tunnel'?720:key!==base?362:704;
      if(v.stale||key==='clock')duration=360;
      this.previous=this.active&&prev?{key:this.active,v:prev,at:this.started,beats:this.beats,boost:this.lastThrust,g:this.lastG}:null;
+     const prior=this.handoff(key,v,now);
+     if(prior){
+       this.previous=prior;
+       duration={load:1140,direct:210,blend:395,pulse:820,fire:840}[prior.transfer]
+     }
+     this.presented=null;
      this.started=now;this.active=key;this.dur=duration
+   }
+   if(this.previous?.transfer){
+     const ctl=this.cues.instrument,layer=ctl.layer(now),prior=this.previous;
+     // A real hit can arrive part way through a seat change. Pass the ring
+     // phase, never the previous seat's readings, into the live shield layer.
+     if(layer?.id==='quad'&&layer.start===now&&prior.transfer==='fire'&&
+        key==='flight'&&!layer.from&&!layer.fromMissile&&!v.stale){
+       layer.seatPhase=Math.min(1,Math.max(0,(now-this.started)/this.dur))
+     }
+     if(v.stale||v.arrivalBlocked||v.proxBand||v.alarms.length||this.overlay||layer||this.cues.ann?.major||
+        prior.transfer==='load'&&Number.isFinite(model?.quantum?.etaSeconds)&&model.quantum.etaSeconds<=1.25||
+        model?.life||this.adaptive?.current?.risk||ctl.threat||this.horizon?.active||
+        v.home!=='foot'&&(model?.ship?.code||model?.ship?.name)!==
+         (prior.v.model.ship?.code||prior.v.model.ship?.name))this.previous=null
    }
    this.prevView=v;this.prevModel=model;this.lastThrust=this.thrust.sample(now);this.lastG=this.g;
    if(now-this.started>=this.dur)this.previous=null
@@ -289,6 +336,7 @@ class Motion {
      current.v={...v,model:{...v.model,flight:{...v.model.flight,heading:extra.lastHeading}}};
    current.brief=this.brief.sample(current,now,this.adaptive,this.cues.instrument);
    current.horizon=this.horizon?.read(current,now);
+   if(!this.previous&&!current.v.stale&&current.v.model)this.presented={current,time:now};
    return {current,old:this.previous,p:this.previous?Math.min(1,Math.max(0,(now-this.started)/this.dur)):1}
  }
 }

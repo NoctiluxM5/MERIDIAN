@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is the paired read-only channel.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.4.0 DEMO':'MERIDIAN 1.4.0 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.4.1 DEMO':'MERIDIAN 1.4.1 LIVE');
 const reel=showcase&&window.mobileMode?.random?new BoardingReel():null;
 let engine=new Motion(),cursor=-1,timebase=null,visible=false,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='';
 let animation=0,loaded=false,reported=false,protectedView=false;
