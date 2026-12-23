@@ -1,37 +1,37 @@
-name: 仪表异常
-description: 报告数值、触发条件或动画问题
+name: 仪表异常 · Dashboard issue
+description: 报告数值、触发条件或动画问题 · Report readings, triggers or animation problems
 title: "[仪表] "
 body:
   - type: markdown
     attributes:
-      value: 请勿提交配对码、局域网地址、密码、口令、个人日志、原始帧或未脱敏的完整截图。
+      value: 请勿提交配对码、局域网地址、密码、口令、个人日志、原始帧或未脱敏的完整截图。 Keep QR codes, addresses, credentials, logs, raw frames and personal data private.
   - type: input
     id: version
     attributes:
-      label: MERIDIAN 版本、游戏版本与屏幕缩放
+      label: MERIDIAN 版本、游戏版本与屏幕缩放 / App and game versions, scaling
     validations:
       required: true
   - type: dropdown
     id: mode
     attributes:
-      label: 模式
+      label: 模式 / Mode
       options:
         - LIVE
         - DEMO
-        - 两者都有
+        - 两者都有 / Both
   - type: input
     id: device
     attributes:
-      label: 输出方式、设备、浏览器版本和窗口比例
-      placeholder: 手机单独显示 / 双端同时显示 / 桌面副屏
+      label: 输出、设备、主题、浏览器与画幅 / Output, device, theme, browser and aspect ratio
+      placeholder: 手机 Mobile / 双端 Both / 副屏 Desktop
   - type: textarea
     id: reproduce
     attributes:
-      label: 当时的动作、页面、期望表现与实际表现
-      placeholder: 例如驾驶席从 SCM 切入 NAV，随后右侧航向盘…
+      label: 复现步骤、页面、预期与实际表现 / Steps, screen, expected and actual result
+      placeholder: 例如驾驶席从 SCM 切入 NAV，随后右侧航向盘… / Switching from SCM to NAV in the pilot’s seat…
     validations:
       required: true
   - type: textarea
     id: trace
     attributes:
-      label: 可选的演示秒数或匿名化数值
+      label: 可选的演示秒数或匿名化数值 / Optional demo time or anonymised readings

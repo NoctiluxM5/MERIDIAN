@@ -115,6 +115,12 @@ class Motion {
      if(this.overlay?.kind==='welcome')this.overlay=null;
      return
    }
+   const ticket=m.boarding;
+   // The host has already debounced a real exit. A display may have missed
+   // the last frames on foot while the new pilot page was stabilising.
+   if(this.offSince!=null&&ticket?.edition&&ticket.id!==this.lastBoardId&&ticket.age<=2200){
+     this.boarded=false;this.shipSeen=-1e6
+   }
    this.offSince=null;
    if(this.shipSeen<0)this.shipSeen=now;
    if(this.boarded)return;
@@ -123,16 +129,19 @@ class Motion {
       !m.flags?.landed&&Math.abs(m.flight?.speedMps||0)>45){
      this.boarded=true;return
    }
-   const name=m.ship?.name?.trim();
+   const ship=typeof Fleet!=='undefined'?Fleet.lookup(m.ship):null;
+   const exclusive=BoardingStyles.special(ship);
+   const name=m.ship?.name?.trim()||(exclusive?ship.model:'');
    if(!name)return;
    this.boarded=true;
-   if(now-this.shipAt<7500||v.proxBand||v.alarms.some(z=>/^(MISSILE|HP |HULL )/.test(z)))return;
-   const ticket=m.boarding;
-   // A resumed display must not replay an old welcome. A late renderer joins in phase.
-   if(ticket && (this.lastBoardId===ticket.id || ticket.age>2200))return;
+   // With a new host-confirmed Executive visit, avoid imposing a second
+   // 7.5-second cooldown. Keep the usual reconnect and alert protections.
+   if(now-this.shipAt<7500&&!(exclusive&&ticket?.edition))return;
+   if(v.proxBand||v.alarms.some(z=>/^(MISSILE|HP |HULL )/.test(z)))return;
+   if(ticket&&(this.lastBoardId===ticket.id||ticket.age>2200))return;
    if(ticket)this.lastBoardId=ticket.id;
-   const ship=typeof Fleet!=='undefined'?Fleet.lookup(m.ship):null;
-   const style=ticket?.style||(m.source==='demo'?(this.demoVisits++%2?'02':'A'):(Math.random()<.5?'A':'02'));
+   const demoIndex=!ticket&&m.source==='demo'?this.demoVisits++:null;
+   const style=BoardingStyles.resolve(ship,ticket,demoIndex);
    const length=ship?Math.round(2640+760*cl((ship.span-440)/440)):[...name].length>15?3160:2830;
    const start=ship&&ticket?now-Math.max(0,ticket.age-CFG.stable):now;
    this.shipAt=now;

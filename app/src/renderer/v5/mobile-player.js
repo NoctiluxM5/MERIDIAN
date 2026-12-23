@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is the paired read-only channel.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.4.2 DEMO':'MERIDIAN 1.4.2 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.5.0 DEMO':'MERIDIAN 1.5.0 LIVE');
 const reel=showcase&&window.mobileMode?.random?new BoardingReel():null;
 let engine=new Motion(),cursor=-1,timebase=null,visible=false,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='';
 let animation=0,loaded=false,reported=false,protectedView=false;
@@ -46,6 +46,7 @@ function drive(ms){
  return [engine.sample(ms),ms/1000]
 }
 
+if(reel)DisplayTheme.watch(()=>{reel.rendered=-1});
 function schedule(){
  if(visible&&loaded&&!animation)animation=requestAnimationFrame(draw)
 }
@@ -56,7 +57,6 @@ function draw(){
  const ms=performance.now();
  if(reel&&!reel.cue)return;
  if(reel?.cue.held&&reel.rendered===reel.revision&&ms-frameAt<140)return;
- if(reel)reel.rendered=reel.revision;
  const rest=engine.active==='clock'&&ms-engine.started>1100&&!showcase;
  if(ms-frameAt<1000/(rest?24:60)-1.1)return;
  frameAt=ms;timebase??=ms;
@@ -73,6 +73,7 @@ function draw(){
   const geom=MobileView.draw(history,t,ms);
   count++;
   if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
+  if(reel)reel.rendered=reel.revision;
   window.__monitorStats={...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
    link:signals.status,fps:measured,transition:history.p<1,...geom};
   if(scene!==lastPage){mon.report({id:scene});lastPage=scene}

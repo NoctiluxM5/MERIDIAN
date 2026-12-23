@@ -1,4 +1,5 @@
 'use strict';
+const styles=require('./renderer/v5/boarding-styles.js');
 // One controller per demo. The PC retains the order and sends only a single
 // catalogue record and its local playback age to each read-only renderer.
 const roster=require('./renderer/v5/fleet-data.js');
@@ -6,7 +7,7 @@ const PERIOD=3800,POSE=1500;
 class BoardingReview {
  constructor(notify,{random=Math.random,now=()=>performance.now()}={}){
    this.notify=notify;this.random=random;this.now=now;
-   this.choices=roster.map(()=>random()<.5?'A':'02');
+   this.choices=roster.map(ship=>styles.pick(styles.options(ship),random()));
    this.decks=[];this.page=-1;this.round=0;this.index=0;
    this.active=false;this.held=false;this.timer=null;
    this.serial=0;this.nextRound();this.reset()
@@ -31,8 +32,8 @@ class BoardingReview {
    this.serial++;
    const deck=this.decks[this.page];
    this.id=deck.order[this.index];
-   const base=this.choices[this.id];
-   this.style=deck.round%2?base:(base==='A'?'02':'A');
+   const pool=styles.options(roster[this.id]),base=pool.indexOf(this.choices[this.id]);
+   this.style=pool[(base+deck.round-1)%pool.length];
    this.offset=this.held?POSE:0;this.at=this.now()
  }
  elapsed(){
@@ -70,9 +71,11 @@ class BoardingReview {
      }
      case 'hold':
        this.held=!this.held;this.offset=POSE;this.at=this.now();break;
-     case 'swap':
-       this.style=this.style==='A'?'02':'A';
-       this.serial++;this.offset=this.held?POSE:0;this.at=this.now();break;
+     case 'swap':{
+       const pool=styles.options(roster[this.id]);
+       this.style=pool[(pool.indexOf(this.style)+1)%pool.length];
+       this.serial++;this.offset=this.held?POSE:0;this.at=this.now();break
+     }
      case 'replay':
        this.held=false;this.serial++;this.offset=0;this.at=this.now();break;
      default:return

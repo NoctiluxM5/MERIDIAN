@@ -66,7 +66,7 @@
    const left=Math.ceil(remaining/1000),clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
    if($('seconds'))$('seconds').textContent=clock;
    else $('time').innerHTML='<strong id="seconds">'+clock+'</strong>remaining';
-  }else $('time').textContent=ok?'Paired · You can close this window':state.error?'Check network':'MERIDIAN    /    1.4.2';
+  }else $('time').textContent=ok?'Paired · You can close this window':state.error?'Check network':'MERIDIAN    /    1.5.0';
   if(t<1&&!document.hidden)raf=requestAnimationFrame(paint)
  }
  function render(v){

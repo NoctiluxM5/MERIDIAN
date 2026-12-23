@@ -1,6 +1,6 @@
-**简体中文** · [English](README.en.md)　　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip)**　·　[快速开始](#第一次使用)　·　[更新记录](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.2)
+**简体中文** · [English](README.en.md)　　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.5.0/MERIDIAN-1.5.0-LIVE-win-x64.zip)**　·　[快速开始](#第一次使用)　·　[更新记录](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.5.0)
 
-![MERIDIAN 1.4.2 LIVE · HORIZON](docs/horizon/horizon.gif)
+![MERIDIAN 1.5.0 LIVE · HORIZON](docs/horizon/horizon.gif)
 
 **把《星际公民》的飞行仪表放在手边。** MERIDIAN 在 Windows 上只读连接游戏。驾驶、跃迁、进入炮塔，仪表随你切换。桌面副屏、手机、平板可以共用一条遥测连接，移动端扫码即用。
 
@@ -8,7 +8,7 @@
 
 ## 从 Fury 到 Javelin
 
-登上 Fury，短小的机身停在画面中央。换成 Javelin，狭长的舰艏与舰尾几乎横贯整块屏幕。**17 家厂商、184 个型号、两套登舰动画**，船名、剪影和推进器尾迹随舰型排布。下面是用程序的模拟遥测渲染的六艘船。
+登上 Fury，短小的机身停在画面中央。换成 Javelin，狭长的舰艏与舰尾几乎横贯整块屏幕。**17 家厂商、192 个型号**，船名、剪影和推进器尾迹随舰型排布。600i 和 F8C 行政版登舰时，从五套专属动画中随机播放一套。其他型号沿用两套常规动画。下面是用程序的模拟遥测渲染的六艘船。
 
 <p align="center"><img width="48%" src="docs/horizon/fury.png" alt="Mirai · Fury">
 <img width="48%" src="docs/horizon/scorpius.png" alt="RSI · Scorpius"></p>
@@ -42,7 +42,7 @@
 
 ## 从炮手席看本舰
 
-坐进炮塔，先看舰体轮廓，再看武器编组、可用数与射击模式。**102 张本舰俯视图**也用于四面护盾页。没有匹配图形时，仪表沿用通用图标。轮廓用于辨认本舰，不指示具体炮塔位置。
+坐进炮塔，先看舰体轮廓，再看武器编组、可用数与射击模式。**188 个型号的本舰俯视图**也用于四面护盾页。没有匹配图形时，仪表沿用通用图标。轮廓用于辨认本舰，不指示具体炮塔位置。
 
 <p align="center"><img width="48%" src="docs/horizon/gunner.png" alt="Idris-M 炮手入座与本舰俯视轮廓">
 <img width="48%" src="docs/horizon/fire-control.png" alt="炮手火控、武器编组与护盾读数"></p>
@@ -63,9 +63,32 @@
 
 </details>
 
+## 同一段航程，两种底色
+
+桌面副屏可以留在深色，手边的平板换成 **Horizon Light**。切换时，航向、速度和加力余量留在原位，当前动画接着播放。两端默认深色，分别记住上次的选择。
+
+<p align="center"><img src="docs/horizon/flight-light.gif" width="540" alt="浅色飞行仪表上的航向盘、速度和加力余量随飞行变化"></p>
+
+电脑端在托盘的「桌面主题」中选择。手机或平板轻点仪表，打开「Display options → Theme」。移动端偏好保存在当前浏览器的这个站点下。
+
+<details>
+<summary>沿途一瞥 · Orison、Levski 与两艘行政版</summary>
+
+量子航行结束，穿梭机掠过 Orison 的浮空平台，或是一艘小船从 Levski 的矿井里飞出。抵达画面短暂停留，随后回到飞行仪表。
+
+<p align="center"><img width="48%" src="docs/horizon/orison.gif" alt="浅色主题下 Orison 的浮空平台与飘落的花瓣"> <img width="48%" src="docs/horizon/levski.gif" alt="深色主题下小型飞船从 Levski 矿井升空"></p>
+
+Origin 600i 和 Anvil F8C 行政版各有五套登舰动画。实机登舰时，桌面和手机会看到同一套。运行 `Start-Random-Boarding.cmd`，从托盘选船并定格，按 **V** 换构图，按 **R** 重播。
+
+<p align="center"><img width="48%" src="docs/horizon/600i-executive.gif" alt="Origin 600i 行政版浅色登舰动画"> <img width="48%" src="docs/horizon/f8c-executive.gif" alt="Anvil F8C 行政版深色登舰动画"></p>
+
+以上五段动图均由 1.5 仪表使用模拟遥测绘制。
+
+</details>
+
 ## 第一次使用
 
-在游戏电脑上下载 [`MERIDIAN-1.4.2-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
+在游戏电脑上下载 [`MERIDIAN-1.5.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.5.0/MERIDIAN-1.5.0-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
 
 **想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 220 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
 
@@ -172,13 +195,15 @@
 
 | 现象 | 先检查这里 |
 | --- | --- |
+| 双击后没有窗口，进程随即退出 | 将原 ZIP 完整解压到自己可写的新目录，避开原先受限的父目录。运行 `Check-Startup.cmd` 可校验文件并查看 Windows 目录权限。 |
+| 桌面仪表连续退出后暂停 | 检查本地日志，再从托盘开启「桌面副屏」。已配对的移动端可以继续使用。 |
 | 在驾驶席仍只显示时钟或 `NO FRAMES` | 查看托盘连接状态，检查遥测开关与口令，再选「Reconnect」。游戏遥测地址为本机 `127.0.0.1:2942`。 |
 | 扫码后网页打不开 | 选择与手机同网段的电脑网卡，避开 VPN 和虚拟网卡。检查访客网络隔离、路由器客户端隔离和防火墙专用网络权限。 |
 | 仪表显示在主屏窗口 | 从「Display location」手动指定副屏。自动模式按 960 × 640 物理像素识别，找不到匹配屏幕时会回到窗口模式。 |
 | 出现 `LINK HOLD` 或 `--` | 前者表示暂时没有新帧，仪表先冻结读数，约 2.5 秒后回到待机。后者表示该项数据缺失或无效。 |
 | CPU 温度或功耗缺失 | CPU 温度和封装功耗缺失时，先在待机页查看托盘提示。重启电脑或换到新目录后，从当前解压目录运行一次 `Start-SensorBridge.cmd` 并确认 Windows 权限请求。若旧版桥仍在运行，先在任务管理器核对它的文件位置，仅结束自己旧版目录中的 `SensorBridge.exe`。本版不会自动结束其他进程或创建开机任务。 |
 
-[完整使用指南](docs/START-HERE.md) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
+[完整使用指南](docs/START-HERE.md) · [1.5.0 更新说明](docs/releases/1.5.0.md) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
 <details>
 <summary>全部启动脚本</summary>
@@ -224,10 +249,10 @@ npm test
 上述安装会跳过 Electron 下载。先从托盘退出已运行的 MERIDIAN，再从 `app` 目录调用便携包中的运行程序。请按实际解压位置修改路径。
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.4.2-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.5.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.4.2`。[构建和校验便携包](docs/RELEASE.md)
+如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.5.0`。[构建和校验便携包](docs/RELEASE.md)
 
 </details>
 

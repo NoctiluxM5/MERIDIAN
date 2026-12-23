@@ -39,7 +39,7 @@ function bearingStroke(s,i){
  const fade=1-soft(off,lim-mix(19,6,k),lim)*soft(k,0,.19);
  const main=i%8===0,sub=i%4===0;
  const h=(main?26:sub?16:8)+heat*5*bell(z,36)+density*(main?3:1);
- const tint=color(main?INK:sub?METAL:'#77828A',SIGNAL,cl(.93*heat*bell(z,50)+.93*bell(z,5.7)));
+ const tint=color(main?INK:sub?METAL:themeColor('#77828A','#7E8996'),SIGNAL,cl(.93*heat*bell(z,50)+.93*bell(z,5.7)));
  return lineCircle(718,cy,deg(z),r,r-h,tint,main?3.65:sub?2.6:1.75,fade)
 }
 function compassFace(s){
@@ -47,7 +47,7 @@ function compassFace(s){
  const cx=718,r=159+90*k**3,top=111,cy=top+r,lim=180-135*k;
  const density=soft(k,.52,.99);
  if(finite(f.heading)){
-   arc(cx,cy,r-1,deg(-90-lim),deg(-90+lim),color('#34393F','#626B72',density),1.26);
+   arc(cx,cy,r-1,deg(-90-lim),deg(-90+lim),color(themeColor('#34393F','#B9C1CC'),themeColor('#626B72','#8F969E'),density),1.26);
    for(let b=0;b<360;b+=30){
      let z=mod(b-f.heading+180,360)-180,card=b%90===0;
      if(abs(z)>lim||(!card&&density<.001))continue;
@@ -82,9 +82,9 @@ function reserve(t,s){
    const slant=2.22+11.6*B+6.45*R*(1-B);
    const w=4.15+6.15*A+3.95*R;
    const flash=max(.94*entry,done,.88*regen*el,.56*B*el);
-   const orange=color('#FF571F','#FF7A36',.25*B*el);
-   const active=color(color('#C9D0D2',orange,max(ignition,B,R)),'#FFF7E2',flash);
-   const empty=color('#353D42','#292F33',B);
+   const orange=color(themeColor('#FF571F','#D84B18'),themeColor('#FF7A36','#E14D0E'),.25*B*el);
+   const active=color(color(themeColor('#C9D0D2','#45515B'),orange,max(ignition,B,R)),themeColor('#FFF7E2','#232E38'),flash);
+   const empty=color(themeColor('#353D42','#C1CAD1'),themeColor('#292F33','#C9D0D8'),B);
    // Cut the blades parallel to the two horizontal rails.
    ctx.beginPath();ctx.moveTo(x-slant-w/2,y+h);ctx.lineTo(x+slant-w/2,y-h);ctx.lineTo(x+slant+w/2,y-h);
    ctx.lineTo(x-slant+w/2,y+h);ctx.closePath();ctx.fillStyle=color(empty,active,phase);ctx.fill()
@@ -133,9 +133,9 @@ function arrivalBar(eta,hot){
        let x=maxlen-a,w=q*thick;
        const tip=bell((x-(maxlen-lead))-.52*step,29)*(1-locked);
        const warmth=.66+.34*level;
-       let col=color(color('#883118','#FF5921',warmth),'#FFE7BC',tip*.91);
+       let col=color(color(themeColor('#883118','#E5A185'),'#FF5921',warmth),themeColor('#FFE7BC','#BF5021'),tip*.91);
        if(locked>.001&&!noFlash&&!quiet)col=color(col,'#A4320B',.36*locked*(1-hot));
-       col=color(col,'#FFFCF2',hot);
+       col=color(col,themeColor('#FFFCF2','#1E2936'),hot);
        if(i===n-1)w+=locked*(shift+4.3);
        patch([[x+shift*.5,y0],[x-shift*.5,y0+h],[x-shift*.5-w,y0+h],[x+shift*.5-w,y0]],col)
      }
@@ -153,7 +153,7 @@ function wings(eta,q){
      const v=smo(age,.104*(2-j),.49+.104*(2-j));
      let x=45+52*j-(1-v)*123+6*q;
      let h=56+j*8,wh=3+j*1.65,d=53;
-     let shade=color(color('#672B1B','#FF6029',.28+.34*j),'#FFEED7',q);
+     let shade=color(color(themeColor('#672B1B','#EBC0AD'),themeColor('#FF6029','#E94F1B'),.28+.34*j),themeColor('#FFEED7','#8D421B'),q);
      const poly=[[x,-h],[x+wh,-h],[x+wh+d,0],[x+wh,h],[x,h],[x+d,0]];
      isolate(v*(.49+.205*j),()=>{
        patch(poly,shade)
@@ -225,7 +225,11 @@ function modelLayout(maker,ship){
  if(textMemo.size>96)textMemo.clear();
  textMemo.set(id,result);return result;
 }
-const ORANGE_FIELD=SIGNAL,ENAMEL='#FFFFFF';
+let ORANGE_FIELD,ENAMEL;
+DisplayTheme.watch(()=>{
+ ORANGE_FIELD=themeColor(SIGNAL,BG);
+ ENAMEL=themeColor('#FFFFFF',INK);
+});
 function quickWing(x,y,w,col,k){
  // Three offset airfoils cut on a common rake.
  ctx.save();ctx.translate(x,y);ctx.scale(w/208,w/208);
@@ -297,7 +301,7 @@ function welcomePlate(s,t,o){
 // Keep the value locked to one pointer while the graduated strip slides beneath it.
 function pressureRuler(value,e,p){
  const y=466-24*p;
- const shade=gradient(48,0,912,0,[0,color(HAIR,BG,p)],[.21,color(HAIR,'#535B61',p)],[.5,color(HAIR,'#767F84',p)],[.79,color(HAIR,'#535B61',p)],[1,color(HAIR,BG,p)]);
+ const shade=gradient(48,0,912,0,[0,color(HAIR,BG,p)],[.21,color(HAIR,themeColor('#535B61','#9EA5AD'),p)],[.5,color(HAIR,themeColor('#767F84','#7B828A'),p)],[.79,color(HAIR,themeColor('#535B61','#9EA5AD'),p)],[1,color(HAIR,BG,p)]);
  ln(50,y,910,y,shade,1.65);
  if(p<.001)return;
  for(let i=0;i<84;i++){
@@ -308,7 +312,7 @@ function pressureRuler(value,e,p){
    const major=i%10===0,mid=i%5===0;
    const fade=v*(1-smo(d,.63,1));
    isolate(fade,()=>{
-     ln(x,y-2,x,y-2-(major?32:mid?21:11)*v,major?'#8F999F':mid?'#667279':'#465055',major?2.45:1.8);
+     ln(x,y-2,x,y-2-(major?32:mid?21:11)*v,major?themeColor('#8F999F','#626971'):mid?themeColor('#667279','#888F97'):themeColor('#465055','#A9B0B8'),major?2.45:1.8);
      if(i%20===0)isolate(smo(d,.21,.36),()=>type((i/50).toFixed(1),x,y+32,22,MID,'center',1.3,500))
    })
  }
@@ -363,7 +367,7 @@ function tempTape(temp,a,ink,entry,exit){
  const opacity=soft(a,0,.64);
  const ramp=l=>cl(1-soft(abs(l),.62,1));
  const scaleColor=(x,tint)=>color(BG,tint,ramp((x-480)/432));
- const grad=gradient(47,0,913,0,[0,color(HAIR,BG,a)],[.18,color(HAIR,'#717B7F',a)],[.5,color(HAIR,'#9AA2A7',a)],[.82,color(HAIR,'#717B7F',a)],[1,color(HAIR,BG,a)]);
+ const grad=gradient(47,0,913,0,[0,color(HAIR,BG,a)],[.18,color(HAIR,themeColor('#717B7F','#7F868E'),a)],[.5,color(HAIR,themeColor('#9AA2A7','#5A6169'),a)],[.82,color(HAIR,themeColor('#717B7F','#7F868E'),a)],[1,color(HAIR,BG,a)]);
  ln(50,y,910,y,grad,1.55);
  if(a<=0)return;
  for(let i=tbegin;i<=tend;i++){
@@ -372,7 +376,7 @@ function tempTape(temp,a,ink,entry,exit){
     let u=smo(entry,abs(d)*.12,.84+abs(d)*.12)*(1-smo(exit,.13*(1-abs(d)),1-.13*abs(d)));
     if(x<=47||x>=913||u<=0)continue;
     let full=mod(i,10)===0,mid=mod(i,5)===0;
-    let col=scaleColor(x,full?INK:mid?'#B3B9BC':'#6D777B');
+    let col=scaleColor(x,full?INK:mid?themeColor('#B3B9BC','#434A52'):themeColor('#6D777B','#838A92'));
     const height=(full?42:mid?27:14)*u;
     isolate(opacity,()=>{
       ln(x,y-1,x,y-1-height,col,full?3.1:mid?2.15:1.7);

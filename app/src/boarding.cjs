@@ -1,4 +1,5 @@
 'use strict';
+const styles=require('./renderer/v5/boarding-styles.js');
 // One physical ship visit, sampled before the desktop / paired-display fan-out.
 // The age is relative to the first frame, never an absolute or identifying timestamp.
 function createBoarding(random=Math.random){
@@ -16,8 +17,13 @@ function createBoarding(random=Math.random){
      return m
    }
    off=null;
-   if(!visit)visit={id:++serial,style:random()<.5?'A':'02',start:now};
-   return {...m,boarding:{id:visit.id,style:visit.style,age:Math.min(10000,Math.max(0,Math.round(now-visit.start)))}}
+   if(!visit){
+     // The name and class can arrive several frames after the seat event.
+     // One draw covers either pool even if a display joins that visit late.
+     const u=random();
+     visit={id:++serial,style:styles.pick(styles.regular,u),edition:styles.pick(styles.executive,u),start:now}
+   }
+   return {...m,boarding:{id:visit.id,style:visit.style,edition:visit.edition,age:Math.min(10000,Math.max(0,Math.round(now-visit.start)))}}
  }
 }
 module.exports={createBoarding};

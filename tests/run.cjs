@@ -250,14 +250,14 @@ test('loopback gRPC → LiveService → production motion controller, with synth
   assert.ok(auth);assert.equal(headers.at(-1),'516');assert.deepEqual(tanks,[['h2',75],['h2',50],['h2',25],['qf',75],['qf',50],['qf',25]]);
  }finally{clearTimeout(timer);service?.stop();srv.forceShutdown()}
 });
-test('MERIDIAN 1.4.2 LIVE metadata, window names and the dual peak master agree',()=>{
+test('MERIDIAN 1.5.0 LIVE metadata, window names and the dual peak master agree',()=>{
  const appInfo=load('./package.json'),lock=load('./package-lock.json');
- assert.equal(appInfo.version,'1.4.2');assert.equal(appInfo.productName,'MERIDIAN');
+ assert.equal(appInfo.version,'1.5.0');assert.equal(appInfo.productName,'MERIDIAN');
  assert.equal(lock.version,appInfo.version);assert.equal(lock.name,appInfo.name);
  assert.equal(lock.packages[''].name,appInfo.name);assert.equal(lock.packages[''].version,appInfo.version);
- assert.match(read('index.html'),/<title>MERIDIAN 1\.4\.2 LIVE<\/title>/);
- assert.match(read('demo.html'),/<title>MERIDIAN 1\.4\.2 DEMO<\/title>/);
- assert.ok(read('settings.html').includes('MERIDIAN 1.4.2 LIVE'));
+ assert.match(read('index.html'),/<title>MERIDIAN 1\.5\.0 LIVE<\/title>/);
+ assert.match(read('demo.html'),/<title>MERIDIAN 1\.5\.0 DEMO<\/title>/);
+ assert.ok(read('settings.html').includes('MERIDIAN 1.5.0 LIVE'));
  const vector=fs.readFileSync(path.join(app,'assets/mark.svg'),'utf8');
  const m=vm.runInNewContext(read('v5/meridian.js')+';Meridian',{Path2D:class{}});
  assert.equal(m.letters().map(x=>x.c).join(''),'MERIDIAN');

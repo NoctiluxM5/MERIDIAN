@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('monitor', {
+  initialTheme: process.argv.includes('--meridian-theme=light') ? 'light' : 'dark',
   onControl(callback) {
     const handler = (_event, message) => callback(message);
     ipcRenderer.on('control', handler);

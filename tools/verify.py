@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 from zipfile import ZipFile
-from package import APP_DIR, LAUNCHERS, PIN, SENSOR_LICENSE_DIR, file_list, VERSION, LABEL, EXTRAS
+from package import portable_package, APP_DIR, LAUNCHERS, PIN, SENSOR_LICENSE_DIR, file_list, VERSION, LABEL, EXTRAS
 
 def require(condition, message):
     if not condition:
@@ -33,7 +33,9 @@ def verify(archive):
             require(mapped.get(APP_DIR+path)==h,'Dependency mismatch '+path)
         for name,file in file_list():
             b=file.read_bytes()
-            if name.endswith('.cmd'):
+            if name == APP_DIR + 'package.json':
+                b = portable_package(b)
+            elif name.endswith('.cmd'):
                 b=b.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
             elif not name.startswith(APP_DIR+'node_modules/') and file.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
                 b=b.replace(b'\r\n',b'\n')
@@ -42,6 +44,9 @@ def verify(archive):
         for name in LAUNCHERS:
             require(b'\r\n' in read(name),f'Bad line endings {name}')
         app=json.loads(read(APP_DIR+'package.json'))
+        require('scripts' not in app, 'Portable app must not advertise developer commands')
+        source = json.loads((Path(__file__).resolve().parents[1]/'app/package.json').read_text(encoding='utf8'))
+        require(app == {k:v for k,v in source.items() if k != 'scripts'}, 'Portable metadata differs from source')
         require(APP_DIR+app['main'] in names,'Missing app main')
         require(app['version']==VERSION and app['productName']=='MERIDIAN','Unexpected release metadata')
         require(app.get('license')=='Apache-2.0','Unexpected app license')

@@ -14,7 +14,7 @@ async function wait(check){
  for(let i=0;i<150;i++){if(check())return;await new Promise(ok=>setTimeout(ok,10))}
  assert.ok(check(),'timeout waiting for local event')
 }
-async function fixture(t,name){
+async function fixture(t,name,clock=performance){
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'meridian-test-'));
  let menu=[],host,sampler,running=0,total=0,sampling=false;
  const windows=[],fail=[],app=Object.assign(new EventEmitter(),{
@@ -54,11 +54,11 @@ async function fixture(t,name){
   return load(id)
  };
  t.after(()=>{app.emit('before-quit');fs.rmSync(home,{recursive:true,force:true});assert.equal(sampling,false);assert.equal(running,0);assert.ok(!host?.listening);assert.deepEqual(fail,[])});
- new Function('require','process','__dirname',fs.readFileSync(source,'utf8'))(shim,{argv:cmd(name)},path.dirname(source));
+ new Function('require','process','__dirname','performance',fs.readFileSync(source,'utf8'))(shim,{argv:cmd(name)},path.dirname(source),clock);
  await flush();
  const windowsActive=()=>windows.filter(w=>!w.dead);
  const item=n=>menu.find(m=>m.label?.startsWith(n));
- return {home,ipcMain,windows:windowsActive,sample:s=>sampler(s),screens:electron.screen,click:s=>{const entry=item(s);assert.ok(entry&&entry.enabled!==false,s);entry.click()},item,
+ return {home,ipcMain,fail,windows:windowsActive,sample:s=>sampler(s),screens:electron.screen,click:s=>{const entry=item(s);assert.ok(entry&&entry.enabled!==false,s);entry.click()},item,
   second:async name=>{app.emit('second-instance',{},cmd(name));await flush()},
   data:()=>({running,sampling,total}),host:()=>host}
 }
@@ -139,4 +139,46 @@ test('sensor guidance appears only while sampling and uses the current bridge st
  u.sample({cpuSensorOk:true,cpuPowerW:65,cpuTempC:41});assert.match(u.item('CPU sensor').label,/Connected/);
  u.ipcMain.emit('renderer-status',{sender:u.windows()[0].webContents},{id:'flight'});
  u.sample({cpuSensorOk:false});assert.equal(u.item('CPU '),undefined)
+});
+
+
+test('Recovery | an isolated crash gets a fresh retry budget and keeps one live subscription',async t=>{
+ let ms=0;
+ const u=await fixture(t,'Start-Live',{now:()=>ms});
+ for(const stamp of [0,5000,70000]){
+  ms=stamp;
+  const [w]=u.windows();
+  assert.ok(w);
+  for(let i=0;i<2;i++)w.webContents.emit('render-process-gone',{}, {reason:'crashed',exitCode:1});
+  await wait(()=>u.windows()[0]&&u.windows()[0]!==w);
+  await flush();
+  assert.equal(u.windows().length,1);
+  assert.equal(u.data().running,1);
+  assert.equal(u.data().total,1)
+ }
+});
+test('Recovery | three rapid failures pause only desktop output and keep mobile available',async t=>{
+ const u=await fixture(t,'Start-Live');
+ u.click('Phone & tablet');await wait(()=>u.host()?.ticket());
+ for(let i=1;i<=3;i++){
+  const w=u.windows().find(x=>x.file==='index.html');
+  w.webContents.emit('render-process-gone',{}, {reason:'oom',exitCode:2});
+  await wait(()=>!u.windows().includes(w));await flush()
+ }
+ assert.equal(u.item('Desktop display').checked,false);
+ assert.equal(u.host().listening,true);
+ assert.equal(u.fail.length,1);
+ assert.match(u.fail.shift()[1],/Desktop display/);
+ u.click('Desktop display');await flush();
+ assert.ok(u.windows().some(w=>w.file==='index.html'));
+ assert.equal(u.data().running,1);
+ u.click('Phone & tablet')
+});
+test('Recovery | disabling the display cancels a pending retry',async t=>{
+ const u=await fixture(t,'Start-Live');
+ u.windows()[0].webContents.emit('render-process-gone',{}, {reason:'crashed',exitCode:1});
+ u.click('Desktop display');
+ await new Promise(resolve=>setTimeout(resolve,900));
+ assert.equal(u.windows().length,0);
+ assert.equal(u.data().running,0)
 });

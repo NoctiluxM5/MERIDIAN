@@ -45,7 +45,7 @@ function trace(index,t,x,y,w,h){
   const u=i/136,v=hardwareValue(index,t-32*(1-u));
   if(!finite(v)){prev=null;continue}
   const pt=[x+w*u,y-cl(v/100)*h];
-  if(i%2===0)ln(pt[0],y,pt[0],pt[1],color('#252B2F','#707A7E',.25*u+.46*v/100),2.35);
+  if(i%2===0)ln(pt[0],y,pt[0],pt[1],color(themeColor('#252B2F','#E3E8EE'),themeColor('#707A7E','#9CA6AF'),.25*u+.46*v/100),2.35);
   if(prev)ln(...prev,...pt,METAL,2.35,'round');
   if(i===136)dot(...pt,4.6,SIGNAL);
   prev=pt

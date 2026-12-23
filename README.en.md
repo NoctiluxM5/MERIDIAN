@@ -1,6 +1,6 @@
-[简体中文](README.md) · **English**　　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip)**　·　[Setup](#quick-start)　·　[Release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.2)
+[简体中文](README.md) · **English**　　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.5.0/MERIDIAN-1.5.0-LIVE-win-x64.zip)**　·　[Setup](#quick-start)　·　[Release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.5.0)
 
-![MERIDIAN 1.4.2 LIVE · HORIZON](docs/horizon/horizon.gif)
+![MERIDIAN 1.5.0 LIVE · HORIZON](docs/horizon/horizon.gif)
 
 **A second screen for Star Citizen.** MERIDIAN reads local game telemetry on your Windows PC. The instruments follow you from the pilot’s seat into quantum travel and across to a turret. Use a second monitor, a phone or a tablet. Both displays can share one telemetry connection.
 
@@ -8,7 +8,7 @@
 
 ## From Fury to Javelin
 
-The Fury settles in the center of the display. The Javelin stretches almost from edge to edge. Across **184 models from 17 manufacturers**, two boarding sequences frame the ship’s name, silhouette and engine trails around the hull. These six examples were rendered by the app with simulated telemetry.
+The Fury settles in the center of the display. The Javelin stretches almost from edge to edge. Across **192 models from 17 manufacturers**, the name, silhouette and engine trails adapt to each hull. The 600i and F8C Executive Editions each draw from five exclusive sequences on boarding. Other ships use the two standard layouts. These six examples were rendered by the app with simulated telemetry.
 
 <p align="center"><img width="48%" src="docs/horizon/fury.png" alt="Mirai · Fury">
 <img width="48%" src="docs/horizon/scorpius.png" alt="RSI · Scorpius"></p>
@@ -42,7 +42,7 @@ Drop out early and the tunnel breaks apart. The target, distance remaining and p
 
 ## From the gunner’s seat
 
-A plan view of your ship appears as you take the turret. Fire control then shows weapon groups, ready counts and firing mode. **102 overhead silhouettes** also appear on the four-face shield display. The outline identifies the ship. It does not locate the turret. Unmatched ships keep the standard icon.
+A plan view of your ship appears as you take the turret. Fire control then shows weapon groups, ready counts and firing mode. **Overhead silhouettes for 188 models** also appear on the four-face shield display. The outline identifies the ship. It does not locate the turret. Unmatched ships keep the standard icon.
 
 <p align="center"><img width="48%" src="docs/horizon/gunner.png" alt="Idris-M from above as the gunner takes a seat">
 <img width="48%" src="docs/horizon/fire-control.png" alt="Gunner fire control with weapon groups and shields"></p>
@@ -63,9 +63,32 @@ A **PROX** strip leaves the flight instruments in place. Airborne with gear up a
 
 </details>
 
+## One flight, two displays
+
+Keep the dashboard dark in the cockpit and try **Horizon Light** on a tablet. Heading, speed and boost stay in place as you switch. Both displays start in Dark and remember their own setting.
+
+<p align="center"><img src="docs/horizon/flight-light.gif" width="540" alt="Horizon Light flight instruments with the heading dial, speed and boost reserve in motion"></p>
+
+On Windows, open **Desktop theme** in the tray menu. On a phone or tablet, tap the dashboard and open **Display options → Theme**. The browser saves your choice for the current site.
+
+<details>
+<summary>Along the route · Orison, Levski and two Executive Editions</summary>
+
+At Orison the shuttle passes the floating platforms. At Levski a ship climbs out of the mine. These short arrivals play as the quantum sequence ends.
+
+<p align="center"><img width="48%" src="docs/horizon/orison.gif" alt="Orison in Horizon Light, with floating platforms and falling petals"> <img width="48%" src="docs/horizon/levski.gif" alt="Levski in Dark, with a ship climbing out of the mine"></p>
+
+The Origin 600i and Anvil F8C Executive Editions each have five boarding sequences. On a live connection, both displays show the same selection. Try `Start-Random-Boarding.cmd`, hold a ship from the tray menu and press **V** to change the layout or **R** to replay.
+
+<p align="center"><img width="48%" src="docs/horizon/600i-executive.gif" alt="Origin 600i Executive-Edition boarding in the light theme"> <img width="48%" src="docs/horizon/f8c-executive.gif" alt="Anvil F8C Lightning Executive Edition boarding in the dark theme"></p>
+
+All five clips use simulated telemetry in the 1.5 renderer.
+
+</details>
+
 ## Quick start
 
-Download [`MERIDIAN-1.4.2-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
+Download [`MERIDIAN-1.5.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.5.0/MERIDIAN-1.5.0-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
 
 **Try it without the game.** Double-click `Start-Demo.cmd` for a 220-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
 
@@ -164,7 +187,7 @@ The missile warning stays visible until the game clears the threat. When the dec
 
 The compass ticks form a droplet for hydrogen fuel or a four-point star for quantum fuel. Each tank triggers its own alerts at **75%, 50% and 25%**. Arrival and cooldown take priority during a jump. On foot or during EVA, brief warnings flag low pressure, low blood oxygen and sudden temperature changes.
 
-These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-second takeoff and combat loop, or watch for the four shield faces about 33 seconds into the mobile demo. [Instrument triggers and demo timeline](docs/INSTRUMENTS.md)
+These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-second takeoff and combat loop, or watch for the four shield faces about 33 seconds into the mobile demo. [Instrument triggers and demo timeline](docs/INSTRUMENTS.en.md)
 
 </details>
 
@@ -172,13 +195,15 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 
 | Symptom | First check |
 | --- | --- |
+| The app closes immediately | Extract the entire ZIP into a new local folder you own. Avoid reusing a restricted parent folder. Run `Check-Startup.cmd` to check files and view Windows permissions. |
+| The desktop display pauses after repeated exits | Check the local log and enable **Desktop display** in the tray. A paired mobile display can stay connected. |
 | A clock or `NO FRAMES` in the pilot's seat | Check the tray status, telemetry setting and passphrase, then choose **Reconnect**. The game telemetry service runs locally at `127.0.0.1:2942`. |
 | The phone can't open the link | Select the PC adapter on your phone's subnet. Check for a VPN, virtual adapter, guest Wi-Fi or client isolation. Check private network access in Windows Firewall. |
 | The dashboard opens on the main monitor | Select your monitor under **Display location**. Auto-detection looks for a physical 960 × 640 display and falls back to a window if none matches. |
 | `LINK HOLD` or `--` | `LINK HOLD` freezes the last readings while frames are missing. After about 2.5 seconds the clock returns. The `--` symbol marks a missing or invalid reading. |
 | CPU temperature or power is missing | Run `Start-SensorBridge.cmd` from the current folder after a reboot or upgrade. Approve the Windows prompt. If a previous helper is still running, check its path in Task Manager before closing that specific instance. Hardware and driver support varies. |
 
-[Full setup guide (Chinese)](docs/START-HERE.md) · [1.4.2 changes](docs/releases/1.4.2.md) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
+[Full setup guide](docs/START-HERE.en.md) · [1.5.0 changes](docs/releases/1.5.0.md) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
 <details>
 <summary>All Windows launchers</summary>
@@ -224,10 +249,10 @@ npm test
 This install skips the Electron download. Quit any running copy of MERIDIAN from the tray. From the `app` directory, launch the demo using the portable runtime. Adjust the path to match your extracted folder.
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.4.2-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.5.0-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.4.2`. [Build and verify the portable ZIP](docs/RELEASE.md)
+If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.5.0`. [Build and verify the portable ZIP](docs/RELEASE.en.md)
 
 </details>
 

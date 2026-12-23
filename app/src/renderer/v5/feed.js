@@ -238,12 +238,16 @@ class BoardingReel {
  constructor(){this.cue=null;this.revision=0}
  accept(cue,ms){
    if(!cue||!Number.isFinite(cue.elapsed)||!Number.isInteger(cue.serial)||
-     !['A','02'].includes(cue.style)||!cue.maker||!cue.model)return;
+     !BoardingStyles.options(cue).includes(cue.style)||!cue.maker||!cue.model)return;
    this.cue=cue;this.received=ms;this.revision++;
+   this.still=null;
    this.engine=new Motion();this.index=-1;
    signals.frames.length=0;signals.last=-Infinity;
  }
  drive(ms){
+   // Held frames change only on a new gallery action. Keep the motion model,
+   // never a screenshot, so a new palette or viewport can repaint it immediately.
+   if(this.still)return this.still;
    const q=this.cue,age=cl(q.elapsed+(q.held?0:ms-this.received),0,3800);
    const local=1100+age,n=floor(local/50);
    while(this.index<n){
@@ -253,7 +257,9 @@ class BoardingReel {
    this.engine.step(null,local);
    const history=this.engine.sample(local);
    history.current.review=q;
-   return [history,local/1000]
+   const frame=[history,local/1000];
+   if(q.held)this.still=frame;
+   return frame
  }
 }
 // The reference line uses the requested catalogue entry, independently of the
@@ -267,7 +273,7 @@ function boardingReference(q,o,t,w,h){
  const mismatch=displayed.model!==q.model||displayed.maker!==q.maker;
  const text='DEMO    '+pad(q.position,3)+' / '+q.count+'    '+q.style+(q.held?'    HOLD':'');
  const name=(mismatch?'CHECK    ':'')+q.maker+'    /    '+q.model;
- const ink=q.style==='02'?BG:'#FFFFFF';
+ const ink=DisplayTheme.light?INK:q.style==='02'?BG:themeColor('#FFFFFF','#161C23');
  const y=logical-17*z;
  ctx.save();ctx.scale(k,k);
  type(text,50,y,17.6*z,ink,'left',1.55*z,600,'B',310);

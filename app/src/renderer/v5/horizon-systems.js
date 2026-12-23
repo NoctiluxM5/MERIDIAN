@@ -11,14 +11,14 @@ function glyph(x,y,scale,e,T,p,source){
     list.push({P,col,w,o})
  }
  function stroke2(a,b,col,w,o){section([a,b],col,w,o)}
- const warm=color(SIGNAL,'#FFC68B',hit*.83);
- const white=color(INK,'#FFFFFF',hit);
+ const warm=color(SIGNAL,themeColor('#FFC68B','#CC5518'),hit*.83);
+ const white=color(INK,themeColor('#FFFFFF','#161C23'),hit);
  if(!e.lock){
     const link=20+4*engage;
     // Nose and wing spars stay level while the outer ducts swivel.
     for(let s of [-1,1]){
        section([[s*11,-3],[s*20,-8],[s*30,-8]],METAL,3.5);
-       section([[s*10,5],[s*22,4],[s*30,4]],'#7D878A',2.7);
+       section([[s*10,5],[s*22,4],[s*30,4]],themeColor('#7D878A','#747B83'),2.7);
     }
     section([[-14,1],[-7,-10],[7,-10],[14,1],[10,8],[-10,8],[-14,1]],white,3.4);
     stroke2([-5.2,-1.4],[5.2,-1.4],METAL,2.4);
@@ -27,7 +27,7 @@ function glyph(x,y,scale,e,T,p,source){
        const xx=side*38,yy=-3+hit*1.5;
        const at=(u,v)=>rotPt(xx,yy,u,v,a);
        section([at(-8,16),at(-10,-8),at(-6,-15),at(6,-15),at(10,-8),at(8,16),at(-8,16)],white,3.7);
-       stroke2(at(-7,9),at(7,9),'#687278',2.4);
+       stroke2(at(-7,9),at(7,9),themeColor('#687278','#888F97'),2.4);
        stroke2(at(-8,17),at(8,17),warm,3.9);
        const plume=e.on?soft(T,1.17,1.46):1-soft(T,.63,.87);
        for(let j=-1;j<=1;j++){
@@ -62,8 +62,8 @@ function glyph(x,y,scale,e,T,p,source){
     const close=e.on?smo(T,.61,1.24):1-smo(T,1.03,1.42);
     for(let s of [-1,1]){
        let dx=s*(39+13*(1-close));
-       section([[dx,28*close],[dx,-24*close],[dx-s*8*close,-32*close]],color('#777F84',warm,close),3.05,.75+.25*hit);
-       stroke2([dx+s*6,14],[dx+s*6,-11],color('#4E5558',SIGNAL,.38+.34*hit),2.55);
+       section([[dx,28*close],[dx,-24*close],[dx-s*8*close,-32*close]],color(themeColor('#777F84','#7B828A'),warm,close),3.05,.75+.25*hit);
+       stroke2([dx+s*6,14],[dx+s*6,-11],color(themeColor('#4E5558','#A4ABB3'),SIGNAL,.38+.34*hit),2.55);
     }
     let teeth=[];for(let j=0;j<=24;j++)teeth.push([4.25*cos(j*TAU/24),11+4.25*sin(j*TAU/24)]);
     section(teeth,warm,4.4,soft(T,1.04,1.41));
@@ -113,7 +113,7 @@ function compact(f,z,e,T,span,grid){
  const wave=bell(T-1.41,.29);
  const end=496+414*ext;
  if(ext>0){
-    ln(496,465.74,end,465.74,color('#583024',SIGNAL,.36+.48*wave),1.75);
+    ln(496,465.74,end,465.74,color(themeColor('#583024','#E8C0AD'),SIGNAL,.36+.48*wave),1.75);
     const lead=bell(T-.226,.16)+bell(T-span+.227,.16);
     ln(max(496,end-67*lead),465.72,end,465.72,SIGNAL,2.78);
  }

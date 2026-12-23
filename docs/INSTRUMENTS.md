@@ -1,11 +1,33 @@
-# MERIDIAN 1.4.2 LIVE · 仪表页面与临时提醒
+# MERIDIAN 1.5.0 LIVE · 仪表页面与临时提醒
+
+英文版见便携包中的 `FEATURE-GUIDE.en.md` 或源码中的 `docs/INSTRUMENTS.en.md`。
 
 演示模式与实时模式共用同一套布局、事件判断和绘制代码；移动端也会复用同一套事件规则和动画状态。下表中的时间都从演示循环开始计时；在实机游戏中，页面何时出现完全取决于是否进入驾驶席、数值是否越过阈值以及游戏状态的变化。60 秒短演示、220 秒完整演示和移动端 64 秒演示各自使用独立的时间轴。
 
-## 1.4.2 HORIZON
+## HORIZON · 双主题
 
-- **两套登舰动画**　识别 17 家厂商的 184 个型号。同一画幅及构图下，舰名保持统一基线，允许较高的机翼遮挡文字下缘。随机登舰可按厂商浏览和定格。真实登舰不会覆盖紧急战斗提醒。
-- **炮手与四面护盾**　102 张俯视舰影用于显示本舰外形。炮手入座时，GUNNER 和 TURRET 下方以白字显示舰名，长名称在橙色区域内换行。右侧舰影随圆环收进火控仪表，武器分组、供电和剩余数量按当前席位更新。未识别的舰型继续使用通用图形。
+桌面副屏和手机、平板首次使用时均为深色。切换主题时，当前航程和动画继续播放。
+
+- **桌面副屏**　右键单击 Windows 通知区域的 MERIDIAN 图标，在「桌面主题 / Desktop theme」中选择「深色 / Dark」或「浅色 · HORIZON / Horizon Light」。选择保存在这台电脑的显示设置中。
+- **手机或平板**　点按已连接的仪表，在「Display options」的「Theme」下选择「Dark」或「Horizon Light」。选择仅保存在该浏览器的当前站点下。更换主机地址、端口或浏览器，清除站点数据或使用隐私模式后，可能需要重新选择。
+- **双屏搭配**　先试桌面深色、手机浅色，再交换两端主题。观察登舰、量子抵达、四面盾和导弹提示是否清楚。旋转手机、刷新和重启电脑端仪表，确认各自仍使用上次的主题。
+
+### 在演示中查看舰船和城市
+
+登舰现支持 192 个型号。600i 和 F8C 行政版共用五套专属构图，其余 190 个型号沿用两套常规构图。可在托盘中按厂商选择并定格。原名单补入 78 款俯视图，加上八款新变体，炮手与四面盾现支持 188 个型号。Carrack Expedition、F8A Lightning、MPUV Personnel 和 Scorpius Wikelo Sneak Special 暂用通用俯视图。
+
+- **行政版登舰**　运行 `Start-Random-Boarding.cmd`，在电脑托盘的「登舰演示控制 → 选择舰船并定格」里选择 Origin 的 600i Executive-Edition 或 Anvil 的 F8C Lightning Executive Edition。按 V 依次切换 A Horizon、B Section、C1 Shadow、C2 Ribbon、C3 Fineline，按 R 播放当前版本。实机每次登舰独立随机抽取，两端同步，可能连续抽中同一版。紧急提醒优先。
+
+- **新增型号**　Aegis 的 Avenger Titan Renegade、Gladius Pirate Edition、Gladius Valiant、Sabre Comet，Anvil 的 F7C Hornet Wildfire Mk I、F7C-M Super Hornet Heartseeker Mk I、F8C Lightning Executive Edition，以及 Origin 的 600i Executive-Edition。
+
+- **起源登舰**　切换至浅色主题，运行 `Start-Random-Boarding.cmd` 或 `Start-Mobile-Random-Boarding.cmd`。在电脑托盘中打开「登舰演示控制 → 选择舰船并定格」，在 Origin 下选择 315p、125a 或 325a。桌面演示窗口按 V 切换构图，按 R 重播。
+- **城市抵达**　运行 `Start-Horizon-Demo.cmd` 或 `Start-Mobile-Horizon-Demo.cmd`，约 01:01 看 Orison 的浮空平台、穿梭机和花瓣，约 01:32 看 Levski 的小飞船从矿井升空。
+- **速度曲线**　运行桌面完整演示 `Start-Demo.cmd`，约 02:40 检查曲线下方的 `VELOCITY` 和 `10 s`。
+
+## HORIZON 仪表功能
+
+- **登舰动画**　识别 17 家厂商的 192 个型号。同一画幅及构图下，舰名保持统一基线，允许较高的机翼遮挡文字下缘。随机登舰可按厂商浏览和定格。真实登舰不会覆盖紧急战斗提醒。
+- **炮手与四面护盾**　188 个型号可显示本舰俯视轮廓。炮手入座时，GUNNER 和 TURRET 下方以白字显示舰名，长名称在橙色区域内换行。右侧舰影随圆环收进火控仪表，武器分组、供电和剩余数量按当前席位更新。未识别的舰型继续使用通用图形。
 - **量子航行**　每段已确认的航程都显示目的地。跨星系时显示轨道图。提前结束且仍有明确剩余航程时，QT INTERRUPTED 过渡约 2.4 秒。无法确认抵达时显示 TRANSIT ENDED 和 UNCONFIRMED。量子起跳时仅过滤满足条件的推进器误报，既有损伤和新故障仍可告警。
 - **低空提醒**　已确认离地、起落架完全收起且雷达高度有效时，按 4 秒的预计下降距离计算拉起高度，最低 10 米、最高 120 米，持续 150 毫秒触发。放轮立即解除。没有有效起落架状态时只采用快速下降判据。近距提醒使用顶部 PROX 灯带，遇到导弹与紧急拉起等事件时让位。
 - **控制**　默认英语。托盘的 Language / 语言 只切换菜单。实时飞行过程中无需按键。

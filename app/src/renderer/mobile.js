@@ -1,6 +1,24 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),store='meridian.12.resume';
+ // This preference belongs to this browser and origin, never to a pairing ticket.
+ const themeKey='meridian.display.theme';
+ function chooseTheme(value,write=false){
+  const theme=value==='light'?'light':'dark';
+  document.documentElement.dataset.theme=theme;
+  document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#EFF1F5':'#090B0D';
+  for(const option of $('theme-choice').querySelectorAll('button')){
+   option.setAttribute('aria-pressed',String(option.dataset.themeChoice===theme))
+  }
+  if(typeof DisplayTheme!=='undefined')DisplayTheme.set(theme);
+  if(write)try{localStorage.setItem(themeKey,theme)}catch{}
+ }
+ let initial='dark';
+ try{initial=localStorage.getItem(themeKey)}catch{}
+ chooseTheme(initial);
+ for(const option of $('theme-choice').querySelectorAll('button')){
+  option.onclick=()=>{chooseTheme(option.dataset.themeChoice,true);closePanel()}
+ }
  let key='',ticket=new URLSearchParams(location.hash.slice(1)).get('pair')||'';
  try{key=sessionStorage.getItem(store)||''}catch{}
  if(location.hash)try{history.replaceState(null,'',location.pathname)}catch{}

@@ -5,7 +5,7 @@ const FlightAlertText = (()=>{
  const hero=Object.freeze({size:77,track:1.54*77/60,top:0,height:202,baseline:127.95,weight:600,face:'B'});
  function write(str,x,align='left',offsetY=0,style=compact){
    const {size,track,baseline,weight,face}=style;
-   type(str,x,baseline+offsetY,size,BG,align,track,weight,face);
+   type(str,x,baseline+offsetY,size,ON_SIGNAL,align,track,weight,face);
  }
  return Object.freeze({compact,hero,write})
 })();
@@ -15,7 +15,7 @@ function warningField(x,y,w,h,P,age,pulse,mini=false){
  const height=style.height,slant=mini?height*.273:28,top=mini?style.top:0;
  const width=mini?312+slant:w;
  const a=mini?0:height*(1-P),on=soft(P,.13,.96);
- const bright=color(SIGNAL,'#FF783D',.32*pulse);
+ const bright=color(SIGNAL,themeColor('#FF783D','#FF874E'),.32*pulse);
  ctx.save();ctx.translate(x-(mini?(width+4)*(1-P):0),mini?0:y);
  const z=top+a;
  ctx.beginPath();ctx.moveTo(0,z);ctx.lineTo(width-slant*a/height,z);ctx.lineTo(width-slant,top+height);ctx.lineTo(0,top+height);ctx.closePath();ctx.clip();
@@ -29,7 +29,7 @@ function warningField(x,y,w,h,P,age,pulse,mini=false){
     for(let n=0;n<6;n++)wave+=bell(age-.348-n*.732-j*.131,.169);
     const r=soft(P,.14+j*.152,.82+j*.16);
     const alt=top+height/2+(mini?1:1.5)-(mini?19:37)*j-(mini?4:8.5)*wave+(1-r)*(mini?20:46);
-    const col=color(j?BG:'#AC3812',j?WHITE:BG,wave);
+    const col=color(j?ON_SIGNAL:'#AC3812',j?WHITE:ON_SIGNAL,wave);
     const d=(mini?5.7:9)+(mini?.8:1.2)*wave,b=mini?13:25;
     patch([[pos-wing,alt+b],[pos,alt],[pos+wing,alt+b],[pos+wing,alt+b+d],[pos,alt+d],[pos-wing,alt+b+d]],col)
  }
@@ -41,7 +41,11 @@ const FlightUI=(()=>{
 const {titleBar,dial,word,connection,fault}=StudioParts;
 let collectMarks=null;
 // The stock production dial and each derivative instrument share all 96 bearings.
-const CX=718,CY=270,EC='#FF612D';
+const CX=718,CY=270;
+let EC;
+DisplayTheme.watch(()=>{
+ EC=SIGNAL;
+});
 const coords=(z,rad,cx=CX,cy=CY)=>[cx+rad*sin(z),cy-rad*cos(z)];
 const mixPt=(A,B,k)=>[mix(A[0],B[0],k),mix(A[1],B[1],k)];
 function swapDeck(a,b,index,k,t){
@@ -253,7 +257,7 @@ function verticalStudy(s,z){
  for(let side of [-1,1]){
    // Open a matched slot above and below. The original outside ring remains visible.
    const source=u=>sampleArc(u,side,radius-1,grow(u));
-   curveTrace(0,1,source,1.26+.24*p,color('#34393F','#41494E',p));
+   curveTrace(0,1,source,1.26+.24*p,color(themeColor('#34393F','#B9C1CC'),themeColor('#41494E','#A4B1BD'),p));
    for(let slot=0;slot<48;slot++){
      const j=side===1?slot:-(slot+1),i=mod(anchor+j,96),old=bearingStroke(s,i);
      const u=slot/47;
@@ -268,7 +272,7 @@ function verticalStudy(s,z){
      const big=slot===0||slot===47||slot%6===0&&slot<24||(47-slot)%6===0&&slot>=24;
      const travel=fill*actual;
      const hot=+(v*travel>0)*cl((abs(travel)-abs(v))*23.5+.71);
-     const tone=big?color(INK,MID,.54*abs(v)):color('#9CA6AB','#555F64',abs(v)*.91);
+     const tone=big?color(INK,MID,.54*abs(v)):color(themeColor('#9CA6AB','#536170'),themeColor('#555F64','#9AA1A9'),abs(v)*.91);
      const sheen=bell(q-(.23+.44*(1-u)),.097)*(.55+.35*big);
      let col=color(color(old.tint,color(tone,EC,hot),k),EC,sheen);
      const retrace=flag.press*max(bell(flag.time-.10-.27*(1-v),.096),bell(flag.time-.85-.26*(1-v),.096),bell(flag.time-1.6-.26*(1-v),.12));
@@ -392,7 +396,7 @@ function accelStudy(s,z){
    if(k<=.00001){if(collectMarks)collectMarks[idx]=A;else paintLine(A);continue}
    const zero=j===0,big=j%6===0,axis=(u-.5)*2;
    const energy=n===2?soft(tip-u,-.016,.026):n===0?cl((abs(a)-abs(axis))*24+1)*+(axis*a>0):0;
-   const tint=n===2?color(j%5===4?'#CED3D2':'#68747A',EC,energy):n===0?color(zero?INK:big?METAL:'#66737B',EC,energy):color('#3D474D','#67767A',smo(u,.12,1));
+   const tint=n===2?color(j%5===4?themeColor('#CED3D2','#353F47'):themeColor('#68747A','#868D95'),EC,energy):n===0?color(zero?INK:big?METAL:themeColor('#66737B','#878E96'),EC,energy):color(themeColor('#3D474D','#AFBAC4'),themeColor('#67767A','#848B93'),smo(u,.12,1));
    const th=n===2?2.26+energy*.94:n===0?zero?3.7:big?2.93:2.24+energy*.46:1.76;
    const shimmer=bell(q-(n===0?.287+.39*u:.624-.29*u),.13)*kn*(n===0?.95:.54);
    const col=color(color(A.tint,tint,k),EC,shimmer);
@@ -414,11 +418,11 @@ function accelStudy(s,z){
    if(collectMarks)collectMarks[idx]=segment(A1,A2,col,weight);else ln(...A1,...A2,col,weight)
  }
  const v=smo(q,.38,.924);
- const m=color('#34393F','#576165',v);
+ const m=color(themeColor('#34393F','#B9C1CC'),themeColor('#576165','#989FA7'),v);
  curveTrace(0,1,u=>pathAt(u,0),1.24+v*.45,m);
- const hue=gradient(x0,0,731,0,[0,color('#34393F','#727E84',v)],[.38,color('#34393F','#CCD2D6',v)],[.69,color('#34393F',INK,v)],[.955,color('#34393F',EC,v)],[1,color('#34393F',EC,v)]);
+ const hue=gradient(x0,0,731,0,[0,color(themeColor('#34393F','#B9C1CC'),themeColor('#727E84','#7C838B'),v)],[.38,color(themeColor('#34393F','#B9C1CC'),themeColor('#CCD2D6','#2B323A'),v)],[.69,color(themeColor('#34393F','#B9C1CC'),INK,v)],[.955,color(themeColor('#34393F','#B9C1CC'),EC,v)],[1,color(themeColor('#34393F','#B9C1CC'),EC,v)]);
  curveTrace(startAt*v,1,u=>pathAt(u,1),1.25+v*2.08,hue);
- curveTrace(0,1,u=>pathAt(u,2),1.26+v*.39,color('#34393F','#545F64',v));
+ curveTrace(0,1,u=>pathAt(u,2),1.26+v*.39,color(themeColor('#34393F','#B9C1CC'),themeColor('#545F64','#8B98A6'),v));
  const read=smo(q,.78,.974);
  isolate(read,()=>{
    if(tip>.001)arc(X,Y,RR,-PI/2-phi,-PI/2-phi+2*phi*tip,EC,3.23);
@@ -461,9 +465,11 @@ function accelStudy(s,z){
  });
  const detail=smo(q,.79,.99);
  isolate(detail,()=>{
-   label('VELOCITY',x0,438+8*(1-detail),METAL,'left',19.8,2.12);
-   label('10 s',731,438+8*(1-detail),METAL,'right',19.8,1.79);
-   for(let j=0;j<7;j++){const x=mix(627,665,j/6);ln(x,430,x,430+(j%3?4.5:9)*detail,j%3?MID:METAL,1.51)}
+   // The trace itself carries the divisions. Keep the caption row clear,
+   // including during the fold and when a fallback font is wider.
+   const y=438+8*(1-detail);
+   type('VELOCITY',x0,y,19.8,METAL,'left',2.12,600,'B',122);
+   type('10 s',731,y,19.8,METAL,'right',1.79,600,'B',50);
  });
  // Carry the original G readout across the footer, settling after the hoop has opened.
  const travel=smo(q,.252,.967),labelPhase=smo(q,.333,.99);
@@ -545,8 +551,8 @@ function protectedRail(s,z){
     const done=bell(f-mix(-.24,1.2,q),.164)*burst;
     const h=10.2+open*10.7+4.45*(on+done)+regen*wake*3.4;
     const sl=2.22+2.17*open,w=4.15+1.87*open;
-    const stub=color('#3D474B','#FF602A',empty*(.32+.44*beat)+lowNow*.143);
-    const bright=color(color('#C9D0D2',EC,aa),WHITE,min(1,.98*on+.94*done+.82*wake*regen+.42*whiteHot));
+    const stub=color(themeColor('#3D474B','#AFBAC4'),themeColor('#FF602A','#E94F1B'),empty*(.32+.44*beat)+lowNow*.143);
+    const bright=color(color(themeColor('#C9D0D2','#45515B'),EC,aa),WHITE,min(1,.98*on+.94*done+.82*wake*regen+.42*whiteHot));
     const colorHere=color(stub,bright,act);
     patch([[x-sl-w/2,Y+h],[x+sl-w/2,Y-h],[x+sl+w/2,Y-h],[x-sl+w/2,Y+h]],colorHere)
  }
@@ -667,7 +673,7 @@ function dividerCue(t,q,disableMotion=false){
      const sz=mix(28.9,22,compress);
      const right=mix(438,313,compress);
      const value=q.cur.toFixed(1);
-     nums(value,right,y-sz*.5,sz,color(INK,'#D6D9DA',compress),'right',10.5,8.3);
+     nums(value,right,y-sz*.5,sz,color(INK,themeColor('#D6D9DA','#252C34'),compress),'right',10.5,8.3);
    }))
  });
  return true

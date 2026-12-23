@@ -1,4 +1,4 @@
-// MERIDIAN 1.4.2 LIVE | Master modes | SCM
+// MERIDIAN 1.5.0 LIVE | Master modes | SCM
 'use strict';
 (() => {
   if(typeof MeridianMasterModes==='undefined'){
@@ -25,7 +25,7 @@
       const twist=-.27*(1-close)+.12*(1-tail);
       const zone=.19+.49*n+.034*focus;
       const edge=bell(e-.46-.023*(11-index),.080);
-      const tint=index===0?SIGNAL:index===11?INK:color(color('#4E5A62','#CAD1D3',1-n),SIGNAL,.74*edge);
+      const tint=index===0?SIGNAL:index===11?INK:color(color(themeColor('#4E5A62','#9FA6AE'),themeColor('#CAD1D3','#2C333B'),1-n),SIGNAL,.74*edge);
       const a=angle+twist*(1.4-n);
 
       return stroke(u=>{

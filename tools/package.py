@@ -16,6 +16,7 @@ PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
 EXTRAS = json.loads((ROOT/'tools/mobile-runtime.json').read_text(encoding='utf8'))
 ADDED = {'node_modules/ws':'8.23.4', 'node_modules/qrcode-terminal':'0.12.0'}
 LAUNCHERS = (
+    'Check-Startup.cmd',
     'Configure-Telemetry.cmd',
     'Start-1.1-Demo.cmd',
     'Start-Demo-Screen.cmd',
@@ -35,7 +36,8 @@ LAUNCHERS = (
     'Start-Random-Boarding.cmd',
     'Start-SensorBridge.cmd',
 )
-DOCS = {'docs/START-HERE.html':'START-HERE.html','docs/START-HERE.md':'START-HERE.md', 'docs/INSTRUMENTS.md':'FEATURE-GUIDE.md',
+DOCS = {'docs/START-HERE.en.md':'START-HERE.en.md','docs/INSTRUMENTS.en.md':'FEATURE-GUIDE.en.md',
+        'docs/START-HERE.html':'START-HERE.html','docs/START-HERE.md':'START-HERE.md', 'docs/INSTRUMENTS.md':'FEATURE-GUIDE.md',
         'CHANGELOG.md':'CHANGELOG.md','SECURITY.md':'SECURITY.md', 'THIRD_PARTY.md':'THIRD_PARTY.md',
         'LICENSE':'LICENSE', 'NOTICE':'NOTICE', 'TRADEMARK.md':'TRADEMARK.md'}
 SENSOR_NOTICES = ROOT / 'third_party' / 'sensor-runtime'
@@ -48,6 +50,12 @@ PATTERNS = ('package.json','package-lock.json','assets/icon.png','assets/icon.ic
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+def portable_package(data):
+    """The extracted runtime has neither a source test tree nor the Electron CLI."""
+    package = json.loads(data)
+    package.pop('scripts', None)
+    return (json.dumps(package, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
 
 def file_list():
     yield from ((f,ROOT/'launch'/f) for f in LAUNCHERS)
@@ -115,7 +123,9 @@ def assemble(base, dest):
                 add(name,data)
             for name,path in file_list():
                 data=path.read_bytes()
-                if name.endswith('.cmd'):
+                if name == APP_DIR + 'package.json':
+                    data = portable_package(data)
+                elif name.endswith('.cmd'):
                     data=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
                 elif not name.startswith(APP_DIR+'node_modules/') and path.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
                     data=data.replace(b'\r\n',b'\n')
@@ -126,7 +136,7 @@ def assemble(base, dest):
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('base',type=Path,help='MERIDIAN 1.3.0 LIVE Windows x64 ZIP')
+    p.add_argument('base',type=Path,help='Compatible MERIDIAN LIVE Windows x64 ZIP')
     p.add_argument('--out',type=Path,default=ROOT/'dist'/(LABEL+'.zip'))
     args=p.parse_args()
     try:

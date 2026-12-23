@@ -6,7 +6,16 @@ const readPct=n=>!finite(n)?'--':n<=0?0:cl(round(n),1,n<99.5?99:100);
 function page(s,t,key='flight'){
  const w={...s,key};w.l=content(w,t);return w
 }
-const CHALK='#D9DFDF',ASHES='#758087',HOT='#FF602B',RED='#FF5136',COP='#723017',BASE='#394147',DUSK='#1D2327';
+let CHALK,ASHES,HOT,RED,COP,BASE,DUSK;
+DisplayTheme.watch(()=>{
+ CHALK=themeColor('#D9DFDF','#313B47');
+ ASHES=themeColor('#758087','#6C7B8A');
+ HOT=themeColor('#FF602B','#E84F19');
+ RED=themeColor('#FF5136','#C73224');
+ COP=themeColor('#723017','#F8C2AB');
+ BASE=themeColor('#394147','#C1C9D0');
+ DUSK=themeColor('#1D2327','#DAE1E9');
+});
 const onoff=(t,a,b,c,d)=>smo(t,a,b)*(1-smo(t,c,d));
 const axis=(x,y,angle,v)=>[x+v*sin(angle),y-v*cos(angle)];
 const band=(x,y,r,a,b,paint,w)=>arc(x,y,r,a-PI*.5,b-PI*.5,paint,w);
@@ -95,7 +104,10 @@ function swapText(prev,next,k,x,y,size,track,a=INK,b=INK,align='left',width=484)
  const x0=x-(align==='left'?0:align==='center'?width/2:width);
  clip(x0-5,y-size*1.04,width+10,size*1.31,()=>{scale(prev,a,-k);scale(next,b,1-k)})
 }
-const TONE=SIGNAL;
+let TONE;
+DisplayTheme.watch(()=>{
+ TONE=SIGNAL;
+});
 function blink(age,period=.79,low=.68){
  if(noFlash||quiet||age<=0)return 1;
  const q=frac(age/period);
@@ -280,9 +292,9 @@ function lowerRight(s,alpha,fc,t){
   ctx.translate(0,22*(1-alpha));
   slotStrike('HULL',s.l.base[2][1],49,516);
   function data(contrast){
-    const ink=contrast?BG:INK;
-    const sub=contrast?BG:METAL;
-    const text=contrast?BG:INK;
+    const ink=contrast?ON_SIGNAL:INK;
+    const sub=contrast?ON_SIGNAL:METAL;
+    const text=contrast?ON_SIGNAL:INK;
     wordAt('BOOST',labelX,531-20*lifted,25,sub,'left',2.28,100);
     shift(lifted,0,10*(1-lifted),()=>{
       const label=(a,b,u)=>swapText(a,b,u,labelX,550,29,.82,text,text,'left',105);
@@ -317,8 +329,8 @@ function lowerRight(s,alpha,fc,t){
    const wake=bell(u-fraction+.011,.072)*fill;
    const h=9.4+6.33*pos+3.76*openWave+4*readyWave+3*wake-11.7*spent;
    const r=cl(h,3.3,19.8),slant=.329*r,half=3.54;
-   const bare=color(HAIR,'#79301C',spent);
-   const lit=color('#C3CBCC',TONE,open);
+   const bare=color(HAIR,themeColor('#79301C','#E4BBAE'),spent);
+   const lit=color(themeColor('#C3CBCC','#424F59'),TONE,open);
    let col=color(bare,lit,fill);
    col=color(col,WHITE,max(wake*.76,openWave,readyWave));
    col=color(col,TONE,readyWave*ready);
@@ -407,7 +419,7 @@ function ringEvent(s,ev,px,wide,warn,t,m0,shots,source=null){
      const rest=cl(power*.24-j);
      const oldPart=cl(ev.was[q]*.24-j);
      const charge=mix(oldPart,rest,out(age,.018+abs(k)*.011,.33+abs(k)*.009));
-     const warm=down?color('#57271E',RED,delta*.55+.13+.13*(noFlash||quiet?0:cos(t*7.1))):color(HAIR,'#522419',hot);
+     const warm=down?color(themeColor('#57271E','#EBC2B6'),RED,delta*.55+.13+.13*(noFlash||quiet?0:cos(t*7.1))):color(HAIR,themeColor('#522419','#EFC9B7'),hot);
      const active=color(CHALK,base,hot);
      const paint=color(color(warm,active,charge),WHITE,outward*(.38+.62*charge));
      const h=16+hot*6+outward*6+down*3;
@@ -424,7 +436,7 @@ function ringEvent(s,ev,px,wide,warn,t,m0,shots,source=null){
     const down=power===0,hot=down?1:1-soft(age,.69,1.69),delta=bell(age-.13,.104);
     const paint=down?RED:HOT,semi=PI*.25-.054;
     const w=semi*(.18+.82*soft(px,.27,.90));
-    band(x,y,r+9,angle-w,angle+w,color('#52595D',paint,hot),2.15+hot*1.9+delta*1.5);
+    band(x,y,r+9,angle-w,angle+w,color(themeColor('#52595D','#A0A7AF'),paint,hot),2.15+hot*1.9+delta*1.5);
     for(let j=0;j<2;j++){
      const a=norm(age,.016+.103*j,.78+.18*j),rr=r+10+(q%2?43:13)*out(a,0,1);
      const half=.081+.65*soft(a,0,.63);
@@ -587,7 +599,7 @@ function boostLane(s,t,e,bang){
      const a=theta+(j/16-.5)*.827*k,delta=bell(age-.091-.024*abs(j-8),.094)*lit;
      const r=147-10*delta;
      const fill=cl((lit?mix(e.prev,val,out(age,0,.418)):0)*.17-(sign===1?16-j:j));
-     const c=lit?color(color('#49251C',hue,fill),INK,delta*.95):'#444A4E';
+     const c=lit?color(color(themeColor('#49251C','#E8CFC3'),hue,fill),INK,delta*.95):themeColor('#444A4E','#AFB6BE');
      polar(X,Y,r,a,r-(lit?16:7)-4*delta,a,c,lit?5.41:3.51)
     }
     if(lit){
@@ -645,13 +657,13 @@ function recoveryArc(t,tip,fraction,start,end,beam,show,half){
  isolate(show,()=>{
   const x=718,y=270,blink=(quiet||noFlash)?.6:.5+.5*cos(t*5.7);
   const length=.373+.627*start;
-  const stroke=color(color('#803023',HAIR,start),METAL,end);
+  const stroke=color(color(themeColor('#803023','#EBAD91'),HAIR,start),METAL,end);
   band(x,y,166.7,tip-half*length,tip+half*length,stroke,2.23);
   for(let j=0;j<24;j++){
     const pos=(j+.5)/24,a=tip+half*(1-2*pos)*length;
     const head=bell(fraction-pos,.048)*start*(1-end),wave=bell(beam*1.64-.32-pos,.156);
     const active=cl(24*fraction-j);
-    const empty=color(color('#8C3322',RED,.25+blink*.48),HAIR,start);
+    const empty=color(color(themeColor('#8C3322','#EAA587'),RED,.25+blink*.48),HAIR,start);
     const paint=color(color(empty,color(HOT,METAL,end),active),WHITE,max(.91*wave,head*.86));
     const disappear=smo(1-show,.28*pos,.68+.32*pos);
     const base=171-12*disappear,len=(6.4+6.4*start+5.6*head+5.24*wave)*(1-disappear);
@@ -671,7 +683,7 @@ function dialFromDeck(u,m,x,g){
  const north=floor(m.heading/3.75),shift=finish*deg(m.heading-(north+.5)*3.75);
  const tickxy=(ang,d)=>[x+sin(ang)*(rOuter+d),base-(2*sin(ang/2)**2*rOuter)+cos(ang)*d];
  if(k<1&&extent<.001){ln(x-span,base,x+span,base,SIGNAL,3.6);return}
- const gray='#34393F',z=soft(k,.018,.58);
+ const gray=themeColor('#34393F','#B9C1CC'),z=soft(k,.018,.58);
  const rim=color(SIGNAL,gray,z),th=mix(3.6,1.26,z);
  function rimPart(a,b,c,w){
    if(b-a<.000002)return;
@@ -757,7 +769,7 @@ function lattice(x,g,h,k){
   const slide=frac(h*.052);
   for(let i=0;i<16;i++){
    const v=(i+slide)/16,dy=pow(v,1.55)*(442-g);
-   const c=color('#636B6F',BG,.32+.68*v);
+   const c=color(themeColor('#636B6F','#8F969E'),BG,.32+.68*v);
    isolate(soft(v,0,.0625),()=>ln(x-207,g+dy,x+207,g+dy,c,1.35))
   }
   for(let j=-8;j<=8;j+=2){
@@ -794,7 +806,7 @@ function radarHeight(alt,vs,t,flip=0,contact=0,hover=false){
  for(let i=0;i<3;i++){
    let phase=frac(t*.945)*4;
    const lit=(1-contact)*(1-abs(sin(PI*flip)))*bell(phase-1-mix(i,2-i,flip),.78);
-   isolate(finite(vs)?motion*(1-contact):0,()=>shape('M-11 -4 L0 3 L11 -4',62,361+i*14,1,color('#4C3732',SIGNAL,.14+.86*lit),3.4,PI*flip))
+   isolate(finite(vs)?motion*(1-contact):0,()=>shape('M-11 -4 L0 3 L11 -4',62,361+i*14,1,color(themeColor('#4C3732','#D5CDC7'),SIGNAL,.14+.86*lit),3.4,PI*flip))
  }
  type(v+' m/s',95-47*soft(contact,.53,1),399,40,INK,'left',0,400,'M')
 }
@@ -806,12 +818,13 @@ function touchdownPlate(k,t,d){
  const a=soft(k,0,.413),b=smo(k,.044,.875);
  const left=mix(494,-1,a),right=mix(908,961,a);
  const top=mix(294,-2,b),floor=mix(298,642,b);
- rect(left,top,right-left,floor-top,SIGNAL);
+ rect(left,top,right-left,floor-top,themeColor(SIGNAL,BG));
  clip(left,top,right-left,floor-top,()=>{
   const shade=soft(k,.06,.45);
-  isolate(shade,()=>ln(x-207,line,x+207,line,WHITE,3.15));
+  isolate(shade,()=>ln(x-207,line,x+207,line,themeColor(WHITE,SIGNAL),3.15));
   // Both lines share a face, size and tracking throughout the reveal.
   const title=(text,y,stage,rise)=>shift(stage,0,rise*(1-stage),()=>{
+    if(DisplayTheme.light)return HorizonFace(text,480,y,93,803,INK,'center',19,7.5);
     type(text,480,y,166,WHITE,'center',-1.8+3*(1-k),500,'B',888)
   });
   title('LANDING',407,soft(k,.36,.94),56);
@@ -819,7 +832,7 @@ function touchdownPlate(k,t,d){
   const light=bell(d-1.02,.32)*soft(k,.51,1);
   if(light>.02)isolate(soft(light,.02,.45),()=>{for(const sign of [-1,1]){
    const x0=480+sign*421;
-   ln(x0,490,x0+sign*32*light,490,WHITE,2.38)
+   ln(x0,490,x0+sign*32*light,490,themeColor(WHITE,SIGNAL),2.38)
   }});
  });
  liner(x,y,1,0,1,4,0,0,soft(k,.07,.42))
@@ -915,14 +928,14 @@ function gearCycle(flight,t,fc,e,weight=1){
  const x=718,y=270;
  // Upper ticks keep heading. Lower ticks swing into twin travel gauges.
  isolate(finite(f.heading)?op:0,()=>{
-  arc(x,y,158,0,PI,'#34393F',1.26);
+  arc(x,y,158,0,PI,themeColor('#34393F','#B9C1CC'),1.26);
   for(let n=0;n<4;n++){
    const pos=deg(90*n-(f.heading??0));
    const [X,Y]=axis(x,y,pos,110);
    label('NESW'[n],X,Y+8,INK,'center',24,.3)
   }
  });
- band(x,y,158,-PI/2+.32*k,PI/2-.32*k,'#34393F',1.26);
+ band(x,y,158,-PI/2+.32*k,PI/2-.32*k,themeColor('#34393F','#B9C1CC'),1.26);
  for(let j=0;j<96;j++){
   const orig=bearingStroke(flight,j);
   const theta=deg(mod(j*3.75-(f.heading??0)+180,360)-180),angle=abs(theta);
@@ -936,7 +949,7 @@ function gearCycle(flight,t,fc,e,weight=1){
    const ht=j%8===0?26:j%4===0?16:8;
    const amt=cl((open-n)*24+.5);
    const wave=bell(n-state,.084)*sin(PI*state)**.5;
-   const tint=color(orig.tint,color(color(HAIR,color('#CDD5D5',HOT,.38+.62*sin(PI*state)),amt),WHITE,wave),progress);
+   const tint=color(orig.tint,color(color(HAIR,color(themeColor('#CDD5D5','#282F37'),HOT,.38+.62*sin(PI*state)),amt),WHITE,wave),progress);
    ln(...bar(0,0),...bar(ht,8+amt*4+wave*11),tint,mix(orig.width,3.46,progress))
   }
  }

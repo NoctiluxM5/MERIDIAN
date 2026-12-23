@@ -29,10 +29,10 @@ const FuelContours=(()=>{
    return [X,Y,X+bend*cos(a),Y+bend*sin(a),L-bend*cos(tail),M-bend*sin(tail),L,M]
  }
  function pen(k,age,line,shine,f){
-   const ink=c=>color('#D5DCDD',c,f);
+   const ink=c=>color(themeColor('#D5DCDD','#35404B'),c,f);
    const g=ctx.createLinearGradient(0,line-2.7,0,line+2.7);
-   g.addColorStop(0,ink(color('#A5AFB3',WHITE,.52*k+.38*shine+.10*bell(age-.83,.22))));
-   g.addColorStop(.42,ink(WHITE));g.addColorStop(.56,ink('#FF9864'));
+   g.addColorStop(0,ink(color(themeColor('#A5AFB3','#74818A'),WHITE,.52*k+.38*shine+.10*bell(age-.83,.22))));
+   g.addColorStop(.42,ink(WHITE));g.addColorStop(.56,ink(themeColor('#FF9864','#D04A12')));
    g.addColorStop(1,ink(color('#ee4e18','#ff804b',.72*shine+.22*k)));
    return g
  }
@@ -69,7 +69,7 @@ const FuelContours=(()=>{
        if(q&&bend>0)ctx.quadraticCurveTo(v[8],v[9],v[10],v[11]);
        if(!closed){
          const hot=bell(p-.267-.12*u,.087);
-         ctx.strokeStyle=color(color(b.tint,SIGNAL,hot*.93),'#D5DCDD',stretch**4);
+         ctx.strokeStyle=color(color(b.tint,SIGNAL,hot*.93),themeColor('#D5DCDD','#35404B'),stretch**4);
          ctx.globalAlpha=alpha*mix(b.opacity,power,stretch);
          ctx.lineWidth=mix(b.width,width,stretch)+.78*hot;
          ctx.stroke()
@@ -85,7 +85,7 @@ const FuelContours=(()=>{
    for(const sign of [-1,1]){
      for(let i=0;i<5;i++){
        const k=smo(p,.41+.065*i,.734+.065*i),y=d*(i/2-1),x=sign*(178+18*(1-k));
-       if(abs(line-y)>5)ln(x,y,x-sign*(i%2?7:13)*k,y,i===2?METAL:'#606A72',i===2?2.4:1.95)
+       if(abs(line-y)>5)ln(x,y,x-sign*(i%2?7:13)*k,y,i===2?METAL:themeColor('#606A72','#90979F'),i===2?2.4:1.95)
      }
      isolate(soft(p,.37,.62),()=>{
        const k=soft(p,.35,.88);

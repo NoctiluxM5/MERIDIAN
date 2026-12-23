@@ -8,7 +8,7 @@
 
 该功能通过局域网明文 HTTP 与 WebSocket 传输，不提供端到端加密，仅供可信的专用网络使用。请不要把监听端口转发到互联网，也不要在公共网络上开启，或公开配对码、包含配对链接的截图及浏览器会话信息。手机端只接收显示所需的字段，可能包括船名、目标地点、任务文本、生命状态、装备数量、性能和传感器数据；合约标识会用当前会话内的编号代替。游戏密钥、账户资料、原始数据帧、个人配置和日志不会提供给手机。手机端不会向游戏发送操作指令。
 
-移动端仅在浏览器本地存储中记住亮屏偏好。配对凭据仍独立保存在标签页会话中。兼容模式播放内置无声短片，无需摄像头、麦克风或额外服务器。切到后台或断开后停止播放。局域网地址和端口变化后需要检查一次开关状态。
+移动端在浏览器本地存储中记住亮屏和主题偏好。配对凭据仍独立保存在标签页会话中。兼容模式播放内置无声短片，无需摄像头、麦克风或额外服务器。切到后台或断开后停止播放。局域网地址和端口变化后需要检查一次开关状态。
 
 ## 报告问题
 
@@ -16,4 +16,14 @@
 
 请勿上传配对码、局域网地址、口令、用户配置、`attributes.xml`、完整日志、原始对局记录、角色与合约标识或整个程序目录，也请避免公开包含配对码或局域网地址的截图。涉及敏感信息的问题请使用仓库 **Security → Report a vulnerability**（GitHub Private Vulnerability Reporting）私密提交；若该入口不可用，请先只说明问题类型，不要公开细节。
 
-支持的版本：最新的 `1.2.x` 发布。旧版（包括 `1.1.x` / `v1.1`）可能不再接收修复。
+请使用最新正式版复现问题，旧版本可能不再接收修复。
+
+## Privacy and reporting · English
+
+For live telemetry, MERIDIAN reads the local game service at `127.0.0.1:2942`. The configuration window takes the game's telemetry passphrase. Keep your RSI account password private. Manually saved passphrases use Electron safeStorage under your Windows profile.
+
+Mobile output is off by default. When enabled, one browser on the same trusted subnet can connect to the selected private IPv4 address. The preferred TCP port is 42880. A single-use QR code expires after two minutes. Turning off mobile output revokes the session and closes the listener. Inactive sessions expire after at most 12 hours.
+
+HTTP and WebSocket traffic on this link is unencrypted. Use a trusted private network, keep the port off the internet and avoid public Wi-Fi. Display fields may include your ship, destination, contract text, health, inventory and performance. The browser receives no game passphrase or raw frames. Theme and keep-awake preferences are site-local. Session credentials stay in the tab session. The keep-awake fallback plays a silent local clip.
+
+Reproduce on the latest stable release. Include steps, display resolution, scaling and a cropped screenshot. Keep QR codes, addresses, credentials, configuration, logs, raw telemetry, identifiers and `attributes.xml` private. For sensitive reports use **Security → Report a vulnerability** when available. Otherwise mention only the category until a private channel is available.

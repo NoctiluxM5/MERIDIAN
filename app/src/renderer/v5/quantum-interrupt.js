@@ -4,7 +4,8 @@
 const QuantumInterrupt=(()=>{
  const put=(x,y,k,draw)=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);draw();ctx.restore()};
  const dash=(x,y,len,w,tint)=>ln(x-len*.19,y+len*.5,x+len*.19,y-len*.5,tint,w);
- const ash='#65717A';
+ let ash;
+ DisplayTheme.watch(()=>{ash=themeColor('#65717A','#899098')});
  const dust=Array.from({length:58},(_,i)=>({a:TAU*sample(i+800),v:sample(73+i),g:sample(i+523)}));
  function dustField(u,x,y,scale,alpha){
    isolate(alpha,()=>put(x,y,scale,()=>{
@@ -43,12 +44,12 @@ const QuantumInterrupt=(()=>{
      for(let j=0;j<14;j++){
        const theta=j*TAU/14+.14*u;
        const front=cos(theta)>0;
-       trace(16,0,1,f=>point(side,f,theta),front?'#ABB8BD':ash,front?1.26:1,form*(front?.68:.32))
+       trace(16,0,1,f=>point(side,f,theta),front?themeColor('#ABB8BD','#444B53'):ash,front?1.26:1,form*(front?.68:.32))
      }
      for(let j=0;j<=9;j++){
        const f=j/9,isMouth=j===9,lip=!j;
        const active=bell(f-(1.22-.94*u),.16);
-       const col=lip?SIGNAL:isMouth?INK:color('#88969D',INK,active);
+       const col=lip?SIGNAL:isMouth?INK:color(themeColor('#88969D','#656C74'),INK,active);
        const wide=lip?4.4:isMouth?2.5:1.42+active*.76;
        const op=form*(lip||isMouth?1:.71+active*.27);
        trace(58,PI/2,PI*1.5,a=>point(side,f,a),col,wide*.74,op*(lip?.86:.52));

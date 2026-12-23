@@ -61,3 +61,30 @@ button{font:500 16px B,system-ui;color:#101113;background:#F5F4EF;cursor:pointer
 /* System hints yield to instrument warnings. The wake option remains in the menu. */
 .instrument-alert #tip,.instrument-alert #resume-awake{display:none!important}
 #tip{max-width:90vw;white-space:normal;text-align:center}
+
+/* Display options follow the browser's own instrument theme. */
+#theme-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:14px}
+#theme-choice{display:flex;flex:1;max-width:280px;border-radius:7px;background:#22272b}
+#theme-choice button{flex:1}
+#theme-choice button:last-child{flex:1.6}
+#theme-choice [aria-pressed=true]{background:#f5f4ef;color:#090b0d}
+#theme-choice button::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 7px 2px 0;background:transparent}
+#theme-choice [aria-pressed=true]::before{background:#e95420}
+html[data-theme=light],html[data-theme=light] :is(body,canvas,#link){background:#eff1f5;color:#161c23}
+html[data-theme=light] #actions{background:#eff1f5f5}
+html[data-theme=light] :is(#options header,#wake-row,#orientation){border-color:#bcc5cd}
+html[data-theme=light] :is(#info,#options header span,#options p,#options #leave){color:#485460}
+html[data-theme=light] :is(#options button,#turn button){color:#161c23}
+html[data-theme=light] :is(#options #fullscreen,#theme-choice,#turn,#tip,#resume-awake){background:#dce2ea;color:#161c23}
+html[data-theme=light] :is(#turn,#theme-choice) [aria-pressed=true],html[data-theme=light] :is(#options #back,#retry){background:#161c23;color:#eff1f5}
+html[data-theme=light] #awake i{background:#a2aebb}
+html[data-theme=light] #awake i:before{background:white}
+html[data-theme=light] #awake[aria-checked=true] i{background:#e95420}
+html[data-theme=light] :is(#wake-status[data-state=tap],#wake-status[data-state=interrupted],#options #wake-retry){color:#ab340c}
+@media(max-height:410px){
+ #options header{padding-bottom:7px}
+ #theme-row,#options footer,#wake-row{padding-top:6px}
+ #wake-row{padding-bottom:5px}
+ #options p{margin:0}
+}
+@media(max-width:355px){#theme-choice button::before{display:none}}

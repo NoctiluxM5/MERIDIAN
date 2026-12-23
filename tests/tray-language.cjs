@@ -80,3 +80,29 @@ test('Tray | dynamic statuses, nested controls and all ship names survive a roun
  assert.match(a.tooltip,/DEMO.*Offline demo/);
  a.choose('English');assert.deepEqual(Array.from(a.menu,m=>m.label),labels)
 });
+test('Theme | desktop preference is local, live, bilingual and persists without changing temporary output flags',()=>{
+ for(const cfg of ['{}','null','{bad','{"desktopTheme":"auto"}','{"desktopTheme":true}']){
+  const a=launch(cfg);
+  const choices=a.item('Desktop theme').submenu;
+  assert.deepEqual(Array.from(choices,item=>[item.label,item.checked]),[['Dark',true],['Horizon Light',false]]);
+  choices[0].click();assert.equal(a.writes,0)
+ }
+ const old={desktop:false,mobile:true,steady:true,target:'2',adapter:'test',custom:7};
+ const a=launch(JSON.stringify(old),['--desktop-only']);
+ a.run(`loaded=true;globalThis.channel=[];globalThis.phone=[];
+  win={isDestroyed:()=>false,setBackgroundColor:v=>globalThis.color=v,
+     webContents:{isDestroyed:()=>false,send:(k,v)=>channel.push([k,v])}};
+  const same=win;bridge={active:true,send:(k,v)=>phone.push(k)};scene='flight';updateTray()`);
+ a.item('Desktop theme').submenu[1].click();
+ assert.equal(a.run('same===win&&scene==="flight"&&localVisible()'),true);
+ assert.equal(a.run('color'),'#EFF1F5');
+ assert.equal(a.run("channel[0][0]==='control'&&channel[0][1].theme==='light'&&channel[0][1].steady&&channel[0][1].visible"),true);
+ assert.equal(a.run('phone.length'),0);
+ assert.deepEqual(JSON.parse(a.disk),{...old,desktopTheme:'light'});
+ const restored=launch(a.disk);assert.equal(restored.item('Desktop theme').submenu[1].checked,true);
+ a.choose('简体中文');assert.equal(a.item('桌面主题').submenu[1].checked,true);
+ a.item('桌面主题').submenu[0].click();
+ assert.equal(a.run('channel.at(-1)[1].theme'),'dark');assert.equal(a.run('color'),'#090B0D');
+ assert.equal(a.run('phone.length'),0);
+ assert.deepEqual(JSON.parse(a.disk),{...old,trayLanguage:'zh-CN',desktopTheme:'dark'})
+});

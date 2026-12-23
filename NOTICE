@@ -1,7 +1,7 @@
-MERIDIAN 1.4.2 LIVE
+MERIDIAN 1.5.0 LIVE
 Copyright 2026 MERIDIAN contributors
 
-MERIDIAN 1.4.2 LIVE is an independent project. Star Citizen and related names are
+MERIDIAN 1.5.0 LIVE is an independent project. Star Citizen and related names are
 used only to describe compatibility; this project is not affiliated with or
 endorsed by Cloud Imperium Games, Roberts Space Industries, or any hardware or
 software vendor.
@@ -15,3 +15,7 @@ The MERIDIAN name, the twin-peak mark and the associated brand assets identify
 the official MERIDIAN project. The Apache License 2.0 does not grant permission
 to use them as the name or branding of a modified or third-party product.
 See TRADEMARK.md.
+
+MERIDIAN 1.5.0 LIVE 是独立项目。Star Citizen 等名称仅用于说明兼容性。
+本项目与游戏开发商及软硬件厂商没有隶属或背书关系。第三方组件沿用各自的许可。
+名称、双峰标志与品牌素材用于识别本项目，具体说明见 TRADEMARK.md。

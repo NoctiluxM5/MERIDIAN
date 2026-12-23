@@ -33,15 +33,15 @@ const InstrumentFlow=(()=>{
      const w=nums(value,left,yy,sz,INK,'left',10.22,9);
      type('G',left+w+7.5,yy+sz-1,px,METAL,'left',-.3,500,'M')
    });
-   isolate(1-show,()=>arc(x,y,r,start,a-PI/2,color('#545F64',MID,sweep),1.65*k));
+   isolate(1-show,()=>arc(x,y,r,start,a-PI/2,color(themeColor('#545F64','#8B98A6'),MID,sweep),1.65*k));
    for(let i=0;i<20;i++){
      const f=i/20,b=mix(-a,a,f),major=i%5===0;
      const energy=finite(force)?soft(tip-f,-.016,.026):0;
-     const ink=color(major?'#CED3D2':'#68747A',SIGNAL,energy);
+     const ink=color(major?themeColor('#CED3D2','#353F47'):themeColor('#68747A','#868D95'),SIGNAL,energy);
      const kick=soft(p,.164+.133*f,.752+.132*f);
      const rr=r+k*kick*(9+5*f+(31+31*sin(f*67)**2)*kick**2);
      const len=mix(major?14:9,5+7*major+38*shine,kick);
-     const col=color(color(ink,major?INK:'#9CAAAF',kick),SIGNAL,.88*shine*bell(power-f,.064));
+     const col=color(color(ink,major?INK:themeColor('#9CAAAF','#536170'),kick),SIGNAL,.88*shine*bell(power-f,.064));
      isolate(1-soft(p,.62+.088*f,.83+.14*f),()=>polar(x,y,rr,b,rr+k*len*(2*kick-1),b,col,k*mix(2.26+energy*.94,1.66,kick)))
    }
    for(let i=0;i<3;i++){
@@ -68,7 +68,7 @@ const InstrumentFlow=(()=>{
    for(let j=0;j<96;j++){
      const q=floor(j/24),i=j%24,a=q*PI/2+((i+.5)/24-.5)*1.422;
      const id=mod(snap+j-12,96),B=bearingStroke(s,id),length=i===11||i===12?24.4:14.81;
-     const tint=color('#303338',INK,cl((faces?.[FlightDisplay.compassOrder[q]]??0)*.24-i));
+     const tint=color(themeColor('#303338','#C1CBD6'),INK,cl((faces?.[FlightDisplay.compassOrder[q]]??0)*.24-i));
      const pair=(r,t)=>mp(711,266,a,r).map((v,k)=>mix(v,B.point(t)[k],f));
      marks[id]=segment(pair(114+length,0),pair(114,1),color(tint,B.tint,f),mix(3.54,B.width,f),mix(1,B.opacity,f))
    }

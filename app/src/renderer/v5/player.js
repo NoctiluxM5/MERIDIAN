@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is preload.onTelemetry. No fixture is loaded in index.html.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.4.2 DEMO':'MERIDIAN 1.4.2 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.5.0 DEMO':'MERIDIAN 1.5.0 LIVE');
 const reel=showcase&&window.location.hash==='#random-boarding'?new BoardingReel():null;
 let engine=new Motion(),cursor=-1,timebase=null,visible=true,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='',errorAt=-Infinity;
 const splash=document.getElementById('loading');
@@ -51,11 +51,12 @@ let startedInClock=true;
 function launchTitle(age,scene){
  if(scene!=='clock'||quiet||age>=1.62)startedInClock=false;
  if(!startedInClock)return;
+ if(DisplayTheme.light)return paperTitle(age,scene);
  const out=smo(age,1.009,1.46),k=smo(age,.015,.619);
  isolate(1-smo(age,1.266,1.604),()=>rect(0,0,W,H,BG));
  isolate(1-smo(age,.996,1.253),()=>{
    Meridian.word(ctx,480,356,55,INK,soft(age,.09,.76),2+8*(1-smo(age,.12,.72))+8*smo(age,1,1.29));
-   isolate(soft(age,.44,.79),()=>label(showcase?'1.4.2   DEMO':'1.4.2   LIVE',480,454,DIM,'center',18,4.2));
+   isolate(soft(age,.44,.79),()=>label(showcase?'1.5.0   DEMO':'1.5.0   LIVE',480,454,DIM,'center',18,4.2));
  });
  // Keep the header text clear until the moving symbol has reached the margin.
  isolate(1-smo(age,1.432,1.609),()=>rect(89,24,362,73,BG));
@@ -64,6 +65,7 @@ function launchTitle(age,scene){
  Meridian.emblem(ctx,mix(480,66,out),mix(217,60,out),mix(74,18,out),SIGNAL,k);
 }
 let animation=0,loaded=false;
+if(reel)DisplayTheme.watch(()=>{reel.rendered=-1});
 function schedule(){if(visible&&loaded&&!animation)animation=requestAnimationFrame(draw)}
 function draw(){
  animation=0;
@@ -72,7 +74,6 @@ function draw(){
  const ms=performance.now();
  if(reel&&!reel.cue)return;
  if(reel?.cue.held&&reel.rendered===reel.revision&&ms-frameAt<140)return;
- if(reel)reel.rendered=reel.revision;
  const resting=engine.active==='clock'&&ms-engine.started>1000&&!showcase;
  const interval=resting?1000/30:1000/60;
  if(ms-frameAt<interval-1.1)return;
@@ -92,7 +93,7 @@ function draw(){
      const x=scene==='quad'?65:926;
      if(view.review)boardingReference(view.review,view.overlay,t,W,H);
      else if(view.overlay?.ship&&Boarding.settled(view.overlay,t))
-       type('DEMO',x,632,16,view.overlay.style==='A'?'#FFFFFF':SIGNAL,'center',1.6,600,'B',62);
+       type('DEMO',x,632,16,view.overlay.style==='A'?themeColor('#FFFFFF','#161C23'):SIGNAL,'center',1.6,600,'B',62);
      else {rect(x-34,614,68,26,BG);type('DEMO',x,632,16,SIGNAL,'center',1.6,600,'B',62)}
     }
    }finally{ctx.restore()}
@@ -100,6 +101,7 @@ function draw(){
    count++;
    if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
    if(scene!==lastPage){mon?.report({id:scene});lastPage=scene}
+   if(reel)reel.rendered=reel.revision;
    window.__monitorStats={...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
      link:signals.status,fps:measured,transition:history.p<1};
  }catch(err){displayError(err)}
@@ -115,7 +117,7 @@ if(mon){
  };
  window.addEventListener('resize',inspect);inspect();
  mon.onHardware(sampleHardware);
- mon.onControl(e=>{if(reel&&e.review)reel.accept(e.review,performance.now());visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
+ mon.onControl(e=>{if(e.theme)DisplayTheme.set(e.theme);if(reel&&e.review)reel.accept(e.review,performance.now());visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);
   mon.onTelemetry(modelEvent)

@@ -1,8 +1,32 @@
-# MERIDIAN 1.4.2 LIVE　快速开始
+# MERIDIAN 1.5.0 LIVE　快速开始
+
+英文版见便携包中的 `START-HERE.en.md` 或源码中的 `docs/START-HERE.en.md`。
 
 **Windows x64　·　桌面副屏与移动设备　·　自动切换页面**
 
-先从托盘退出旧版仪表，然后把整个 ZIP 解压到一个新的、可写的本地文件夹，例如 `C:\Apps\MERIDIAN-1.4.2-LIVE-win-x64`。请保留解压后的目录结构，不要直接在压缩软件的预览窗口中运行。便携版已经包含运行环境和依赖。
+先从托盘退出旧版仪表，然后把整个 ZIP 解压到一个新的、可写的本地文件夹，例如 `C:\Apps\MERIDIAN-1.5.0-LIVE-win-x64`。请保留解压后的目录结构，不要直接在压缩软件的预览窗口中运行。便携版已经包含运行环境和依赖。
+
+双击后没有窗口时，运行 `Check-Startup.cmd`。它会列出本地目录权限并逐项校验文件，不改动权限。输出中可能有用户名和路径，请勿公开。文件一致但仍无法启动时，请从原 ZIP 重新解压到另一个可写的本地文件夹，避开原先受限的父目录。桌面仪表在一分钟内多次异常退出时会暂停，查看本地日志后可从托盘重新开启，已配对的手机可以继续使用。
+
+## HORIZON · 双主题
+
+桌面副屏和手机、平板首次使用时均为深色。切换主题时，当前航程和动画继续播放。
+
+- **桌面副屏**　右键单击 Windows 通知区域的 MERIDIAN 图标，在「桌面主题 / Desktop theme」中选择「深色 / Dark」或「浅色 · HORIZON / Horizon Light」。选择保存在这台电脑的显示设置中。
+- **手机或平板**　点按已连接的仪表，在「Display options」的「Theme」下选择「Dark」或「Horizon Light」。选择仅保存在该浏览器的当前站点下。更换主机地址、端口或浏览器，清除站点数据或使用隐私模式后，可能需要重新选择。
+- **双屏搭配**　先试桌面深色、手机浅色，再交换两端主题。观察登舰、量子抵达、四面盾和导弹提示是否清楚。旋转手机、刷新和重启电脑端仪表，确认各自仍使用上次的主题。
+
+### 在演示中查看舰船和城市
+
+登舰现支持 192 个型号。600i 和 F8C 行政版共用五套专属构图，其余 190 个型号沿用两套常规构图。可在托盘中按厂商选择并定格。原名单补入 78 款俯视图，加上八款新变体，炮手与四面盾现支持 188 个型号。Carrack Expedition、F8A Lightning、MPUV Personnel 和 Scorpius Wikelo Sneak Special 暂用通用俯视图。
+
+- **行政版登舰**　运行 `Start-Random-Boarding.cmd`，在电脑托盘的「登舰演示控制 → 选择舰船并定格」里选择 Origin 的 600i Executive-Edition 或 Anvil 的 F8C Lightning Executive Edition。按 V 依次切换 A Horizon、B Section、C1 Shadow、C2 Ribbon、C3 Fineline，按 R 播放当前版本。实机每次登舰独立随机抽取，两端同步，可能连续抽中同一版。紧急提醒优先。
+
+- **新增型号**　Aegis 的 Avenger Titan Renegade、Gladius Pirate Edition、Gladius Valiant、Sabre Comet，Anvil 的 F7C Hornet Wildfire Mk I、F7C-M Super Hornet Heartseeker Mk I、F8C Lightning Executive Edition，以及 Origin 的 600i Executive-Edition。
+
+- **起源登舰**　切换至浅色主题，运行 `Start-Random-Boarding.cmd` 或 `Start-Mobile-Random-Boarding.cmd`。在电脑托盘中打开「登舰演示控制 → 选择舰船并定格」，在 Origin 下选择 315p、125a 或 325a。桌面演示窗口按 V 切换构图，按 R 重播。
+- **城市抵达**　运行 `Start-Horizon-Demo.cmd` 或 `Start-Mobile-Horizon-Demo.cmd`，约 01:01 看 Orison 的浮空平台、穿梭机和花瓣，约 01:32 看 Levski 的小飞船从矿井升空。
+- **速度曲线**　运行桌面完整演示 `Start-Demo.cmd`，约 02:40 检查曲线下方的 `VELOCITY` 和 `10 s`。
 
 ## 先选一段演示
 
@@ -12,12 +36,12 @@
 | --- | --- | --- |
 | HORIZON | `Start-Horizon-Demo.cmd` | 108 秒。第 30 秒抵达，第 40 秒跨星系，第 103.5 秒提前结束跃迁 |
 | 登舰、炮手与四面护盾 | `Start-Fleet-Demo.cmd` | 50 秒。400i、Scorpius 与 Idris-M，随后从炮手入座转入火控 |
-| 按厂商选船 | `Start-Random-Boarding.cmd` | 每轮随机展示 184 个型号，下一轮为同一艘船换一套构图 |
+| 按厂商选船 | `Start-Random-Boarding.cmd` | 每轮随机展示 192 个型号，下一轮为同一艘船换一套构图 |
 | 完整飞行 | `Start-Demo.cmd` | 220 秒。起降、战斗、量子航行、近地拉起与炮手火控 |
 
 手机或平板使用 `Start-Mobile-Horizon-Demo.cmd`、`Start-Mobile-Fleet-Demo.cmd` 或 `Start-Mobile-Random-Boarding.cmd`。指定副屏全屏播放可选 `Start-Horizon-Screen.cmd`、`Start-Random-Boarding-Screen.cmd` 或 `Start-Demo-Screen.cmd`。
 
-**查看自己的舰船**　打开随机登舰后，在托盘菜单选择 **Boarding controls → Find ship and hold**，按厂商查找。演示窗口中按空格定格，← / → 翻看，V 切换两套构图，R 重播。手机与电脑跟随同一选择。
+**查看自己的舰船**　打开随机登舰后，在托盘菜单选择 **Boarding controls → Find ship and hold**，按厂商查找。演示窗口中按空格定格，← / → 翻看，V 切换当前舰船可用的构图，R 重播。手机与电脑跟随同一选择。
 
 **菜单语言**　右键单击 Windows 托盘的双峰图标，选择 **Language / 语言 → 简体中文**。默认使用英文，保存后下次启动仍然有效。语言设置只改变托盘菜单及子菜单。仪表、配对页和设置页保持英文。
 

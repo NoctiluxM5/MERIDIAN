@@ -1,0 +1,38 @@
+# MERIDIAN 1.5.0 LIVE · Build and verification
+
+[简体中文](RELEASE.md) · [Release notes](releases/1.5.0.md)
+
+## Reproduce the checks
+
+Use a clean checkout, Node.js 24 and Python 3.12. The source ZIP contains the tests and build tools. Its application dependencies come from the lockfile. The packaging step reuses an existing Windows runtime, independent of the target version.
+
+```sh
+npm --prefix app ci --ignore-scripts --no-fund --no-audit
+npm --prefix app test
+python tools/check_repo.py
+```
+
+The last command checks the Git index and needs a checkout. Source tests also run from an extracted source ZIP. The runner requires real passing cases in every test file and fails on missing or empty suites. A successful run of this revision contains 242 tests.
+
+## Build on a compatible runtime
+
+Use the [1.4.2 Windows x64 base](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip). Check its SHA-256 before opening it. The expected value is `b6e42d7bd288be453987f1a3b39dcb978e65e936c6c941e04bc8b27e96a27097`.
+
+```sh
+python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip
+python tools/verify.py dist/MERIDIAN-1.5.0-LIVE-win-x64.zip
+```
+
+The builder pins 1,242 runtime files plus 30 mobile dependency files. It checks each digest, copies the current application and documentation, removes developer scripts from the portable package metadata and writes `INTEGRITY-SHA256.txt`. Choose a fresh output path with `--out` for subsequent builds. A runtime upgrade requires a review of the two pin lists and the workflow base hash. The builder does not compile Electron or the optional sensor bridge.
+
+Extract the verified ZIP to a new directory. To test that exact app, set `MERIDIAN_TEST_APP` to the absolute path of the extracted `runtime/resources/app`, then run `npm --prefix app test` at the **source root**. On Windows, `Check-Startup.cmd` checks local files and shows permissions. Keep diagnostics private.
+
+## GitHub Actions
+
+**MERIDIAN release preview** accepts the version without a leading v. The app version and both lockfile values must agree. For tags, use `vX.Y.Z`. Windows and Linux run the regression suite before assembly. The workflow tests the extracted build, checks the source ZIP's commit, path list and CRC, and reports both SHA-256 values. Its optional preview artifact lasts three days. The reusable workflow returns `live_sha256` and `source_sha256` and has read-only repository access. Publishing is a separate operation.
+
+For a release, verify the tag target and the two uploaded asset digests. A source snapshot should come only from the reviewed Git tree. Exclude credentials, pairing information, profiles, logs, raw telemetry, generated recordings and installed dependencies. Follow [SECURITY.md](../SECURITY.md) for private reporting.
+
+## Display verification
+
+Use a disposable copy of the extracted Windows runtime. The Electron harness in `tools/check-display.cjs` loads the unmodified renderer in an isolated profile. It checks held poses, theme changes and a loopback mobile session. No game connection is required. Treat simulated playback and physical flight testing as separate evidence. Check heading, velocity, landing, turret, shield and warning transitions on real hardware before making performance claims.

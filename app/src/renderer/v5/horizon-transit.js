@@ -36,6 +36,7 @@ const HorizonTransit=(()=>{
  function typeOn(text,x,y,maxW,base,space,k,alignment='center',drift=0){
    text=String(text||'').toUpperCase().replace(/\s+/g,' ').trim();
    if(!text||!k)return;
+   if(DisplayTheme.light&&HorizonFace(text,x+(alignment==='left'?8:0),y,base*.685,maxW-22,INK,alignment,21+drift*.77,7.4,k))return;
    const full=metricWidth(text,base,space,'B',500)-space;
    const factor=min(1,maxW/max(1,full));
    const h=base*factor,g=(space+drift)*factor;
@@ -89,7 +90,7 @@ const HorizonTransit=(()=>{
        // A single oblique, negative-space orbital lane.
        ctx.rotate(-.131);
        const orbital=pts(68,f=>{const x=h*(2*f-1);return [x,-44+12*spin+18*(1-(x/h)**2)]});
-       path(orbital,BG,14.6);path(orbital,'#F0EBDE',2.38);
+       path(orbital,BG,14.6);path(orbital,themeColor('#F0EBDE','#2A3846'),2.38);
        ctx.restore()
      });
      ctx.restore();
@@ -142,7 +143,7 @@ const HorizonTransit=(()=>{
    dot(0,0,r+2.7,BG);dot(0,0,r,light);
    if(r>9){
      ctx.save();ctx.beginPath();ctx.arc(0,0,r-.44,0,TAU);ctx.clip();
-     dot(.51*r,.28*r,.96*r,'#1A2126');
+     dot(.51*r,.28*r,.96*r,themeColor('#1A2126','#DAE0E6'));
      if(ring)for(let j=1;j<5;j++)ln(-r*.64,r*.137*j,r*.78,r*.12*j,MID,.85);
      ctx.restore();arc(0,0,r,0,TAU,light,1.34)
    }
@@ -170,7 +171,7 @@ const HorizonTransit=(()=>{
      const r=mix(187,rr,spread);
      const theta=-PI*.88+j*.42+2.24*(1-spread);
      const alpha=j===2?1:soft(spread,0,.31);
-     const ink=['#8B9291','#6D7373','#BFC6C5','#687176','#A9B5B8','#758289','#414D54'][j];
+     const ink=[themeColor('#8B9291','#697078'),themeColor('#6D7373','#878E96'),themeColor('#BFC6C5','#373E46'),themeColor('#687176','#899098'),themeColor('#A9B5B8','#474E56'),themeColor('#758289','#798088'),themeColor('#414D54','#ACB3BB')][j];
      isolate(alpha,()=>{
        if(j===3)dashesOn(spread,z=>point(r,-PI+TAU*z),1/145,.5,MID,1.57);
        else circle(cx,cy,tilt,r,r*fs,0,TAU,ink,j===2?1.96:j===6?1.23:1.38);
@@ -181,7 +182,7 @@ const HorizonTransit=(()=>{
    const R=42*birth+12*glow;
    isolate(rise,()=>{
      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,165+94*glow);
-     g.addColorStop(0,'#AB3719');g.addColorStop(.29,'#B5401965');g.addColorStop(1,'#65221000');dot(cx,cy,165+94*glow,g);
+     g.addColorStop(0,themeColor('#AB3719','#FFC299'));g.addColorStop(.29,themeColor('#B5401965','#FFB08265'));g.addColorStop(1,themeColor('#65221000','#F9B39100'));dot(cx,cy,165+94*glow,g);
      for(let n=0;n<120;n++){
        const a=n*TAU/120+.017*u,ray=(n%5===0?14:5)+10*sample(73+n);
        polar(cx,cy,R+6,a,R+6+ray*birth+glow*62*sample(11+n),a,n%5?'#BC4A23':SIGNAL,n%5?1.29:1.97)
@@ -205,15 +206,15 @@ const HorizonTransit=(()=>{
    const nav=soft(u,.86,2.64);
    const route=a=>[32+452*a,306+76*a-60*a*a+9*settle];
    isolate(soft(u,.8,1.6),()=>{
-      dashesOn(1,route,1/60,.4,'#879294',1.65);
+      dashesOn(1,route,1/60,.4,themeColor('#879294','#697078'),1.65);
       const dots=pts(52,i=>route(mix(max(0,nav-.41),nav,i)));
       path(dots,SIGNAL,2.56);const [x,y]=route(nav);
       dot(x,y,13.5,BG);arc(x,y,10.1,0,TAU,SIGNAL,1.95);dot(x,y,4.1,INK)
    });
    const bottom=soft(u,.69,1.32)*(1-soft(u,L-.99,L-.46));
    const cover=ctx.createRadialGradient(197,530,95,197,530,411);
-   cover.addColorStop(0,BG);cover.addColorStop(.41,'#090B0DDD');cover.addColorStop(1,'#090B0D00');
-   isolate(bottom,()=>{rect(0,346,632,291,gradient(0,346,0,576,[0,'#090B0D00'],[.47,'#090B0DBB'],[1,'#090B0D00']));dot(197,530,411,cover)});
+   cover.addColorStop(0,BG);cover.addColorStop(.41,BG+'DD');cover.addColorStop(1,BG+'00');
+   isolate(bottom,()=>{rect(0,346,632,291,gradient(0,346,0,576,[0,BG+'00'],[.47,BG+'BB'],[1,BG+'00']));dot(197,530,411,cover)});
    slide('FROM   '+a.from,51,431,26,3.88,600,METAL,bottom,'left',435);
    typeOn(a.to,42,573,496,169,4,soft(u,.84,1.82)*(1-soft(u,L-1,L-.37)),'left',8*settle);
  }
@@ -270,7 +271,7 @@ const HorizonTransit=(()=>{
    }
    const head=a.nativeExit?soft(u,.45,.69):sys&&a.trip?soft(u,.397,.585):a.trip?entry:soft(u,.278,.36);
    isolate(head,()=>{
-      rect(0,0,960,99,gradient(0,68,0,99,[0,BG],[1,'#090B0D00']));
+      rect(0,0,960,99,gradient(0,68,0,99,[0,BG],[1,BG+'00']));
       const delayed=a.kind==='exit'||a.verified;
       header(s,sys,soft(u,delayed ? .52 : .25,delayed ? .87 : .67),a.kind==='exit')
    });

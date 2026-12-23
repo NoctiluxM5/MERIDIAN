@@ -16,7 +16,7 @@ function detailReserve(t,s){
    const shock=quiet?0:bell(z.empty-55-380*u,104)*locked;
    const h=10.2+expanded*(17+11*act+5*pulse+3*bell(u-amount,.07)*z.regen+7.4*shock-14*empty*(1-shock));
    const lean=2.22+expanded*(6+4*act+2.8*shock),width=mix(4.15,mix(10.7,7.5,dock),expanded);
-   let c=color(color('#353D42','#40251D',locked*.84),color('#C9D0D2',SIGNAL,expanded),v);
+   let c=color(color(themeColor('#353D42','#C1CAD1'),themeColor('#40251D','#F3DACC'),locked*.84),color(themeColor('#C9D0D2','#45515B'),SIGNAL,expanded),v);
    c=color(c,SIGNAL,shock*.81+empty*.065);
    c=color(c,WHITE,pulse+.89*z.regen*bell(u-amount,.07)*v*(1-ready));
    patch([[x-lean-width/2,y+h],[x+lean-width/2,y-h],[x+lean+width/2,y-h],[x-lean+width/2,y+h]],c)
@@ -34,7 +34,15 @@ function detailReserve(t,s){
 }
 (() => {
 const original=stage;
-const ORA=SIGNAL, ASH='#889198', ICE='#D8DDDC', VOID='#14191D', GOLD='#FFB265', COPPER='#763215';
+let ORA,ASH,ICE,VOID,GOLD,COPPER;
+DisplayTheme.watch(()=>{
+ ORA=SIGNAL;
+ ASH=themeColor('#889198','#6A7179');
+ ICE=themeColor('#D8DDDC','#212830');
+ VOID=themeColor('#14191D','#DEE5EC');
+ GOLD=themeColor('#FFB265','#C85218');
+ COPPER=themeColor('#763215','#EBB19C');
+});
 const ringTick=(a,r,rr,c,w=2,opacity=1,x=718,y=270)=>lineCircle(x,y,a,r,rr,c,w,opacity);
 const glyph=(s,x,y,px,col=INK,align='left',width=470)=>type(s,x,y,px,col,align,-px*.043,400,'I',width);
 function word(a,b,x,y,k,align='left',ca=INK,cb=ORA,h=25,tr=2.5,ww=520,d=42){
@@ -293,12 +301,12 @@ function damage(s,t,e,p){
    const w=hit?max(0,...hits.map(q=>bell(q-.245-.48*abs(k-.5),.131))):0;
    let r=147-14*w+(hit?6*f:0),ink=hit?color(hot,WHITE,.8*w):ICE;
    const fraction=cl(faces[id]*count/100-(i%count));
-   return ringTick(a,r,r-(hit?24:16)-5*w,color(hit?down?color(COPPER,hot,.14+.7*gl):'#50251C':HAIR,ink,fraction),hit?6.6:5.2)
+   return ringTick(a,r,r-(hit?24:16)-5*w,color(hit?down?color(COPPER,hot,.14+.7*gl):themeColor('#50251C','#F3D0BE'):HAIR,ink,fraction),hit?6.6:5.2)
  },()=>{
    for(let j=0;j<faces.length;j++){
      const id=faces.length===4?fillIdx(j):j,h=id===index;
      const a=j*TAU/faces.length,w=PI/faces.length-(faces.length===1?0:.065);
-     bandSlice(718,270,a-w,a+w,157,h?4.2:2.8,h?hot:'#58646A')
+     bandSlice(718,270,a-w,a+w,157,h?4.2:2.8,h?hot:themeColor('#58646A','#969DA5'))
    }
    for(const a of hits)for(let j=0;j<2;j++){
      let z=norm(a,.16+.127*j,.95+.14*j),r=155+32*out(z,0,1);
@@ -331,7 +339,7 @@ function cool(s,time,e,p){
    let turn=.19*sin(t*1.54+d*3)*id;
    let z=d+sweep*.142+turn;
    let e=bell(ang(z,sweep),.63),w=1.5+1.95*e;
-   return ringTick(z,155,142-(12+20*e)*id,color('#59636A',color(ORA,WHITE,b),.44+.56*e),w,1)
+   return ringTick(z,155,142-(12+20*e)*id,color(themeColor('#59636A','#969DA5'),color(ORA,WHITE,b),.44+.56*e),w,1)
  },()=>{
     for(let j=0;j<3;j++){
       let age=frac(t*.78+j/3),r=42+(1-age)*78;
@@ -357,7 +365,7 @@ function oxygen(s,time){
  for(let i=0;i<25;i++){
    let u=i/24,f=.5+.5*cos(t*3.09-u*4.26);
    let r=72+u*79+13*(1-u)*rt;
-   let col=color(color('#35414B',INK,Math.pow(f,4)),color('#5C2A1D',ORA,.28+.72*f),p);
+   let col=color(color(themeColor('#35414B','#B7BEC6'),INK,Math.pow(f,4)),color(themeColor('#5C2A1D','#EFB89C'),ORA,.28+.72*f),p);
    paintLine(stroke(v=>{
      let phi=v*TAU,d=r+(9.2+9*f)*sin(3*phi+u*2.04-t*1.13)+5.6*cos(2*phi-u+t*2.14)+4.7*cos(4*phi-t*.75);
      return mp(x,y,phi,d)
@@ -419,7 +427,7 @@ function globe(t){
    ctx.beginPath();ctx.arc(0,0,123,0,TAU);ctx.clip();
    ctx.beginPath();ctx.moveTo(0,-123);
    for(let j=0;j<=96;j++){let a=j*PI/96;ctx.lineTo(64*cos(t*.57)*sin(a),-cos(a)*123)}
-   ctx.lineTo(133,124);ctx.lineTo(133,-124);ctx.closePath();ctx.fillStyle='#06080AB8';ctx.fill()
+   ctx.lineTo(133,124);ctx.lineTo(133,-124);ctx.closePath();ctx.fillStyle=themeColor('#06080AB8','#EFF1F5B8');ctx.fill()
  });
 }
 function connection(s,t){

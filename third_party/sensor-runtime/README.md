@@ -1,7 +1,7 @@
 # Optional sensor runtime · third-party notices
 
 This directory records the third-party components redistributed in the optional
-hardware-sensor runtime of the MERIDIAN 1.4.2 LIVE Windows x64 package. The same
+hardware-sensor runtime of the MERIDIAN 1.5.0 LIVE Windows x64 package. The same
 files are placed in the portable package under `licenses/sensor-runtime/`.
 
 The third-party libraries are shipped unmodified and remain under their own
@@ -18,7 +18,7 @@ and is covered by the project license.
 | `BlackSharp.Driver.dll` | 1.0.0 | MPL-2.0 | https://github.com/Blacktempel/BlackSharp.Driver/tree/93be4756c4918f81dd69fa23a112a39d57f39133 |
 | `BlackSharp.Hardware.Abstractions.dll`, `BlackSharp.Hardware.Localization*.dll`, `BlackSharp.Hardware.Memory*.dll`, `BlackSharp.Hardware.Storage*.dll` | 1.0.0 | MPL-2.0 | https://github.com/Blacktempel/BlackSharp.Hardware/tree/8aa8767c6ba6ae57b966498a82d048848ea8e448 |
 | `DiskInfoToolkit.dll` | 1.1.2 | MPL-2.0 | https://github.com/Blacktempel/DiskInfoToolkit/tree/25319eae5781e75bcf141e844ceab2afe94d40ea |
-| `RAMSPDToolkit-NDD.dll` | 1.4.2 | MPL-2.0 | https://github.com/Blacktempel/RAMSPDToolkit/tree/3b47b960e0830fef344624ad5e389675d5f0a1ce |
+| `RAMSPDToolkit-NDD.dll` | 1.5.0 | MPL-2.0 | https://github.com/Blacktempel/RAMSPDToolkit/tree/3b47b960e0830fef344624ad5e389675d5f0a1ce |
 | `HidSharp.dll` | 2.6.4 | Apache-2.0 | https://www.nuget.org/packages/HidSharp/2.6.4 · https://software.seekye.com/hidsharp |
 | `OxyPlot.dll`, `OxyPlot.WindowsForms.dll` | 2.2.0 | MIT | https://github.com/oxyplot/oxyplot/tree/74d1600e66199bbf8630c79929e1d0fa46e4101d |
 | `Microsoft.Win32.TaskScheduler.dll` and the culture-specific `Microsoft.Win32.TaskScheduler.resources.dll` satellites | TaskScheduler 2.12.2 | MIT | https://github.com/dahall/TaskScheduler/tree/8f4803cf060b35f8299db26b45bfd6ff0f599c3c |
@@ -45,3 +45,7 @@ separately installed copy is governed by its own license.
 - `dotnet-THIRD-PARTY-NOTICES.txt` — third-party notices shipped with the .NET packages.
 
 The project's own Apache-2.0 license is in `LICENSE` at the package root.
+
+## 可选传感器运行库
+
+本目录列出 Windows x64 便携版所附的第三方传感器组件，便携包中对应 `licenses/sensor-runtime/`。各库未经修改，保留上列作者声明、许可原文与源码地址。MERIDIAN 的 Apache-2.0 许可仅适用于项目原创部分。

@@ -1,4 +1,23 @@
-# MERIDIAN 更新记录
+# MERIDIAN 更新记录 · Changelog
+
+## 1.5.0 LIVE · HORIZON
+
+- 新增 Horizon Light 浅色仪表。桌面托盘和移动端显示选项可独立切换和保存主题，默认沿用深色。
+- 重绘 Levski 和 Orison 的抵达动画。Levski 的小飞船沿一条平滑弧线飞出矿井。Orison 换用分层浮空平台，保留穿梭机和飘落的花瓣。
+- 调整深空飞行页速度曲线下方的文字间距，移除与文字重叠的装饰刻度。
+- 修复浅色主题下 Origin 315p、125a 和 325a 登舰时末尾小写字母的圆弧错位。
+- 新增 8 款登舰变体，为原名单补充 78 款俯视图，补全 26 个型号代码。调整 600i 行政版的舰名与舰体间距。
+- 600i 和 F8C 行政版每次登舰从 A、B、C1、C2、C3 中等概率抽取一套动画。电脑和手机共用抽选结果，主题各自独立。演示中可按 V 轮换五版，按 R 重播。
+- 定格选船时复用当前姿态，切换主题立即重绘。桌面渲染进程在一分钟内异常退出两次可自动恢复，再次退出时仅暂停桌面输出。
+- 新增只读的启动检查。便携版移除开发命令，源码测试会在测试文件缺失、未执行有效用例或用例失败时返回失败。
+
+### English
+
+- Choose Dark or Horizon Light separately on the desktop and in each mobile browser. Changing theme keeps the current animation in progress.
+- A shuttle crosses the platforms at Orison. A ship climbs out of the mine at Levski. The speed trace has more room for its labels, and lowercase letters on the 315p, 125a and 325a align correctly in the light theme.
+- Eight more boarding variants bring the catalogue to 192. Another 78 existing models gain overhead views, bringing coverage to 188. The lookup table recognises 26 additional model codes. Both Executive Editions share one random selection across displays from five layouts per ship.
+- Held gallery poses now reuse the current motion state. If the desktop renderer exits repeatedly, MERIDIAN retries twice in a minute before pausing only that display.
+- A read-only startup check helps diagnose extraction issues. Testing belongs to the source package. Missing, empty or failing suites now produce a nonzero exit status.
 
 ## 1.4.2 LIVE · HORIZON · 2026-12-23
 

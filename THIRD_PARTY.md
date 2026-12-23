@@ -1,6 +1,6 @@
 # 来源与许可
 
-MERIDIAN 1.4.2 LIVE 是独立制作的副屏与移动端仪表。Star Citizen 等名称仅用于说明适配对象。本项目未声明受到游戏厂商、设备厂商或任何第三方的认可、授权或背书。
+MERIDIAN 1.5.0 是独立制作的副屏与移动端仪表。Star Citizen 等名称仅用于说明适配对象。本项目未声明受到游戏厂商、设备厂商或任何第三方的认可、授权或背书。
 
 ## 项目许可
 
@@ -12,9 +12,9 @@ MERIDIAN 1.4.2 LIVE 是独立制作的副屏与移动端仪表。Star Citizen �
 
 | 组成 | 许可与位置 |
 | --- | --- |
-| 主程序与仪表 | 本项目原创部分，Apache-2.0。应用版本号为 1.4.2，保留上游 v5 模块目录。 |
+| 主程序与仪表 | 本项目原创部分，Apache-2.0。应用版本号为 1.5.0，保留上游 v5 模块目录。 |
 | 双峰标志、字标与品牌素材 | 本版为 MERIDIAN 绘制或制作，随项目按 Apache-2.0 分发；商标使用边界见 TRADEMARK.md。源路径位于 `app/src/renderer/v5/meridian.js`、`app/assets` 和 `docs`。 |
-| 舰影与 Origin 标志 | `app/src/renderer/v5/fleet-data.js` 使用项目提供的舰船图、带武器的 Idris-M 补充图和 Origin Jumpworks 标志，转换为矢量路径。项目代码许可不包含这些第三方图形。 |
+| 舰影与 Origin 标志 | `app/src/renderer/v5/fleet-data.js` 与 `app/src/renderer/v5/executive-hulls.js` 使用项目提供的舰船图、C 版侧视和俯视矢量素材（原包标注来源为 FleetYards）、带武器的 Idris-M 补充图和 Origin Jumpworks 标志，转换为矢量路径。项目代码许可不包含这些第三方图形。 |
 | 遥测定义 | `app/src/telemetry/proto` 下的 `api.proto` 与 `types.proto` 沿用原测试版本随附的 Star Citizen 遥测接口定义，仅用于读取和互操作。它们不属于本项目原创代码，本项目不为其主张独占权利；如原提供方另有许可或使用条款，从其条款。 |
 | Barlow、Barlow Condensed、Inter、Manrope | SIL Open Font License 1.1。字体在 `app/src/renderer/fonts`，各自的 OFL 文本在 `app/licenses`。 |
 | ws 8.23.4 | 手机和平板连接的 WebSocket 服务端与客户端，MIT 许可。许可见便携包 `runtime/resources/app/node_modules/ws/LICENSE`；源码仓库通过 `npm ci` 获取。 |
@@ -52,3 +52,15 @@ SOFTWARE.
 ## 离线天体和地点观测表
 
 [VerseTime](https://github.com/dydrmr/VerseTime) 的 dydrmr 及贡献者提供了两份 CSV 原始数据，项目致谢 Murphy Exploration Group。保留原始数据文件和 GNU GPL v3 许可，来源与原文见 源码目录 `app/data/sky` 和便携包 `runtime/resources/app/data/sky` 中的 `README.md` 与 `LICENSE`。仪表离线读取数据，太阳时为估算值。
+
+## Sources and licences · English
+
+MERIDIAN is independent. The original code, documentation, tests, build tools and original assets are distributed under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for credits and [TRADEMARK.md](TRADEMARK.md) for the name and twin peaks. Third-party rights remain with their respective owners.
+
+| Component | Source and terms |
+| --- | --- |
+| Ship art and Origin mark | The supplied artwork includes FleetYards-attributed side and overhead views, an armed Idris-M reference and the Origin Jumpworks mark. The paths in `fleet-data.js` and `executive-hulls.js` carry no grant of rights to the underlying third-party artwork. |
+| Telemetry and sky data | The supplied Star Citizen protocol definitions are used for interoperability. See the sky data sources above and the attribution and licence under `app/data/sky`. |
+| Fonts | Barlow, Barlow Condensed, Inter and Manrope use SIL OFL 1.1. See `app/licenses`. |
+| Networking | ws and qrcode-terminal use MIT. The original QR notice is reproduced above. The gRPC packages use Apache 2.0 and protobufjs uses BSD-3-Clause. See `app/package-lock.json` and the bundled dependency licences. |
+| Windows runtime | Electron 45.8.2 uses MIT. Chromium notices are in `runtime/LICENSES.chromium.html`. The optional sensor bridge is original code. Its bundled libraries retain their separate terms in `licenses/sensor-runtime`. |

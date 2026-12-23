@@ -1,4 +1,4 @@
-// MERIDIAN 1.4.2 LIVE | Master modes | NAV
+// MERIDIAN 1.5.0 LIVE | Master modes | NAV
 'use strict';
 var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
   const HOLD = 1.68;           // includes entry and return
@@ -241,7 +241,7 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
       const twist=.11+.29*spread;
       const drift=.267*(1-smo(e,.09,.72))-.136*smo(e,.72,1.51);
       const a=theta+drift;
-      const tint=main?INK:color('#58666E',INK,(i%2===0?.24:.055)+.46*flare);
+      const tint=main?INK:color(themeColor('#58666E','#949BA3'),INK,(i%2===0?.24:.055)+.46*flare);
       return stroke(u=>{
         const r=mix(far,near,u);
         const bend=(far-r)/74;
@@ -258,7 +258,7 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
         // Split navigation needle. A fixed upright symbol is not a simulated bearing.
         for(const side of [-1,1]){
           ctx.save();ctx.scale(side,1);
-          patch([[g,-75],[56,58],[g,30]],side<0?SIGNAL:'#FF9565');
+          patch([[g,-75],[56,58],[g,30]],side<0?SIGNAL:themeColor('#FF9565','#D45420'));
           ctx.restore();
         }
         const a=soft(e,.32,.64)*(1-soft(e,1.035,1.33));

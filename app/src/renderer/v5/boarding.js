@@ -2,13 +2,17 @@
 // Two real-time compositions. All lengths below share a 960-unit horizontal
 // axis, even in portrait. The ship, labels and strokes are never stretched.
 const Boarding=(()=>{
- const WHITE='#FFFFFF',PAPER='#FFFCF6';
+ let WHITE,PAPER;
+ DisplayTheme.watch(()=>{
+  WHITE=themeColor('#FFFFFF',INK);
+  PAPER=themeColor('#FFFCF6','#DEE4EB');
+ });
  const cache=new Map();
  let badge;
  const makerNames=new Map([['Aegis',['AEGIS','DYNAMICS']],['RSI',['ROBERTS','SPACE INDUSTRIES']]]);
  function layout(ship,style,height){
    const two=style==='02',h=height,short=min(1,h/640),extra=max(0,h-640);
-   const key=ship.model+'/'+style+'/'+h;
+   const key=ship.model+'/'+style+'/'+h+'/'+DisplayTheme.light;
    if(cache.has(key))return cache.get(key);
    const [,w0,h0]=ship.side;
    // Calibrate the fleet's existing size groups. For wide hulls leave enough
@@ -33,18 +37,23 @@ const Boarding=(()=>{
    ctx.restore();
    // Anchor each composition to the viewport. High fins can overlap
    // the lower strokes without pushing the title up or reducing its size.
-   const baseline=(two?239:286)*short+.52*extra;
+   const baseline=(DisplayTheme.light?(two?220:279):(two?239:286))*short+.52*extra;
    const top=(two?39:96)*short+.25*extra;
    const em=.735+.82*(lines.length-1);
    const size=min(limit/sw,(baseline-top)/em,284*(1+.09*min(1,extra/550)));
    // Keep the top of the last line readable, even on tall or wide screens.
    // Move the ship first, limiting its size only if the footer would collide.
    const overlap=size*(lines.length>1?.235:.33);
-   const ceiling=baseline-overlap+5*short;
+   // Narrow light strokes disappear under fins. Reserve a clear strip below
+   // the last line, including the descender of the Origin 315p.
+   const clearance=24*short+(lines.at(-1).includes('p')?.12*size:0);
+   // Long variant names use two lines. Clear the bottom row in both
+   // compositions, including the 600i Executive's raised turret.
+   const ceiling=baseline+((DisplayTheme.light||ship.base)?clearance:5*short-overlap);
    const floor=(two?467:500)*short+.75*extra;
    const width=min(desired,(two?.485:.49)*h*w0/h0,(floor-ceiling)*w0/h0);
    const heightShip=width*h0/w0;
-   const y=min(floor-heightShip*.5,max(ceiling+heightShip*.5,(two?315:359)*short+.52*extra));
+   const y=min(floor-heightShip*.5,max(ceiling+heightShip*.5,(two?315:themeColor(359,377))*short+.52*extra));
    const metrics={two,h,short,extra,width,heightShip,y,lines,track,size,baseline};
    if(cache.size>=20)cache.delete(cache.keys().next().value);
    cache.set(key,metrics);return metrics
@@ -82,7 +91,11 @@ const Boarding=(()=>{
    for(let i=0;i<lines.length;i++){
      const y=baseline-.82*size*(lines.length-1-i);
      ctx.save();if(two)ctx.transform(1,0,-.115,1,.115*y,0);
-     reveal(lines[i],x,y,size,ink,two?'left':'center',size*track,smo(t,.614+.086*i,1.345+.086*i),smo(t,3.096+.05*i,3.62+.04*i),two?714:838,500);
+     const enter=smo(t,.614+.086*i,1.345+.086*i),leave=smo(t,3.096+.05*i,3.62+.04*i);
+     const align=two?'left':'center';
+     const lettered=DisplayTheme.light&&HorizonFace(lines[i],x+(two?9:0),y,size*(two?.649:.66),
+       two?665:789,ink,align,two?15:20,7.4,enter*(1-leave));
+     if(!lettered)reveal(lines[i],x,y,size,ink,align,size*track,enter,leave,two?714:838,500);
      ctx.restore()
    }
  }
@@ -154,7 +167,7 @@ const Boarding=(()=>{
      const upper=d<0,far=upper?-8:h+8,edge=lead+(upper?305+61*(1-smo(t,.346,.862)):184);
      const mid=axis+(far-axis)*cut,lim=mid+d*sin(PI*cut)*67*k;
      const x=lead+cut*220;
-     polygon([[x,mid-d*.65],[edge,far],[965,far],[965,lim-d*.65]],SIGNAL);
+     polygon([[x,mid-d*.65],[edge,far],[965,far],[965,lim-d*.65]],themeColor(SIGNAL,BG));
      if(lead>-470&&lead<1005&&cut<.02){
        for(const off of (upper?[-22,-37]:[-11,-19]))ln(lead+off,axis,edge+off,far,upper&&off===-22?WHITE:SIGNAL,off===-22?7:2.2)
      }
@@ -167,16 +180,16 @@ const Boarding=(()=>{
    const ky=.32+.68*k,head=61*k+min(146,extra*.13);
    isolate(1-leave,()=>{
      ctx.translate(0,-24*leave);
-     Meridian.emblem(ctx,77,head,26*ky,WHITE,open,0);
+     Meridian.emblem(ctx,77,head,26*ky,themeColor(WHITE,SIGNAL),open,0);
      Meridian.word(ctx,77+112*ky,head,14.4*ky,WHITE,open,1.3);
-     reveal('WELCOME ABOARD',910,head+9*ky,26*ky,WHITE,'right',3.8*ky,smo(t,.692,1.16))
+     reveal('WELCOME ABOARD',910,head+9*ky,26*ky,themeColor(WHITE,SIGNAL),'right',3.8*ky,smo(t,.692,1.16))
    });
-   title(b,t,WHITE);hull(ship,p,t,b,WHITE,SIGNAL);
+   title(b,t,WHITE);hull(ship,p,t,b,WHITE,themeColor(SIGNAL,BG));
    const z=span(t,.84,1.443,3.085,3.638);
    const foot=547*k+.79*extra+cut*57,brand=k+min(.45,extra/1550);
    for(const d of [-1,1]){
      const from=480+d*145*brand;
-     isolate(z,()=>ln(from,foot,mix(from,480+d*430,z),foot,WHITE,1.6))
+     isolate(z,()=>ln(from,foot,mix(from,480+d*430,z),foot,themeColor(WHITE,HAIR),1.6))
    }
    maker(ship,480,foot,brand,WHITE,z)
  }
@@ -209,12 +222,14 @@ const Boarding=(()=>{
    facet(left-12,left-9.8,SIGNAL);facet(left-2.7,left+4.7,SIGNAL);
    facet(primary,right,PAPER);
    facet(max(start,split-1),right,null,()=>content(SIGNAL,PAPER,false));
-   facet(start,min(split,right),SIGNAL,()=>content(WHITE,SIGNAL,true));
+   const field=themeColor(SIGNAL,BG);
+   facet(start,min(split,right),field,()=>content(WHITE,field,true));
    if(off>0){facet(right-2.4,right+2.9,SIGNAL);facet(right+11,right+13.3,PAPER)}
  }
  function paint(o,now,width,height){
    const age=(now*1000-o.start)/(o.end-o.start);
    if(age<0||age>=1)return;
+   if(BoardingStyles.special(o.ship))return ExecutiveBoarding.paint(o,quiet?.5:age,width,height);
    const t=quiet?2.12:mix(.22,4.22,age);
    const b=layout(o.ship,o.style,height*960/width),p=flight(t,b,o.ship);
    ctx.save();ctx.scale(width/960,width/960);

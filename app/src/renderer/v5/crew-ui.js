@@ -1,7 +1,11 @@
 'use strict';
 // Shared crew instruments for the desktop canvas and paired displays.
 const CrewUI=(()=>{
-const EC=SIGNAL,{word}=StudioParts,{swapDeck}=FlightUI;
+const {word}=StudioParts,{swapDeck}=FlightUI;
+let EC;
+DisplayTheme.watch(()=>{
+ EC=SIGNAL;
+});
 const combine=(a,b,p)=>[mix(a[0],b[0],p),mix(a[1],b[1],p)];
 function actorPicture(t,life){
  const dt=quiet?10:max(0,t-life.at*.001);
@@ -119,7 +123,7 @@ function lifeLines(s,z){
    const yHere=y+v*cast;
    const fromX=mix(x-breadth,713-.75*142,crush);
    const toX=mix(x+breadth,713+.75*142,crush);
-   const tintDown=color(color(EC,'#FF9A62',.19*(1-v)+.19*beat),WHITE,.702*sweep);
+   const tintDown=color(color(EC,themeColor('#FF9A62','#D74D15'),.19*(1-v)+.19*beat),WHITE,.702*sweep);
    const edgeInk=color(native.tint,z.direct?EC:tintDown,gather);
    const distance=mix(.86,2.3,w);
    const thick=mix(mix(native.width,3.44+.422*sweep+.335*beat,gather),1.54,crush);
@@ -171,7 +175,12 @@ function medical(base,t,life){
 // Rotate every point in model space; each flight tick becomes part of a great or small circle.
 // The rings visualize activity only. They do not imply HUD bearing, range or physical location.
 const ORBX=718,ORBY=266;
-const orange='#FF612D',paper='#FFFDF5',darkGrey='#41494F';
+let orange,paper,darkGrey;
+DisplayTheme.watch(()=>{
+ orange=SIGNAL;
+ paper='#FFFDF5';
+ darkGrey=themeColor('#41494F','#B0B7BF');
+});
 function globePoint(psi,phi,inc,tilt,r){
  const xp=cos(psi)*cos(phi),yp=sin(phi)*cos(inc)-cos(phi)*sin(psi)*sin(inc),z=sin(phi)*sin(inc)+cos(phi)*sin(psi)*cos(inc);
  return [ORBX+r*(xp*cos(tilt)-yp*sin(tilt)),ORBY+r*(yp*cos(tilt)+xp*sin(tilt)),z]
@@ -230,7 +239,7 @@ function planet(s,z){
     const dir=(k%2?1:-1);
     const phi0=j*TAU/m-PI/2+.106-sin(d*.7)*.12;
     let flare=bell(d-(.5+.39*u),.239);
-    let th=color('#67747B',INK,.15+.67*sin(u*PI));
+    let th=color(themeColor('#67747B','#868D95'),INK,.15+.67*sin(u*PI));
     const degree=cos(lat)*cos(lat);
     const blank=mix(.998,0,smo(close,.05,.89));
     const rr=mix(r,r*(.63+.37*u),collapse);
@@ -408,7 +417,7 @@ function activation(z,X,Y){
  isolate(appear*exitAt,()=>{
    for(let i=0;i<n;i++){
     const lens=.15*sin(PI*h),span=(i/n-.999);
-    ln(...slide(h+lens*span),...slide(h+lens*(span+1/n)),color('#673321',orange,i/n),1.55+1.88*i/n);
+    ln(...slide(h+lens*span),...slide(h+lens*(span+1/n)),color(themeColor('#673321','#E5C1B2'),orange,i/n),1.55+1.88*i/n);
    }
    const P=slide(h);
    dot(...P,6.9+1.78*sin(PI*h),orange);
@@ -534,7 +543,12 @@ function contract(s,t,e){
  })
 }
 
-const CX=711,CY=266,CHALK='#D9DFDF',ASHES='#758087',tup=combine;
+const CX=711,CY=266,tup=combine;
+let CHALK,ASHES;
+DisplayTheme.watch(()=>{
+ CHALK=themeColor('#D9DFDF','#313B47');
+ ASHES=themeColor('#758087','#6C7B8A');
+});
 const band=(x,y,r,a,b,paint,w)=>arc(x,y,r,a-PI*.5,b-PI*.5,paint,w);
 function inkPoly(pt,w,ink){ctx.lineJoin='miter';ctx.lineCap='butt';ctx.beginPath();for(let v of pt)ctx.lineTo(...v);ctx.lineWidth=w;ctx.strokeStyle=ink;ctx.stroke()}
 const half=[[0,-77],[11,-55],[22,-8],[66,29],[69,44],[26,35],[13,58],[0,58]];
@@ -594,13 +608,13 @@ function foldWaves(t,m,s){
   isolate(s0,()=>{
    ctx.translate(x,y);ctx.scale(z,z);ctx.translate(0,13);
    ctx.clip(outline);
-   ctx.fillStyle=color('#14191D','#181D21',gain);ctx.fillRect(-90,-85,180,165);
+   ctx.fillStyle=color(themeColor('#14191D','#DEE5EC'),themeColor('#181D21','#DAE1E9'),gain);ctx.fillRect(-90,-85,180,165);
    for(let i=1;i<24;i++){
      let k=.043+.957*i/23;
      let shine=bell(t-(1.69+.024*i),.143);
      for(let side of [-1,1]){
       const pts=half.map(([X,Y])=>[k*side*X,(Y+13)*(.53+.47*k)-13]);
-      inkPoly(pts,(1.07+.42*shine)/z,color(color('#242A2F','#465055',k**1.5),INK,shine*.54))
+      inkPoly(pts,(1.07+.42*shine)/z,color(color(themeColor('#242A2F','#CDD4DC'),themeColor('#465055','#A9B0B8'),k**1.5),INK,shine*.54))
      }
    }
    // Canopy, upper deck and wing seams are cut from the same flat outline.
@@ -641,7 +655,7 @@ function edge(t,m) {
  }
  if(amt){
   const lev=bell(m.groupAge-.31,.14);
-  const paint=color(SIGNAL,color('#FF612D','#FFD5B9',lev),smo(t,3.91,4.89));
+  const paint=color(themeColor(SIGNAL,'#DEE4EB'),color(SIGNAL,themeColor('#FFD5B9','#F4C2AB'),lev),smo(t,3.91,4.89));
   patch(wedge(0,span,up+(1-amt)*29,bt-(1-amt)*29),paint)
  }
  return {px,span,reel,wedge,up,bt}
@@ -724,7 +738,7 @@ function shield(t,m){
     let rad=RR+(1-local)*8+passing*(4.12+sin(w*PI)*3)-2.6*b;
     let width=mix(.91,3.54,local);
     let dark=color(SIGNAL,INK,lit);
-    let tone=color(color('#51595D',BG,.44*local),color(dark,SIGNAL,max(g,tr*.93)),.27*(1-lit)+.73*(1-lit)*tr+flo*lit);
+    let tone=color(color(themeColor('#51595D','#8E9BA7'),BG,.44*local),color(dark,SIGNAL,max(g,tr*.93)),.27*(1-lit)+.73*(1-lit)*tr+flo*lit);
     if(t<3.575)tone=color(METAL,tone,smo(t,3.12,3.575));
     const opacity=mix((j%3===0?.89:.18)*tickGate,1,local);
     const A=mp(x,y,a,rad),B=mp(x,y,a,rad+sz);
@@ -899,6 +913,11 @@ function turretIntro(t,panel,ship){
  ctx.closePath();ctx.clip();
  isolate(fade,()=>{
    ctx.translate(-21*(1-fade),0);
+   if(DisplayTheme.light){
+     HorizonFace('GUNNER',52,161,59,388,INK,'left',16,8);
+     HorizonFace('TURRET',52,242+22*(1-fade),59,388,SIGNAL,'left',16,8);
+     return
+   }
    type('GUNNER',44,159,104,BG,'left',-1.56,500,'B',425);
    type('TURRET',47,253+22*(1-fade),104,WHITE,'left',-1.56,500,'B',425)
  });

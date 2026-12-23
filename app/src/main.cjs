@@ -6,7 +6,7 @@ const {HardwareSampler}=require('./hardware.cjs');
 const trayLabels=require('./tray-labels.cjs');
 
 const {physical,pick,layout,checkViewport}=require('./displays.cjs');
-const name='MERIDIAN 1.4.2',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const name='MERIDIAN 1.5.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
 app.setAppUserModelId('Meridian.FlightInstruments.Desktop');
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
@@ -38,6 +38,18 @@ function persist(changes={target:preferred,steady,desktop,mobile,adapter}){
  saved={...saved,...changes};
  try{fs.writeFileSync(cfgFile,JSON.stringify(saved))}catch{log('Display settings could not be saved')}
 }
+// Display choices are independent. Never forward a desktop palette to the phone.
+const desktopTheme=()=>saved.desktopTheme==='light'?'light':'dark';
+const windowPaper=()=>desktopTheme()==='light'?'#EFF1F5':'#090B0D';
+function themeItem(value,label){
+ return {label,type:'radio',checked:desktopTheme()===value,click:()=>{
+   if(desktopTheme()===value)return;
+   persist({desktopTheme:value});
+   if(alive(win))win.setBackgroundColor(windowPaper());
+   send('control',{visible:localVisible(),steady});
+   updateTray()
+ }}
+}
 function languageItem(value,label){
  return {label,type:'radio',checked:trayLanguage()===value,click:()=>{
    if(trayLanguage()===value)return;
@@ -54,9 +66,11 @@ selectOutputs(process.argv);
 let highlights=arg(process.argv,'highlights');
 let demo=arg(process.argv,'demo'),windowOnly=arg(process.argv,'windowed')||(demo&&!arg(process.argv,'screen'));
 let win,settings,tray,hardware,link,screenTimer,closing=false,hidden=false;
-let target=null,scene='clock',lastSample=null,latest=null,loaded=false,restarts=0,layoutSig='';
+let target=null,scene='clock',lastSample=null,latest=null,loaded=false,layoutSig='';
 let linkKind='idle',lastKind='',lastLine='';
 let review=null;
+// Count exits in a sliding window. A long session should not exhaust a lifetime budget.
+let rendererExits=[];
 function selectReview(enabled){
  review?.close();review=null;
  if(!enabled)return;
@@ -96,7 +110,7 @@ function reviewKeyboard(w,e,key){
 function alive(w){return !!w&&!w.isDestroyed()}
 function send(topic,value){
  if(!desktop||((hidden||minimized)&&topic!=='control'))return;
- if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,value)
+ if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,topic==='control'?{...value,theme:desktopTheme()}:value)
 }
 function publish(kind){
  linkKind=kind;
@@ -322,6 +336,7 @@ function updateTray(){
     ...opts.map((d,i)=>({label:text.display+' '+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
        type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
   ]},
+  {label:text.theme,submenu:[themeItem('dark',text.dark),themeItem('light',text.light)]},
   {label:'Language / 语言',submenu:[languageItem('en','English'),languageItem('zh-CN','简体中文')]},
   {type:'separator'},
   {label:text.steady,type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});bridge?.send('steady',steady);pushPair();updateTray()}},
@@ -365,24 +380,39 @@ function place(force=false){
  const old=win;win=null;if(alive(old))old.destroy();
  const normal=!target;
  scene='clock';monitorHardware();
- const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:'#090B0D',
+ const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:windowPaper(),
    frame:normal,focusable:normal,skipTaskbar:!normal,fullscreenable:!normal,thickFrame:normal,autoHideMenuBar:true,
    maximizable:normal,minimizable:normal,resizable:normal,
    icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
-   webPreferences:webPreferences('preload.cjs')});
+   webPreferences:{...webPreferences('preload.cjs'),additionalArguments:['--meridian-theme='+desktopTheme()]}});
  win=w;minimized=false;secureWindow(w);
  if(review&&normal)w.webContents.on('before-input-event',(e,k)=>reviewKeyboard(w,e,k));
  w.on('minimize',()=>{if(w===win){minimized=true;visibility()}});
  w.on('restore',()=>{if(w===win){minimized=false;visibility()}});
  w.on('closed',()=>{if(w===win){win=null;loaded=false;if(!closing){if(mobile)desktopVisible(false);else app.quit()}}});
+ let recovering=false;
  w.webContents.on('render-process-gone',(_e,detail)=>{
-   if(closing||w!==win||detail.reason==='clean-exit')return;
-   log('renderer stopped '+detail.reason);
-   if(restarts++<2)setTimeout(()=>{if(w===win)place(true)},750);
-   else {dialog.showErrorBox(name,'Display failed to start. Extract the full ZIP and check the local log.');app.quit()}
+   if(closing||w!==win||recovering||detail.reason==='clean-exit')return;
+   recovering=true;
+   loaded=false; // Do not queue telemetry or gallery events for a lost renderer.
+   const now=performance.now();
+   rendererExits=rendererExits.filter(t=>now-t<60000);
+   rendererExits.push(now);
+   log('renderer stopped '+detail.reason+' / '+detail.exitCode+' / '+rendererExits.length+' in 60s');
+   review?.visible(!!bridge?.active);
+   if(rendererExits.length<=2){
+     setTimeout(()=>{if(!closing&&desktop&&w===win)place(true)},750);
+   }else{
+     const zh=trayLanguage()==='zh-CN';
+     const message=zh?'桌面仪表在一分钟内多次退出。请检查本地日志，再从托盘重新开启桌面副屏。':
+       'The dashboard stopped repeatedly in one minute. Check the local log and enable Desktop display again from the tray.';
+     // Keep a paired phone running. Do not persist a temporary recovery decision.
+     desktopVisible(false);
+     dialog.showErrorBox(name,message)
+   }
  });
  w.loadFile(path.join(ui,demo?'demo.html':'index.html'),review?{hash:'random-boarding'}:demo&&horizon?{hash:'horizon'}:demo&&fleet?{hash:'fleet'}:demo&&tour?{hash:'tour'}:demo&&highlights?{hash:'highlights'}:{}).then(()=>{
-   if(w!==win||!alive(w))return;
+   if(closing||recovering||w!==win||!alive(w))return;
    loaded=true;
    send('telemetry-status',{kind:linkKind});
    if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample);
@@ -400,7 +430,7 @@ function place(force=false){
    if(review&&!hidden)showReview(review.snapshot());
    send('control',{visible:localVisible(),steady});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
- }).catch(()=>{if(w===win){dialog.showErrorBox(name,'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
+ }).catch(()=>{if(!closing&&!recovering&&w===win){dialog.showErrorBox(name,'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
 }
 function configure(){
  if(alive(settings)){settings.show();settings.focus();return}

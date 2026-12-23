@@ -1,0 +1,54 @@
+# MERIDIAN 1.5.0 LIVE · Instrument guide
+
+A live flight follows telemetry. The times below belong to the built-in demonstrations. Desktop and mobile demos may start at different times. In live mode both displays subscribe to the same flight.
+
+## From the pilot’s seat
+
+| Situation | What to read |
+| --- | --- |
+| On foot or in EVA | Vitals and surroundings. A pressure drop, low blood oxygen or a sudden temperature change can bring a short alert forward. |
+| Boarding | The name, hull and trails adapt to 192 models from 17 manufacturers. Urgent combat alerts take precedence. |
+| Departure and approach | A front view of the ship connects the ground, liftoff and gear transitions to the heading dial. The approach sequence returns to the parked display on touchdown. |
+| In space | After two seconds without terrain data, look below velocity for a ten-second trace and signed rate of change. G-load has its own reading. A steady flight brings both fuel levels forward. |
+| Near terrain | LOW ALTITUDE enters after 0.35 s at or below 250 m radar height. It clears after 1.2 s above 350 m. ALT MSL is a separate reference. |
+| Turret | GUNNER gives way to grouped weapons, power and remaining counts. The silhouette identifies the ship. It does not locate a particular turret. |
+| Stale data | LINK HOLD freezes the last reading briefly. Missing or invalid values show dashes. A longer gap returns to the clock. |
+
+## Navigation and warnings
+
+**Quantum.** Alignment opens into the tunnel and the two banks of lights converge on approach. A confirmed destination gets an arrival, with an orbital view for a system crossing. With known distance left, an early exit shows QT INTERRUPTED for about 2.4 s. An uncertain outcome reads TRANSIT ENDED / UNCONFIRMED. Existing damage and new faults can still surface during departure.
+
+**Terrain.** After liftoff, with gear fully up and valid radar height, PULL UP uses four seconds of projected descent, clamped to 10–120 m, sustained for 150 ms. Lowering the gear clears it. Without valid gear state only the rapid-descent rule applies. PROX uses the top strip and yields to higher-priority warnings.
+
+**Shields.** With four valid faces, hits on at least two faces within 1.55 s bring up the full diagram. Fore, aft, port and starboard stay at the top, bottom, left and right. A depleted face turns red. The 3.2 s limit applies to the single-face close-up. The four-face display can stay up through sustained fire. NAV, missing data and power changes do not count as hits.
+
+**Missiles and boost.** MISSILE stays at the upper right. A measurable decrease in DECOY stock triggers the scatter animation. It does not predict a hit. BOOST stays at the lower right while engaged. The warning slows at 20% reserve and flashes faster at zero. REGEN follows actual recovery. READY needs at least 99.5% for about 250 ms after use. The steady-lights option suppresses warning and arrival flashes.
+
+**Fuel.** Hydrogen and quantum fuel have separate 75%, 50% and 25% thresholds. The first reading sets a baseline. Recovering at least two percentage points above a threshold for 0.5 s rearms it. If several thresholds are crossed at once, the lowest wins. Hydrogen wins a tie. A reminder waits for 0.6 s of clear flight display, normally within eight seconds. Quantum arrival, cooldown and urgent alerts take priority.
+
+**Server performance.** LOW SERVER FPS uses a positive server reading of 15 or less. It contracts after about 2.6 s and clears at 17 or after two seconds above 15. Missing or zero readings clear the indicator.
+
+## Reproduce a sequence
+
+| Demo | Time | What changes |
+| --- | --- | --- |
+| `Start-Horizon-Demo.cmd` | 00:30 / 00:40 | Arrival and system crossing |
+| Same | 01:01 / 01:32 / 01:43.5 | Orison platforms, Levski mine and an interrupted jump |
+| `Start-Fleet-Demo.cmd` | 00:27 / 00:39 | Turret and shields |
+| `Start-1.1-Demo.cmd` | 00:03 / 00:08–00:29 / 00:41–01:00 | Liftoff, defence and approach |
+| `Start-Demo.cmd` | 02:38–02:48 | Velocity history, server FPS, terrain and a missile |
+| Same | 02:59 / 03:12 / 03:26 | Contract progress, gunner and crew states |
+| `Start-Mobile-Demo.cmd` | 00:03 / 00:15 / 00:20 / 00:28 | Boarding, alignment, tunnel and arrival |
+| Same | 00:33 / 00:48 | Shield diagram and approach |
+
+In the full demo, contract progress needs an initial baseline. A cancelled objective or a balance change alone cannot confirm payout. INCAPACITATED, DECEASED and REGENERATED follow the observed crew state. A real session may skip intermediate states.
+
+## Fleet and display controls
+
+Run `Start-Random-Boarding.cmd` or `Start-Mobile-Random-Boarding.cmd`. Use the tray to select and hold a ship. In the desktop demo press **V** to change layouts and **R** to replay. Ordinary ships use A and 02. The 600i Executive-Edition and F8C Lightning Executive Edition use A Horizon, B Section, C1 Shadow, C2 Ribbon and C3 Fineline. Each live boarding draws one of five with equal probability. Repeats are possible. Both outputs share that draw.
+
+Overhead shapes cover 188 models. Carrack Expedition, F8A Lightning, MPUV Personnel and Scorpius Wikelo Sneak Special use the generic plan view. The 315p, 125a and 325a are useful for checking lowercase lettering in Horizon Light.
+
+Both outputs start in Dark. Change **Desktop theme** from the tray or **Display options → Theme** from the browser. Rotation keeps the current event. Narrow screens stack readings. Wide screens use the sides for supporting data. Foldables can separate the main display and supporting data if the browser exposes a physical hinge. Mobile rendering targets up to 60 fps in flight and 24 fps in live standby, depending on the device.
+
+**Labels** · PWR power · THR thrusters · SHLD shield · COOL cooling · QDRV quantum drive · WPN weapons · RADR radar

@@ -1,7 +1,6 @@
 'use strict';
 // Artboard is the monitor's actual pixel grid.
-const W=960,H=640, PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,pow=Math.pow,floor=Math.floor, round=Math.round,sqrt=Math.sqrt,
-  BG='#090B0D',INK='#F5F4EF', METAL='#BAC1C4', DIM='#A0A8AE', MID='#6C767C', HAIR='#34393D', GHOST='#202529', SIGNAL='#FF612D',WARN='#FF533B';
+const W=960,H=640, PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,pow=Math.pow,floor=Math.floor, round=Math.round,sqrt=Math.sqrt;
 const c=document.createElement('canvas'); c.width=960;c.height=640;document.body.append(c);
 const ctx=c.getContext('2d',{alpha:false});
 const cl=(x,a=0,b=1)=>min(b,max(x,a)), mix=(a,b,p)=>a+(b-a)*p,
@@ -19,6 +18,15 @@ function arc(x,y,r,a=0,b=TAU,col=INK,l=2,cap='butt'){if(r<=0||b<=a)return;ctx.li
 function polar(x,y,r,a,rr,b,col,l=2,cap='butt'){if(capture&&capture.length<144){const x1=x+r*sin(a),y1=y-r*cos(a),x2=x+rr*sin(b),y2=y-rr*cos(b);capture.push({point:u=>[mix(x1,x2,u),mix(y1,y2,u)],col,width:l})}ln(x+r*sin(a),y-r*cos(a),x+rr*sin(b),y-rr*cos(b),col,l,cap)}
 function shape(commands,x,y,scale,col,w=0,rot=0){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(rot);let path=new Path2D(commands);if(w){ctx.lineWidth=w;ctx.strokeStyle=col;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(path)}else{ctx.fillStyle=col;ctx.fill(path)}ctx.restore()}
 function type(t,x,y,px=24,col=INK,align='left',track=0,weight=500,font='B',width=1500){
+  if(DisplayTheme.light){
+    if(x===101&&px===27&&align==='left'){
+      const span=t==='FLIGHT'?111:t==='QUANTUM'?165:min(304,width);
+      if(HorizonFace(t,x+1,y,17.8,span,col,'left',26,10.3))return
+    }
+    if(px<=29&&col===SIGNAL)col='#C94010';
+    if(weight===600&&px<38&&font==='B')weight=500;
+    if(px===42&&['FRONT','LEFT','REAR','RIGHT'].includes(t))weight=500
+  }
   if(font==='M'||font==='I'){font='B';weight=500}
   ctx.save();ctx.font=weight+' '+px+'px '+font+', "Microsoft YaHei UI", sans-serif';ctx.letterSpacing=track+'px';ctx.textBaseline='alphabetic';ctx.textAlign=align;ctx.fillStyle=col;
   const fit=min(1,width/max(ctx.measureText(t).width,1));
@@ -41,8 +49,8 @@ const digits=[
 ].map(d=>new Path2D(d))
 const adv=k=>k===':'?15:k==='.'?14:k==='°'?29:k==='-'?44:66;
 function dig(k,x,y,h,col=INK,w=8.8){
-  ctx.save();ctx.translate(x,y);ctx.scale(h/100,h/100);ctx.lineCap='butt';ctx.lineJoin='round';ctx.lineWidth=w;ctx.strokeStyle=col;
-  if(k===':'){dot(7.5,29,6.7,col);dot(7.5,76,6.7,col)}
+  ctx.save();ctx.translate(x,y);ctx.scale(h/100,h/100);ctx.lineCap='butt';ctx.lineJoin='round';ctx.lineWidth=DisplayTheme.light?w*(h>99?.70:h>55?.79:.83):w;ctx.strokeStyle=col;
+  if(k===':'){const r=themeColor(6.7,5.35);dot(7.5,29,r,col);dot(7.5,76,r,col)}
   else if(k==='.')dot(7,92,6.6,col);
   else if(k==='°')arc(14.5,14.5,11.2,0,TAU,col,6.4);
   else if(k==='-')ln(0,50,44,50,col,w);
@@ -93,6 +101,7 @@ function pulseTrain(t,interval,count,span=.55) {
   return (t<0||i>=count||p>1)?0:smo(p,0,.30)*(1-soft(p,.48,1))
 }
 function largeText(s,x,y,size=70,tint=INK,maxWidth=490,align='left'){
+ if(DisplayTheme.light&&s&&HorizonFace(s.toUpperCase(),x+8,y-.09*size,.65*size,maxWidth-18,tint,align,19,8.5))return;
  type(s,x,y,size,tint,align,-size*.044,400,'I',maxWidth)
 }
 function bottomRule(){rect(50,465,860,1.5,HAIR)}

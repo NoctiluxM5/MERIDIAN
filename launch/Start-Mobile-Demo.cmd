@@ -6,6 +6,6 @@ if not exist "%~dp0runtime\resources\app\src\main.cjs" goto missing
 start "" /D "%~dp0runtime" "%APP%" --demo --mobile-only --tour
 exit /b 0
 :missing
-echo MERIDIAN 1.4.2 files are missing. Extract the entire ZIP to a local folder first.
+echo MERIDIAN 1.5.0 files are missing. Extract the entire ZIP to a local folder first.
 pause
 exit /b 1

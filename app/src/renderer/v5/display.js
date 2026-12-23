@@ -61,7 +61,7 @@ function instrumentPanel(history,t){
  const a=old?content(old,t):null,b=content(s,t);
  const white=k==='health'?soft(p,.06,.79):prev==='health'?1-soft(p,.12,.85):0;
  const pulse=quiet?0:pulseTrain(d-.11,.53,2,.48);
- const bg=color(BG,color('#C53A0B','#DE4814',pulse),white);
+ const bg=color(BG,color(themeColor('#C53A0B','#FFD8C5'),themeColor('#DE4814','#FFB892'),pulse),white);
  rect(0,0,W,H,bg);
  if(k==='tunnel')tunnelBackdrop(s,t);
  if(k==='planet')orbital(s,t,p,false);

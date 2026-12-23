@@ -4,10 +4,10 @@ const Fleet=(()=>{
  const names=new Map(),makers=new Map(),paths=new Map();
  const canonical=x=>String(x||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
  const labels={
-  Aegis:['AEGS','Aegis Dynamics'],Anvil:['ANVL','Anvil Aerospace'],Aopoa:['AOPO','AOP'],
+  Aegis:['AEGS','Aegis Dynamics'],Anvil:['ANVL','Anvil Aerospace'],Aopoa:['AOPO','AOP','XNAA'],
   Argo:['ARGO Astronautics'],Banu:['BANU Souli'], 'Consolidated Outland':['CNOU','CO'],
   Crusader:['CRUS','Crusader Industries'],Drake:['DRAK','Drake Interplanetary'],
-  Esperia:['ESPR'],Gatac:['GAMA','Gatac Manufacture'],"Grey's":['GREY',"Grey's Market"],
+  Esperia:['ESPR'],Gatac:['GAMA','Gatac Manufacture'],"Grey's":['GREY','GLSN',"Grey's Market"],
   Kruger:['KRIG','KRUG','Kruger Intergalactic'],MISC:['Musashi Industrial and Starflight Concern'],
   Mirai:['MRAI','MIRAI'],Origin:['ORIG','Origin Jumpworks','Origin Jumpworks GmbH'],
   RSI:['Roberts Space Industries'],Vanduul:['VNCL','VNDU']
@@ -26,7 +26,13 @@ const Fleet=(()=>{
   'Starlancer MAX':['Starlancer Max'],'Fury':['Fury Base'],'MPUV Cargo':['MPUV 1C'],'MPUV Personnel':['MPUV 1P'],
   'P-52 Merlin':['Merlin','P52'],'P-72 Archimedes':['Archimedes','P72'],
   'Guardian QI':['Guardian Quantum Interdiction'],'L-21 Wolf':['L21'],'L-22 Alpha Wolf':['L22'],
-  'Ares Star Fighter Ion':['Ares Ion','Starfighter Ion'],'Ares Star Fighter Inferno':['Ares Inferno','Starfighter Inferno']
+  'Ares Star Fighter Ion':['Ares Ion','Starfighter Ion'],'Ares Star Fighter Inferno':['Ares Inferno','Starfighter Inferno'],
+  'Mauler':['Mauler Destroyer'],
+  'F7C Hornet Wildfire Mk I':['F7C Hornet Wildfire','F7C Wildfire','Hornet F7C Wildfire Mk I'],
+  'F7C-M Super Hornet Heartseeker Mk I':['F7C-M Super Hornet Heartseeker','F7C-M Heartseeker','Super Hornet Heartseeker'],
+  'F8C Lightning Executive Edition':['F8C Executive Edition','F8C Executive','Lightning F8C Executive Edition','F8C Lightning Exec'],
+  '600i Executive-Edition':['600i Executive','600i Exec','600i Explorer Executive Edition'],
+  'Gladius Pirate Edition':['Gladius Pirate']
  };
  for(const [maker,prefixes] of Object.entries(labels)){
    for(const p of [maker,...prefixes])makers.set(canonical(p),maker)
@@ -38,9 +44,11 @@ const Fleet=(()=>{
  }
  for(const ship of FleetData.ships){
    const n=ship.model,list=[n,...(aliases[n]||[])];
+   if(ship.classId)add(canonical(ship.classId),ship);
    if(/^(Constellation|Zeus|Aurora) /.test(n))list.push(n.replace(/ Mk [IV]+/,''));
    if(/^(A2|C2|M2) Hercules/.test(n))list.push(n.slice(0,2),n.slice(0,-11),'Hercules '+n.slice(0,2));
-   if(/^F[78]/.test(n)){
+   // Reserve short class names (e.g. F8C) for the standard hull.
+   if(!ship.base&&/^F[78]/.test(n)){
      const mod=n.split(' ')[0],mk=n.endsWith('Mk II')?' Mk II':'';
      if(mod.startsWith('F8'))list.push('Lightning '+mod);
      if(mod.startsWith('F7'))list.push('Hornet '+mod+(mk||' Mk I'),mod+' Hornet'+(mk||' Mk I'));
@@ -57,14 +65,22 @@ const Fleet=(()=>{
  function lookup(m){
    if(!m)return null;
    const maker=makers.get(canonical(m.manufacturer));
-   for(const input of [m.code,m.name]){
-    if(!input)continue;
+   function resolve(input){
+    if(!input)return null;
     const k=canonical(input).replace(/^vehicle/,'').replace(/mk([1245])(?=[a-z]|$)/g,(_,n)=>'mk'+({1:'i',2:'ii',4:'iv',5:'v'}[n]));
     const r=names.get(k);
-    // The class name disambiguates localized display names. Older Mirai classes use MISC.
-    if(r&&(!maker||r.maker===maker||maker==='MISC'&&r.maker==='Mirai'))return r
+    if(!r)return null;
+    if(!maker||r.maker===maker||maker==='MISC'&&r.maker==='Mirai')return r;
+    // Three Esperia reproductions retain the Vanduul class prefix.
+    if(maker==='Vanduul'&&r.maker==='Esperia'&&r.classId&&canonical(r.classId)===k)return r;
+    return null
    }
-   return null
+   const byClass=resolve(m.code);
+   if(byClass?.base)return byClass;
+   const named=resolve(m.name);
+   // A variant name may refine its own base class, never an unrelated class.
+   if(byClass&&named?.base===byClass.model)return named;
+   return byClass||named
  }
  function shape(id){
    if(!paths.has(id)){
@@ -108,12 +124,12 @@ const Fleet=(()=>{
    const path=shape(plan[0]),scale=r/plan[1];
    isolate(opacity,()=>{
      ctx.translate(x,y);ctx.scale(scale,scale);
-     ctx.fillStyle='#151B1F';ctx.fill(path,'evenodd');
+     ctx.fillStyle=themeColor('#151B1F','#E6EBF0');ctx.fill(path,'evenodd');
      ctx.save();ctx.clip(path,'evenodd');ctx.scale(plan[1]/166,plan[1]/166);
      ctx.lineJoin='round';
      for(let i=0;i<24;i++){
        const k=.043+.957*(i+.5)/23.5,shine=bell(sweep-.09-k*.73,.126);
-       ctx.lineWidth=1.05+.7*shine;ctx.strokeStyle=color(color('#293035','#50606A',k*k),INK,shine*.6);
+       ctx.lineWidth=1.05+.7*shine;ctx.strokeStyle=color(color(themeColor('#293035','#B4BFCB'),themeColor('#50606A','#667588'),k*k),INK,shine*.6);
        ctx.beginPath();
        for(let d=0;d<2;d++){
          ctx.moveTo(k*edges[0][d],edges[0][2]*(.53+.47*k));

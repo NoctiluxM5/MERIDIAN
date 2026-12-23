@@ -3,7 +3,14 @@
 // Preserve all v5 events and the original renderer for specialised inserts.
 const MobileView=(()=>{
  const {upperRight,lowerRight,inventory,compassOrder,alertCore,arrowShip,readPct}=FlightDisplay;
- const CHALK='#D9DFDF',ASHES='#758087',STEEL='#C3C9CB',RED=WARN,LINEN='#FFDBC1';
+ let CHALK,ASHES,STEEL,RED,LINEN;
+ DisplayTheme.watch(()=>{
+  CHALK=themeColor('#D9DFDF','#313B47');
+  ASHES=themeColor('#758087','#6C7B8A');
+  STEEL=themeColor('#C3C9CB','#343B43');
+  RED=WARN;
+  LINEN=themeColor('#FFDBC1','#B84216');
+ });
  const axis=(x,y,a,r)=>[x+r*sin(a),y-r*cos(a)];
  const band=(x,y,r,a,b,paint,w)=>arc(x,y,r,a-PI*.5,b-PI*.5,paint,w);
  const inkPaths=(pts,paint,w)=>{ctx.beginPath();ctx.lineWidth=w;ctx.strokeStyle=paint;ctx.lineJoin='round';ctx.moveTo(...pts[0]);for(const pt of pts.slice(1))ctx.lineTo(...pt);ctx.stroke()};
@@ -12,6 +19,8 @@ const MobileView=(()=>{
  let dirty=true,portrait=false,tall=false,turn=0,wd,ht,ox,oy,scale,sep=null;
  let modeTracker=new MeridianMasterModes.Tracker();
  let sizeInfo={},fadeFrom=null,was='',start=-1;
+ // A layout crossfade holds pixels from the previous palette. Discard only that snapshot.
+ DisplayTheme.watch(()=>{fadeFrom=null;was=''});
  const signal=()=>{dirty=true};
  for(const m of ['resize','orientationchange','fullscreenchange','pageshow','meridian-direction'])window.addEventListener(m,signal);
  document.addEventListener('fullscreenchange',signal);
@@ -61,6 +70,7 @@ function dot2(x,y,r,c,k){dot(x,y,r+4.5,k);dot(x,y,r,c)}
 function wide(t,x,y,sz,col=INK,wid=650,align='left',spacing=-.042){type(t,x,y,sz,col,align,spacing*sz,400,'I',wid)}
 function title(name,x=LEFT,y=65,col=INK,t=0,markPulse=0){
  Meridian.emblem(ctx,x+19,y-10,19,SIGNAL,1,markPulse);
+ if(DisplayTheme.light&&HorizonFace(name,x+56,y,19,265,col,'left',26,10))return;
  label(name,x+55,y,col,'left',29,3.55)
 }
 function val(s,x,y,h,unit='%',align='left',ink=INK,uc=METAL,size=h*.58,th=9.55,space=8.9,sep=8){
@@ -120,7 +130,7 @@ function flightStars(t,x,y,d,eta,fade,exposureScale=1){
     if(a<.012)continue;
     const width=(.77+1.78*z.bright*soft(r,120,524))*(1+.15*extra);
     const mid=tail*.43+r*.57;
-    const ink=z.warm?(z.bright>.58?'#FF6B31':'#FFB88C'):z.bright>.6?INK:'#B0BFCD';
+    const ink=z.warm?(z.bright>.58?themeColor('#FF6B31','#D84A16'):themeColor('#FFB88C','#DF6D2B')):z.bright>.6?INK:themeColor('#B0BFCD','#3E454D');
     const low=z.y*tail+y,high=z.y*mid+y;
     const x0=x+z.x*tail,x1=x+z.x*mid;
     isolate(a*.34,()=>ln(x0,low,x1,high,ink,width*.67));
@@ -167,7 +177,7 @@ function orbitalPlanet(x,y,p,t){
  at(x,y,p,()=>{
   for(let j=-52;j<=52;j++){
    const dy=140*j/52,r=sqrt(max(0,140*140-dy*dy)),heat=1-soft(j,-39,49);
-   const tint=color('#6C2714',SIGNAL,.055+.94*heat);
+   const tint=color(themeColor('#6C2714','#F6CCBA'),SIGNAL,.055+.94*heat);
    ln(-r,dy,r,dy,tint,1.12+heat*1.31);
   }
  },incl);
@@ -188,7 +198,7 @@ function hoops(t,x,y,initial,spool,cal,ign){
    const rx=u*zoom*mix(166-35*sin(n*PI),r,lock),ry=u*zoom*mix(32+52*sin(n*PI)+23*spool+25*cal,r,lock);
    const a=(i%6===0||i===1?1:1-lock)*(1-soft(rx,363,845))*(1-smo(t0,.43,.856));
    if(a<.004)continue;
-   const hue=i<=4?SIGNAL:color('#485459',INK,.59+.41*cos(TAU*n+1.42*spin));
+   const hue=i<=4?SIGNAL:color(themeColor('#485459','#A5ACB4'),INK,.59+.41*cos(TAU*n+1.42*spin));
    isolate(a,()=>{
     ctx.strokeStyle=color(hue,i===1?SIGNAL:INK,lock);
     ctx.lineWidth=(i===0||i===31?3:1.85)*(1+.35*ign)*min(1.7,zoom);
@@ -210,14 +220,14 @@ function guardRing(t,states,alert,sa,ageMissile,ship){
     const wave=bell(age-.085-.023*abs(k),.116);
     const on=cl(v*.24-j);
     const flowing=4*recharge*(1-recharge)*bell(v*.24-j-.39,1.64);
-    const off=down?color('#61251A',RED,.205+.10*(noFlash||quiet?0:cos(t*7.05))):color(HAIR,'#562519',heat);
+    const off=down?color(themeColor('#61251A','#FFCCC1'),RED,.205+.10*(noFlash||quiet?0:cos(t*7.05))):color(HAIR,themeColor('#562519','#F0CABB'),heat);
     const ink=color(color(off,color(CHALK,hue,heat),on),WHITE,cl(wave*(.25+.75*on)+flowing*.87));
     const radius=r-10*wave+5*shine+2*flowing;
     const len=17+5*heat+6.6*wave+5*flowing;
     axisLine(X,Y,theta,radius-len,radius,ink,5.02+heat*.55)
   }
   const span=.72;
-  band(X,Y,r+9,a-span,a+span,color('#555D63',hue,heat),2+heat*1.95+shine*1.56);
+  band(X,Y,r+9,a-span,a+span,color(themeColor('#555D63','#9CA3AB'),hue,heat),2+heat*1.95+shine*1.56);
   for(let j=0;j<2;j++){
     const p=norm(age,.033+j*.102,.72+.164*j);
     const R=r+10+(i%2?62:16)*out(p,0,1);
@@ -324,7 +334,11 @@ function dest(l,x,y,width){
  const sz=min(words.length===1?139:104,...words.map(a=>100*width/max(1,metricWidth(a,100,-4.2))));
  const size=max(48,sz),top=y+size*(words.length>1?-.164:.36);
  label(l.title,x,top-size-19,SIGNAL,'left',31,2.05);
- words.forEach((w,i)=>wide(w,x,top+i*size*1.04,size,INK,width))
+ words.forEach((w,i)=>{
+  const baseline=top+i*size*1.04;
+  if(DisplayTheme.light&&HorizonFace(w.toUpperCase(),x+4,baseline-size*.08,size*.65,width-12,INK,'left',19,8.5))return;
+  wide(w,x,baseline,size,INK,width)
+ })
 }
 function prepRails(q){
  const width=(W-2*LEFT-58)*.5;
@@ -353,7 +367,9 @@ function quantum(s,t,previous){
     const width=W-2*LEFT,word=block.words.filter(Boolean).join(' ');
     const size=min(102,100*width/max(1,metricWidth(word,100,-4.2)));
     label(block.title,X,head,SIGNAL,'center',29,2.05);
-    wide(word,X,head+28+min(84,size*.9),max(41,size),INK,width,'center')
+    const baseline=head+28+min(84,size*.9);
+    if(DisplayTheme.light&&HorizonFace(word.toUpperCase(),X,baseline-size*.08,size*.65,width-12,INK,'center',19,8.5))return;
+    wide(word,X,baseline,max(41,size),INK,width,'center')
    })
   })
  };
@@ -892,7 +908,7 @@ function draw(h,t,ms){
    if(showcase){
      const tx=layout==='shield'?LEFT:X;
      if(s.review)boardingReference(s.review,s.overlay,t,W,H);
-     else if(welcome&&Boarding.settled(s.overlay,t))type('DEMO',tx,H-7,16,'#FFFFFF','center',1.6,600,'B',62);
+     else if(welcome&&Boarding.settled(s.overlay,t))type('DEMO',tx,H-7,16,themeColor('#FFFFFF','#161C23'),'center',1.6,600,'B',62);
      else {rect(tx-34,H-25,68,25,BG);type('DEMO',tx,H-7,16,SIGNAL,'center',1.6,600,'B',62)}
    }
    if(fadeFrom){
