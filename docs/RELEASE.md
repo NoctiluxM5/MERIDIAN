@@ -18,6 +18,16 @@ python tools/check_repo.py
 
 在 Git 索引里确认只包含预期的源码、文档和许可文本。仓库的 `origin` 由发布者配置。GitHub Actions 配置会在检出后分别使用 Windows 和 Linux 运行测试，不需要游戏凭据。
 
+## Actions 发版预览
+
+将两个工作流放入默认分支后，在 Actions 中选择 **MERIDIAN release preview → Run workflow**。选择含有这两个工作流的已审阅分支，填写与 `app/package.json` 和锁文件两处版本一致的 `X.Y.Z`，例如 `1.4.2`。以标签运行时，标签名须为 `vX.Y.Z`。也可从仓库内的工作流通过 `uses: ./.github/workflows/release-preview.yml` 调用，传入同名参数，读取 `live_sha256` 和 `source_sha256` 两个输出。
+
+预览固定使用触发时的提交。Windows 和 Linux 检查通过后，工作流校验底包，组装、验证并解压便携包，再针对解压目录运行测试。源码包从同一提交导出，检查提交号、文件清单和 CRC。允许重复预览同一版本，不创建标签或 Release。
+
+默认只在运行摘要显示提交号、底包信息、文件名、大小与 SHA-256。勾选 `upload_preview` 后会保留 3 天的 Actions 附件，公开仓库的已登录读者可下载。解开外层附件后，在两个 ZIP 所在目录运行 `sha256sum --check SHA256SUMS.txt`。核对时以运行摘要中的两个哈希为准，外层附件有独立的哈希。
+
+预览的底包版本与目标版本相互独立。可长期沿用兼容的底包。更换时一并审阅工作流中的 `BASE_VERSION`、`BASE_SHA256` 和下文的运行时清单。历史版本的本地重建仍使用对应的原始底包。
+
 ## 本地重建
 
 1. 使用 Node.js 24、npm 和 Python 3.10 或更高版本；在 `app` 目录执行 `npm ci --ignore-scripts --no-fund --no-audit` 与 `npm test`。`--ignore-scripts` 只用于测试与打包，不下载 Electron 二进制。

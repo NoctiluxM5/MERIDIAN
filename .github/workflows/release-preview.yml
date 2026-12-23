@@ -1,0 +1,187 @@
+name: MERIDIAN release preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Expected app version, e.g. 1.4.2 (without v)'
+        required: true
+        type: string
+      upload_preview:
+        description: 'Upload ZIPs and checksums for 3 days (visible to repository readers)'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      upload_preview:
+        type: boolean
+        default: false
+    outputs:
+      live_sha256:
+        value: ${{ jobs.package.outputs.live_sha256 }}
+      source_sha256:
+        value: ${{ jobs.package.outputs.source_sha256 }}
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.validate.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Match version to the selected commit and lockfile
+        id: validate
+        shell: bash
+        env:
+          EXPECTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          version = os.environ["EXPECTED"]
+          if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
+              raise SystemExit("Expected X.Y.Z without v or leading zeroes")
+          app = json.loads(Path("app/package.json").read_text(encoding="utf-8"))
+          lock = json.loads(Path("app/package-lock.json").read_text(encoding="utf-8"))
+          if not (app["version"] == lock["version"] == lock["packages"][""]["version"] == version):
+              raise SystemExit("Input, app and both lockfile versions must agree")
+          if os.environ["GITHUB_REF_TYPE"] == "tag" and os.environ["GITHUB_REF_NAME"] != "v" + version:
+              raise SystemExit("Tag must match v" + version)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("version=" + version, file=out)
+          PY
+
+  regression:
+    needs: preflight
+    uses: ./.github/workflows/checks.yml
+
+  package:
+    needs: [preflight, regression]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      live_sha256: ${{ steps.digests.outputs.live_sha256 }}
+      source_sha256: ${{ steps.digests.outputs.source_sha256 }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Change these together only after reviewing a replacement runtime.
+      BASE_VERSION: '1.4.2'
+      BASE_SHA256: 'b6e42d7bd288be453987f1a3b39dcb978e65e936c6c941e04bc8b27e96a27097'
+      VERSION: ${{ needs.preflight.outputs.version }}
+      LIVE: MERIDIAN-${{ needs.preflight.outputs.version }}-LIVE-win-x64.zip
+      SOURCE: MERIDIAN-${{ needs.preflight.outputs.version }}-Source.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Check the packaging checkout
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm --prefix app ci --ignore-scripts --no-fund --no-audit
+          python tools/check_repo.py
+          git diff --exit-code "$GITHUB_SHA" --
+
+      - name: Authenticate the entire base ZIP before opening it
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          url="https://github.com/NoctiluxM5/MERIDIAN/releases/download/v${BASE_VERSION}/MERIDIAN-${BASE_VERSION}-LIVE-win-x64.zip"
+          curl --fail --silent --show-error --location --retry 3 --max-time 300 \
+            --proto '=https' --proto-redir '=https' --output base.zip "$url"
+          printf '%s  base.zip\n' "$BASE_SHA256" | sha256sum --check --strict -
+
+      - name: Assemble, verify and test the extracted Windows app
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/preview"
+          mkdir "$out"
+          python tools/package.py "$RUNNER_TEMP/base.zip" --out "$out/$LIVE"
+          python tools/verify.py "$out/$LIVE"
+          unzip -q "$out/$LIVE" -d "$RUNNER_TEMP/extracted"
+          export MERIDIAN_TEST_APP="$RUNNER_TEMP/extracted/${LIVE%.zip}/runtime/resources/app"
+          test -s "$MERIDIAN_TEST_APP/package.json"
+          npm --prefix app test
+
+      - name: Export only tracked source and verify the snapshot
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$GITHUB_SHA" --
+          TZ=UTC git archive --format=zip --prefix="${SOURCE%.zip}/" \
+            --output="$RUNNER_TEMP/preview/$SOURCE" "$GITHUB_SHA"
+          python - <<'PY'
+          import os, subprocess, zipfile
+          from pathlib import Path
+
+          archive = Path(os.environ["RUNNER_TEMP"]) / "preview" / os.environ["SOURCE"]
+          sha = os.environ["GITHUB_SHA"]
+          tracked = subprocess.check_output(["git", "ls-tree", "-rz", "--name-only", sha])
+          expected = sorted(archive.stem + "/" + p for p in tracked.decode().split("\0") if p)
+          with zipfile.ZipFile(archive) as z:
+              actual = sorted(n for n in z.namelist() if not n.endswith("/"))
+              if z.comment.decode() != sha or actual != expected or z.testzip() is not None:
+                  raise SystemExit("Source ZIP failed commit, file list or CRC check")
+          PY
+
+      - name: Check both SHA-256 values and show the preview
+        id: digests
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/preview"
+          sha256sum "$LIVE" "$SOURCE" > SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
+          {
+            printf '## MERIDIAN %s · Preview only\n\n' "$VERSION"
+            printf 'Commit `%s`  \nBase v%s · `%s`\n\n' "$GITHUB_SHA" "$BASE_VERSION" "$BASE_SHA256"
+            printf '| Archive | Bytes | SHA-256 |\n|---|---:|---|\n'
+            while read -r digest file; do
+              printf '| `%s` | %s | `%s` |\n' "$file" "$(stat -c %s "$file")" "$digest"
+            done < SHA256SUMS.txt
+            printf '\nWindows and Linux checks, extracted app tests and ZIP verification passed. No release or tag created.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+          awk 'NR==1 {print "live_sha256=" $1} NR==2 {print "source_sha256=" $1}' SHA256SUMS.txt >> "$GITHUB_OUTPUT"
+
+      - name: Retain only the verified pair and checksum file
+        if: inputs.upload_preview
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MERIDIAN-${{ env.VERSION }}-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/preview/${{ env.LIVE }}
+            ${{ runner.temp }}/preview/${{ env.SOURCE }}
+            ${{ runner.temp }}/preview/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+      - name: Link the optional download
+        if: inputs.upload_preview
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          printf '\n[Download preview](%s) · 3 days · visible to repository readers\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"

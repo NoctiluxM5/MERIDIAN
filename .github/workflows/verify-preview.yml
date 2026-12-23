@@ -1,0 +1,103 @@
+name: Validate preview against 1.4.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.repository == 'NoctiluxM5/MERIDIAN' && github.event.before == 'dc5298beb66375e64296978b942be8d81b96aaa6'
+    uses: ./.github/workflows/release-preview.yml
+    with:
+      version: '1.4.2'
+      upload_preview: false
+  compare:
+    needs: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIVE_SHA: ${{ needs.preview.outputs.live_sha256 }}
+      SOURCE_SHA: ${{ needs.preview.outputs.source_sha256 }}
+      OLD_LIVE: b6e42d7bd288be453987f1a3b39dcb978e65e936c6c941e04bc8b27e96a27097
+      OLD_SOURCE: 84e48f8b02051c2b2dc0091e6019969f03edf10f1a4bb3a44650ad85428a3885
+      CLEAN_TREE: e68efcbf4615ad9ffb4fc866abdd67a85ab5e9ee
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify snapshots and both published assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = "$CLEAN_TREE"
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+          test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/verify-preview.yml'
+          echo "Clean commit $(git rev-parse HEAD)"
+          base=https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2
+          for part in LIVE-win-x64 Source; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 240 --retry 3 \
+              "$base-$part.zip" -o "$RUNNER_TEMP/$part.zip"
+          done
+          export TZ=UTC
+          git archive --format=zip --prefix=MERIDIAN-1.4.2-Source/ -o "$RUNNER_TEMP/preview.zip" "$GITHUB_SHA"
+          git archive --format=zip --prefix=MERIDIAN-1.4.2-Source/ -o "$RUNNER_TEMP/clean.zip" HEAD
+          cd "$RUNNER_TEMP"
+          printf '%s  LIVE-win-x64.zip\n%s  Source.zip\n%s  preview.zip\n' \
+            "$OLD_LIVE" "$OLD_SOURCE" "$SOURCE_SHA" | sha256sum -c --strict -
+          test -n "$LIVE_SHA"
+          echo "Preview LIVE SHA-256 $LIVE_SHA"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        if: env.LIVE_SHA != env.OLD_LIVE
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct a differing LIVE for entry comparison
+        if: env.LIVE_SHA != env.OLD_LIVE
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --prefix app ci --ignore-scripts --no-fund --no-audit
+          python tools/package.py "$RUNNER_TEMP/LIVE-win-x64.zip" --out "$RUNNER_TEMP/rebuilt.zip"
+          cd "$RUNNER_TEMP"
+          printf '%s  rebuilt.zip\n' "$LIVE_SHA" | sha256sum -c --strict -
+      - name: Compare contents and ZIP metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import os, hashlib, zipfile
+          from pathlib import Path
+          def inspect(path):
+              with open(path, 'rb') as stream:
+                  sha = hashlib.file_digest(stream, 'sha256').hexdigest()
+              with zipfile.ZipFile(path) as z:
+                  files = {n:hashlib.sha256(z.read(n)).digest() for n in z.namelist() if not n.endswith('/')}
+                  stamp = sorted({item.date_time for item in z.infolist()})
+                  print(path, Path(path).stat().st_size, sha, len(files), "files", stamp[:2], "comment", repr(z.comment))
+                  return files, {n:z.getinfo(n) for n in files}
+          def compare(old,new):
+              a,x = old
+              b,y = new
+              same = a.keys() & b.keys()
+              changed = sorted(n for n in same if a[n] != b[n])
+              print("Added", sorted(b.keys()-a.keys()), "removed", sorted(a.keys()-b.keys()), "changed", changed)
+              print("Identical files", len(same)-len(changed))
+              for attr in ("compress_type","compress_size","date_time","external_attr"):
+                  print(attr, sum(getattr(x[n],attr)!=getattr(y[n],attr) for n in same), "differences")
+          print("### Verified 1.4.2 archive comparison")
+          live = inspect("LIVE-win-x64.zip")
+          if os.environ["LIVE_SHA"] == os.environ["OLD_LIVE"]:
+              print("LIVE is byte-identical to the published ZIP")
+          else:
+              compare(live,inspect("rebuilt.zip"))
+          source = inspect("Source.zip")
+          compare(source, inspect("preview.zip"))
+          compare(source, inspect("clean.zip"))
+          PY
