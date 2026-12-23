@@ -1,0 +1,171 @@
+name: Verify and publish MERIDIAN 1.5.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1.5.0.yml']
+permissions: {}
+env:
+  TARGET: 'ecb8179bb46978dd43694303d81289a8a89c40d1'
+  TREE: 'c83e23ff273af36c594bea438b3ef469240772cd'
+  LIVE: MERIDIAN-1.5.0-LIVE-win-x64.zip
+  SOURCE: MERIDIAN-1.5.0-Source.zip
+  GH_REPO: NoctiluxM5/MERIDIAN
+  ARTIFACT: MERIDIAN-1.5.0-preview-${{ github.run_id }}-${{ github.run_attempt }}
+jobs:
+  preview:
+    if: github.repository == 'NoctiluxM5/MERIDIAN' && github.event.before == 'ecb8179bb46978dd43694303d81289a8a89c40d1'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-preview.yml
+    with:
+      version: '1.5.0'
+      upload_preview: true
+  windows:
+    name: Windows startup and Electron displays
+    needs: preview
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.TARGET }}
+          persist-credentials: false
+      - name: Verify the portable archive and its read-only diagnostics
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP_HASH: ${{ needs.preview.outputs.live_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'verified'
+          gh run download $env:GITHUB_RUN_ID -R $env:GH_REPO -n $env:ARTIFACT -D $dir
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          $zip = Join-Path $dir $env:LIVE
+          if (!$env:ZIP_HASH -or (Get-FileHash -LiteralPath $zip).Hash -ne $env:ZIP_HASH) { throw 'Unverified build' }
+          tar -xf $zip -C $dir
+          if ($LASTEXITCODE -ne 0) { throw 'Extraction failed' }
+          $folder = Join-Path $dir ([IO.Path]::GetFileNameWithoutExtension($zip))
+          $manifest = Join-Path $folder 'INTEGRITY-SHA256.txt'
+          if ((Get-FileHash -LiteralPath $manifest).Hash -ne 'd0d415baf3f40d47835a4778f2936d3b0dfa679d13b92aeb0c8ebb26d56abf4a') { throw 'Files differ from reviewed build' }
+          & (Join-Path $folder 'Check-Startup.cmd') --no-pause > (Join-Path $dir 'check.log')
+          if ($LASTEXITCODE -ne 0) { throw 'Startup check failed' }
+          if (!(Select-String -Path (Join-Path $dir 'check.log') -Pattern 'OK  1404 files' -Quiet)) { throw 'No verification summary' }
+          Write-Output 'Startup check passed for all 1404 files'
+          "PORTABLE=$folder" >> $env:GITHUB_ENV
+      - name: Start the unmodified LIVE window without a game
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:PORTABLE 'runtime\MERIDIAN.exe'
+          $proc = Start-Process -FilePath $exe -ArgumentList '--live','--windowed','--desktop-only' -WorkingDirectory (Split-Path $exe) -PassThru
+          try {
+            $log = Join-Path $env:APPDATA 'MERIDIAN Flight Instruments\monitor.log'
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep 1
+              if ($proc.HasExited) { throw 'LIVE exited too soon' }
+              if ((Test-Path -LiteralPath $log) -and (Select-String -Path $log -Pattern 'display .+ / monitor' -Quiet)) { break }
+            }
+            Start-Sleep 3
+            if ($proc.HasExited -or !(Test-Path -LiteralPath $log)) { throw 'No LIVE process or log' }
+            $s = Get-Content -LiteralPath $log -Raw
+            if ($s -notmatch 'display .+ / monitor' -or $s -match 'renderer stopped|renderer error|preload failed|startup ') { throw 'LIVE startup failed' }
+            Write-Output 'Unmodified Windows LIVE dashboard opened'
+            if ($s -match 'link waiting_game') { Write-Output 'LIVE state waiting_game' }
+          } finally {
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force; $proc.WaitForExit() }
+          }
+      - name: Capture both themes continuously and reconnect a mobile viewport
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runtime = Join-Path $env:PORTABLE 'runtime'
+          $env:MERIDIAN_TEST_APP = Join-Path $runtime 'resources\app'
+          $qa = Join-Path $env:RUNNER_TEMP 'display-runtime'
+          Copy-Item -LiteralPath $runtime -Destination $qa -Recurse
+          $entry = Join-Path $qa 'resources\app'
+          Copy-Item -LiteralPath 'tools\check-display.cjs' -Destination $entry
+          Set-Content -LiteralPath (Join-Path $entry 'package.json') -Value '{"name":"meridian-display-check","version":"1.5.0","main":"check-display.cjs"}' -Encoding utf8NoBOM
+          $env:MERIDIAN_DISPLAY_LOG = Join-Path $env:RUNNER_TEMP 'display.log'
+          $proc = Start-Process -FilePath (Join-Path $qa 'MERIDIAN.exe') -ArgumentList '--force-device-scale-factor=1' -WorkingDirectory $qa -PassThru
+          $seen = 0
+          for ($i = 0; $i -lt 210; $i++) {
+            $stopped = $proc.WaitForExit(3000)
+            if (Test-Path -LiteralPath $env:MERIDIAN_DISPLAY_LOG) {
+              $lines = @(Get-Content -LiteralPath $env:MERIDIAN_DISPLAY_LOG)
+              $lines | Select-Object -Skip $seen
+              $seen = $lines.Count
+            }
+            if ($stopped) { break }
+          }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force; throw 'Display timeout' }
+          if ($proc.ExitCode -ne 0 -or !$seen -or $lines[-1] -notmatch '^PASS 780 ') { throw 'Display validation failed' }
+  publish:
+    needs: [preview, windows]
+    if: github.repository == 'NoctiluxM5/MERIDIAN' && github.event.before == 'ecb8179bb46978dd43694303d81289a8a89c40d1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify both digests and export the clean source commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP_HASH: ${{ needs.preview.outputs.live_sha256 }}
+          SRC_HASH: ${{ needs.preview.outputs.source_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "$TARGET^{tree}")" = "$TREE"
+          test "$(git diff --name-only "$TARGET" "$GITHUB_SHA")" = '.github/workflows/release-1.5.0.yml'
+          export out="$RUNNER_TEMP/verified"
+          gh run download "$GITHUB_RUN_ID" -R "$GH_REPO" -n "$ARTIFACT" -D "$out"
+          (cd "$out" && printf '%s  %s\n' "$ZIP_HASH" "$LIVE" "$SRC_HASH" "$SOURCE" | sha256sum --check --strict)
+          mv "$out/$SOURCE" "$out/candidate.zip"
+          TZ=UTC git archive --format=zip --prefix="${SOURCE%.zip}/" --output="$out/$SOURCE" "$TARGET"
+          python3 - <<'PY'
+          import os, subprocess, zipfile, pathlib
+          e = os.environ
+          p = pathlib.Path(e['out'])
+          src = p / e['SOURCE']
+          expected = subprocess.check_output(['git','ls-tree','-rz','--name-only',e['TARGET']]).decode().split('\0')
+          expected = {src.stem+'/'+name for name in expected if name}
+          files = lambda z: [n for n in z.namelist() if not n.endswith('/')]
+          with zipfile.ZipFile(p/'candidate.zip') as c, zipfile.ZipFile(src) as s:
+              assert c.comment.decode()==e['GITHUB_SHA'] and s.comment.decode()==e['TARGET']
+              assert c.testzip() is None and s.testzip() is None
+              assert set(files(c))==expected|{src.stem+'/.github/workflows/release-1.5.0.yml'}
+              assert set(files(s))==expected and len(files(s))==len(expected)
+              assert all(s.read(f)==c.read(f) for f in expected)
+              print('Verified clean snapshot',len(expected),'files')
+          PY
+          cd "$out"
+          sha256sum "$LIVE" "$SOURCE" | tee final.sha256
+      - name: Publish the exact tested binaries with bilingual notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v1.4.2
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v1.5.0" --jq 'length')" = 0
+          out="$RUNNER_TEMP/verified"
+          cp docs/releases/1.5.0.md "$out/notes.md"
+          test -s "$out/notes.md"
+          cd "$out"
+          sha256sum --check --strict final.sha256
+          printf '\n\n### SHA-256 · 文件校验\n\n```text\n' >> notes.md
+          cat final.sha256 >> notes.md
+          printf '```\n' >> notes.md
+          gh release create v1.5.0 --repo "$GH_REPO" --target "$TARGET" --title 'MERIDIAN 1.5.0 LIVE · HORIZON' --notes-file notes.md --latest "$LIVE" "$SOURCE"
+          gh release download v1.5.0 --repo "$GH_REPO" --pattern '*.zip' --dir fetched
+          cd fetched
+          sha256sum --check --strict ../final.sha256
