@@ -152,7 +152,7 @@ function fault(s,t){
  const danger=alarms.find(k=>!systemNames[k]);
  if(danger){
    if(s.key==='eva'||danger.startsWith('O2 '))return;
-   const text=danger==='MISSILE'?'MISSILE WARNING':danger;
+   const text=danger==='MISSILE'?'MISSILE INBOUND':danger;
    headerText(text,ORA);return
  }
  const l=s.l;
@@ -208,7 +208,7 @@ function aft(s,t){
 }
 function absoluteFooter(s){
  let m=s.v.model,off=m.flags.shieldPowered===false;
- return [meter('SPEED',numeric(m.flight.speedMps),'m/s'),meter('SHIELD',off?'OFF':numeric(m.defense.shield),off?'':'%',!!s.v.contact),
+ return [meter('VELOCITY',numeric(m.flight.speedMps),'m/s'),meter('SHIELDS',off?'OFF':numeric(m.defense.shield),off?'':'%',!!s.v.contact),
  meter('HULL',numeric(m.defense.hull),'%',m.defense.hull<30),meter('BOOST',numeric(m.resources.boost),'%',s.boost.limit)]
 }
 function damage(s,t,e,p){
@@ -284,7 +284,7 @@ function damage(s,t,e,p){
   if(sy+height>464&&sy<467)rect(40,463,cl(numw(v,height,9)+112,0,413),6,BG);
   const w=nums(v,x,sy,height,color(INK,MID,.91*bell(k-.26,.212)*soft(k,0,.09)), 'left',mix(8.65,11,k),mix(9.5,9,k));
   type('m/s',x+w+mix(22,9,k),sy+height-1,mix(49,26,k),METAL,'left',mix(-.7,-.3,k),k>.55?500:400,'M');
-  isolate(soft(k,.87,1),()=>clip(35,482,171,cl(sy-487,0,53),()=>label('SPEED',50,520,DIM,'left',23,2.4)));
+  isolate(soft(k,.87,1),()=>clip(35,482,171,cl(sy-487,0,53),()=>label('VELOCITY',50,520,DIM,'left',23,2.4)));
  }
  sidePanel(s,t,p,'DEFENSE',down?'SHIELD DOWN':'SHIELD HIT',leftData,(i,u)=>{
    const n=faces.length, count=96/n,slot=floor(i/count),k=(i%count+.5)/count;
@@ -321,7 +321,7 @@ function cool(s,time,e,p){
  titleBar(s,p,'QUANTUM',(m.flight.masterMode||'')+(finite(m.resources.qf)?'   /   Q-FUEL  '+round(m.resources.qf)+'%':''),INK);
  cutover(p,()=>primary(s,s.l,t,0),()=>{
     label('QUANTUM DRIVE',50,166,ORA,'left',26,2.4);
-    cutover(b,()=>glyph('Cooling',42,303,116),()=>glyph('Standby',42,303,115),0,82,[27,191,494,161]);
+    cutover(b,()=>glyph('COOLDOWN',42,303,116),()=>glyph('STANDBY',42,303,115),0,82,[27,191,494,161]);
     word('COOLDOWN','IDLE',51,389,b,'left',METAL,ORA,27,3.4,342);
     let q=norm(delta,0,.57);
     if(q>0)ln(165,382,165+237*q,382,color(ORA,HAIR,q),2.2)
@@ -374,7 +374,7 @@ function oxygen(s,time){
 
  if(s.v.alarms.includes('KEEP HELMET ON')||s.v.model.vitals.pressure<.8)
     label('KEEP HELMET ON',115,404,INK,'left',26,2.33);
- else label(x0.lowO2?'LOW OXYGEN':'EXTRAVEHICULAR',115,404,INK,'left',25,2.1);
+ else label(x0.lowO2?'LOW BLOOD O2':'EXTRAVEHICULAR',115,404,INK,'left',25,2.1);
  footer(s,time);if(!quiet)waveRule(a,.12,.82,-1)
 }
 function routePin(x,y,z,k,tint){
@@ -478,7 +478,7 @@ stage=function instrumentStage(h,t){
 
    if(!s.overlay&&s.key==='flight'&&!v.stale&&!FlightDisplay.rim(base,n))aft(base,n);
    if(!v.stale&&layer==='missile'&&s.key!=='flight'){
-     headerText('MISSILE WARNING',ORA)
+     headerText('MISSILE INBOUND',ORA)
    }
  }
  if(!handled&&h.p>=1)altitude(base,n);

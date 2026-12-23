@@ -76,21 +76,21 @@ function lifeWords(s,z){
  const nx=50;
  if(need+aid>0){
    clip(35,156,510,62,()=>isolate(aid,()=>{
-     label('MEDICAL AID REQUIRED',50,193+(1-aid)*47,EC,'left',24,2.46)
+     label('MEDICAL AID REQUIRED',50,211+(1-aid)*47,EC,'left',24,2.46)
    }));
-   clip(34,207,541,168,()=>{
-     isolate(need,()=>largeText('Downed',nx-9+16*(1-need),341+(1-need)*(e>0?-138:123),143,INK,486))
+   clip(34,223,622,153,()=>{
+     isolate(need,()=>type('INCAPACITATED',nx-4+11*(1-need),325+(1-need)*(e>0?-107:118),112,INK,'left',.24+2.75*(1-need),600,'C',602))
    })
  }
- const missing=smo(e,.402,1.123)*(1-smo(r,.018,.664));
- const born=smo(r,.187,.897)*(1-smo(r,1.767,2.257));
+ const missing=smo(e,.402,1.123)*(1-smo(r,.018,.481));
+ const born=smo(r,.394,.953)*(1-smo(r,1.767,2.257));
  clip(23,118,914,186,()=>{
     isolate(missing,()=>{
        const size=129+5*smo(e,.50,4.65);
-       largeText('Deceased',480,277+(e>1.223?-121:-65)*(1-missing),size,INK,784,'center')
+       type('DECEASED',480,277+(e>1.223?-121:-65)*(1-missing),size,INK,'center',.7+5*(1-missing),500,'B',808)
     });
     isolate(born,()=>{
-       largeText('Respawned',480,250+(r>1?-139:94)*(1-born),119+3.1*smo(r,.89,2.1),INK,823,'center')
+       type('REGENERATED',480,250+(r>1?-139:94)*(1-born),122,INK,'center',.45+5*(1-born),500,'B',833)
     })
  });
 }
@@ -105,7 +105,7 @@ function lifeLines(s,z){
  for(let k=0;k<48;k++){
    const w=k/47,v=2*w-1,edge=abs(v);
    const native=form(s,t,k*2);
-   const x=732,y=266;
+   const x=786,y=266;
    const delay=.183*(1-w);
    const gather=z.direct?smo(e,0,.72):smo(d,.028+delay,.802+delay);
    const crush=smo(e,.014+.158*edge,.694+.193*edge);
@@ -114,7 +114,7 @@ function lifeLines(s,z){
    const fall=smo(r,1.701+.087*(1-edge),2.559+.065*(1-w));
    const warm=abs(v)<.321;
    const sweep=bell(w-.5-.47*ang(TAU*phase,1.49),.154);
-   const cast=128+5.7*beat;
+   const cast=108+5.6*beat;
    const breadth=warm?cast:cast*.319;
    const yHere=y+v*cast;
    const fromX=mix(x-breadth,713-.75*142,crush);
@@ -476,7 +476,7 @@ function linesAt(l,x,top,col=INK){
 }
 function plan(c,kind){
  const finish=kind==='finish',adv=kind==='advance';
- const a=finish?'Objectives complete':adv?c.objective:c.title||c.objective;
+ const a=finish?'OBJECTIVES COMPLETE':adv?c.objective:c.title||c.objective;
  const b=finish||adv?c.title:c.title?c.objective:'';
  const long=metricWidth(a,42,0,'B',500)>890||metricWidth(b,32,0,'B',500)>1300;
  const width=long?559:459;
@@ -491,7 +491,7 @@ function contract(s,t,e){
  const a=e.data,z=progressCase(quiet?e.start+(e.kind==='finish'?2.02:1.85):t,e);
  const layout=plan(a,e.kind),{main,second,long,width,height,factor}=layout;
  const k=z.rollup,edge=1-k;
- const header=z.done?'OBJECTIVES COMPLETE':z.adv?'OBJECTIVE UPDATED':'TRACKING';
+ const header=z.done?'OBJECTIVES COMPLETE':z.adv?'OBJECTIVE UPDATED':'TRACKED';
  const from=e.from?plan(e.from,e.kind):layout;
  const narrow=mix(+from.long,+long,soft(z.d,0,.58))*z.pose;
  if(k<1){
@@ -520,7 +520,7 @@ function contract(s,t,e){
   type((n??'--')+' / '+(total??'--'),50,588,61,INK,'left',1.2,500,'B',235);
   const note=wording(a.giver);
   if(note){
-   label('ISSUER',315,520,DIM,'left',21,2.1);
+   label('CONTRACTED BY',315,520,DIM,'left',21,2.1);
    linesAt(fitCopy(note,332,34,25,2),315,539,METAL)
   }
   if(progress!==null){
@@ -551,12 +551,17 @@ function shipLine(k,s,z,scale,origin){
  let point=side(z),p=point[0],q=point[1];
  return [origin[0]+p*k*scale*s,origin[1]+((q+13)*(.53+.47*k))*scale]
 }
+// The morph, silhouette and ring travel together into the fire-control dial.
+function turretPose(t,plan,entry,zoom){
+ const approach=smo(t,1.22,2.08);
+ return {x:CX-10*(1-entry),y:mix(mix(CY,plan?312:287,entry),CY,zoom),
+   r:mix(166+34*approach,78,zoom),z:mix(2.215+.435*approach,1.18,zoom),
+   ring:mix(215,114,zoom)}
+}
 function foldWaves(t,m,s){
- if(t>4.13)return;
- let a=m.enter,b=m.zoom;
- let x=CX-10*(1-a),y=CY+2*m.enter+6*b,base=2.215+.088*smo(t,1.39,3.49),z=base*(1+3.38*b*b);
- if(m.plan)y=mix(y,312,a);
- const s0=soft(t,1.49,1.989)*(1-soft(t,3.32,3.921));
+ if(t>=3.88)return;
+ const {x,y,r,z}=m.pose;
+ const s0=smo(t,1.46,1.98)*(1-smo(t,3.29,3.88));
  const gain=smo(t,1.71,2.23);
  const sh=1-smo(t,3.31,3.94);
  // 48 independent velocity-preserving wave traces settle onto the two sides of the ship.
@@ -574,14 +579,16 @@ function foldWaves(t,m,s){
    let src=w.point(f);
    let q=(collapse*PI/2),k=f-.5,x1=361*k,y1=77*(.5-j/47)*(1-.32*sin(f*PI));
    const mid=[690+24*collapse+x1*cos(q)+y1*sin(q),266+9*collapse+x1*sin(q)-y1*cos(q)];
-   const seat=m.plan?Fleet.point(m.plan,newK,sign,f,x,y):shipLine(newK,sign,f,z,[x,y]);
+   const seat=m.plan?Fleet.point(m.plan,newK,sign,f,0,0):shipLine(newK,sign,f,z,[x,y]);
+   // Fleet.point samples a profile at a fixed reference radius of 166.
+   if(m.plan){seat[0]=x+seat[0]*r/166;seat[1]=y+seat[1]*r/166}
    const u1=tup(src,mid,collapse);
    const d=tup(u1,seat,turn);
    return [d[0]+sign*11*spread*sin(f*PI),d[1]+18*vel*sin(f*TAU+u*.8)];
   },col,mix(w.width,j===0||j===47?2.2:1.08,turn),mix(1,(.12+.54*u**2.3)*(.2+.8*(1-gain))*(1-soft(turn,.943,1)),turn),88))
  }
  if(m.plan){
-  Fleet.wire(m.plan,x,y,166*(1-.53*b),s0,norm(t,1.56,2.55));return
+  Fleet.wire(m.plan,x,y,r,s0,norm(t,1.56,2.55));return
  }
  if(s0>0){
   isolate(s0,()=>{
@@ -684,8 +691,8 @@ function shield(t,m){
  const deploy=m.zoom;
  const flash0=bell(t-2.299,.138),passing=sin(deploy*PI);
  const kick=bell(m.impact-.11,.126),hit=m.hit,shield=m.faces;
- const RR=m.plan?mix(194,114,deploy)+2.3*flash0:23+2.3*flash0+deploy*91;
- const x=CX,y=mix(m.plan?312:244,CY,deploy);
+ const RR=(m.plan?m.pose.ring:23+deploy*91)+2.3*flash0;
+ const x=m.pose.x,y=m.plan?m.pose.y:mix(244,CY,deploy);
  const s=m.exit;
  if(t>3.11&&t<4.4){
   for(let i=0;i<3;i++){
@@ -798,7 +805,7 @@ function drawName(a,b,k,offset=0,emerge=1){
 function groups(bank){
  const rows=new Map();
  for(const w of bank||[]){
-   const name=wording(w.name)==='UNNAMED WEAPON'?'Weapon':wording(w.name)||'Weapon';
+   const name=wording(w.name)==='UNNAMED WEAPON'?'WEAPON':wording(w.name)||'WEAPON';
    rows.set(name,1+(rows.get(name)||0))
  }
  if(!rows.size)return [];
@@ -840,7 +847,91 @@ function guns(m,w,bank,before){
   }
  })
 }
-function gunner(s,now,b){
+// Reserve an inset from the live slant. The lower row is narrower.
+const turretNames=new Map();
+function turretName(raw){
+ const name=String(raw||'').trim().replace(/\s+/g,' ')||'FIRE CONTROL';
+ if(turretNames.has(name))return turretNames.get(name);
+ const cap=60,tracking=.002;
+ const measure=(text,font='B')=>metricWidth(text,cap,tracking*cap,font,font==='C'?600:500);
+ const full=measure(name);
+ let lines=[name];
+ if(full>350){
+   let cost=Infinity;
+   const words=name.split(' ');
+   function split(a,b){
+     const l=measure(a),r=measure(b);
+     const score=max(l/350,r/318)+.12*abs(l-r)/max(l,r);
+     if(score<cost){cost=score;lines=[a,b]}
+   }
+   for(let i=1;i<words.length;i++){
+     if(/^mk$/i.test(words[i-1]))continue;
+     split(words.slice(0,i).join(' '),words.slice(i).join(' '))
+   }
+   // Unbroken localized or custom titles can be longer than a whole line.
+   if(lines.length===1&&full>475){
+     const chars=Array.from(name);
+     const mid=Math.round(chars.length*.52);
+     if(mid>0&&mid<chars.length)split(chars.slice(0,mid).join(''),chars.slice(mid).join(''))
+   }
+ }
+ const fit=font=>min(1,...lines.map((str,i)=>(i?318:350)/max(1,measure(str,font))));
+ let size=fit('B'),font='B';
+ if(size<.81){font='C';size=fit(font)}
+ const px=cap*size;
+ const face=(font==='C'?600:500)+' '+px+'px '+font+', "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';
+ ctx.save();ctx.font=face;ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.letterSpacing=(tracking*px)+'px';
+ const bounds=lines.map(str=>ctx.measureText(str));
+ ctx.restore();
+ const gap=lines.length===2?max(62,bounds[0].actualBoundingBoxDescent+bounds[1].actualBoundingBoxAscent+10):0;
+ const rows=lines.map((str,i)=>({str,x:50+bounds[i].actualBoundingBoxLeft,y:360+i*gap}));
+ const layout={rows,face,tracking:tracking*px};
+ if(turretNames.size>=32)turretNames.delete(turretNames.keys().next().value);
+ turretNames.set(name,layout);
+ return layout
+}
+function turretIntro(t,panel,ship){
+ const fade=smo(t,1.19,1.76)*(1-smo(t,3.105,3.59));
+ const shape=panel.wedge(0,panel.span,panel.up,panel.bt);
+ ctx.save();
+ ctx.beginPath();ctx.moveTo(...shape[0]);
+ for(let j=1;j<shape.length;j++)ctx.lineTo(...shape[j]);
+ ctx.closePath();ctx.clip();
+ isolate(fade,()=>{
+   ctx.translate(-21*(1-fade),0);
+   type('GUNNER',44,159,104,BG,'left',-1.56,500,'B',425);
+   type('TURRET',47,253+22*(1-fade),104,WHITE,'left',-1.56,500,'B',425)
+ });
+ if(t>1.59&&t<3.39){
+   const {rows,face,tracking}=turretName(Fleet.lookup(ship)?.model||ship?.name);
+   ctx.font=face;ctx.letterSpacing=tracking+'px';
+   ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle=WHITE;
+   rows.forEach(({str,x,y},i)=>{
+     const enter=smo(t,1.59+.058*i,2.012+.058*i),exit=smo(t,3.045-.043*i,3.39-.043*i);
+     const alpha=enter*(1-exit);
+     isolate(alpha,()=>ctx.fillText(str,x-12*(1-alpha),y+10*(1-enter)-9*exit))
+   })
+ }
+ ctx.restore()
+}
+
+// Carry the last on-foot readings only through the opening wipe.
+function departFoot(foot,now,t){
+ const lift=smo(t,.93,1.33);
+ isolate(1-lift,()=>{
+   ctx.translate(0,-18*lift);
+   Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);
+   type(foot.l.page,101,69,27,INK,'left',3.3,600,'B',327);
+   type(foot.l.status,910,69,25,INK,'right',2.5,600,'B',453)
+ });
+ const drop=smo(t,.97,1.42);
+ isolate(1-drop,()=>{
+   ctx.translate(0,18*drop);
+   rect(50,465,860,1.6,HAIR);
+   for(let i=0;i<4;i++)footSlot(foot.l,i,now,0)
+ })
+}
+function gunner(s,now,b,old){
  const {fc,gun}=b,m=s.v.model,w=m.weapons;
  const ev=fc.threat,q={incoming:(ev?.start??1e14)*.001,clear:(ev?.clear??1e14)*.001};
  const alert=!ev?0:quiet?1:span(now,q.incoming,q.incoming+.36,q.clear,q.clear+.33);
@@ -850,36 +941,29 @@ function gunner(s,now,b){
  const faces=raw.length===4?FlightDisplay.compassOrder.map(i=>raw[i]):raw.length===2?[raw[0],null,raw[1],null]:raw;
  const index=hit?FlightDisplay.compassOrder.indexOf(hit.index):-1;
  const k=smo(t,3.52,4.33),entry=smo(t,1,1.94),zoom=smo(t,3.12,4.29);
- const u={now,plan:gun.plan,enter:entry,zoom,groupAge:now-gun.at*.001,nightAge:now-gun.nightAt*.001,
+ const u={now,plan:gun.plan,pose:turretPose(t,gun.plan,entry,zoom),zoom,groupAge:now-gun.at*.001,nightAge:now-gun.nightAt*.001,
    q,alert,inventory:FlightDisplay.inventory(m,fc,now),index,hit:+!!hit,
    impact:hit?now-hit.tick/1000:99,hull:m.defense.hull,faces};
- const foot={...s,key:'pulse'};foot.l=content(foot,now);
- if(t<1.95)isolate(1-entry,()=>primary(foot,foot.l,now,0));
- foldWaves(t,u,foot);
+ if(t<3.88){
+   const carry=old?.key==='pulse'&&old.v?.model&&!old.v.stale;
+   const foot=carry?{...old,beats:s.beats}:{...s,key:'pulse'};
+   if(t<1.62){
+     foot.l=content(foot,now);
+     if(carry)departFoot(foot,now,t);
+     isolate(1-smo(t,1,1.62),()=>primary(foot,foot.l,now,0))
+   }
+   foldWaves(t,u,foot)
+ }
  const panel=edge(t,u);
- // The title is printed on the moving plate. Clip to both edges so it
- // cannot ghost across the outgoing vitals or the new weapon group.
- const reveal=u.plan?smo(t,1.19,1.76)*(1-smo(t,3.105,3.59)):entry*(1-zoom);
- isolate(reveal,()=>{
-  if(u.plan){
-    const shape=panel.wedge(0,panel.span,panel.up,panel.bt);
-    ctx.beginPath();ctx.moveTo(...shape[0]);
-    for(let j=1;j<shape.length;j++)ctx.lineTo(...shape[j]);
-    ctx.closePath();ctx.clip();
-    ctx.translate(-21*(1-reveal),0)
-  }
-  label('GUNNER',50,149,BG,'left',26,2.45);
-  type('Turret',45,272,104,WHITE,'left',-3,500,'B',322);
-  type((u.plan&&Fleet.lookup(m.ship)?.model)||m.ship?.name||'FIRE CONTROL',50,344,29,BG,'left',1.6,600,'B',318)
- });
+ if(t>1.18&&t<3.59)turretIntro(t,panel,m.ship);
  if(k>0)isolate(k,()=>{
    Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);label('FIRE CONTROL',101,69,INK,'left',27,3.3);
    if(!alert)label('GUNNER',910,69,EC,'right',25,2.5);
    guns(u,w,gun.bank,gun.previous);bottomRule();
-   const settings=[['FIRE MODE',w.staggered==null?'--':w.staggered?'STAGGERED':'SALVO'],
-     ['NIGHT VISION',w.night==null?'--':w.night?'ON':'OFF']];
+   const settings=[['FIRE MODE',w.staggered==null?'--':w.staggered?'STAGGERED':'COMBINED'],
+     ['LIGHT AMP',w.night==null?'--':w.night?'ON':'OFF']];
    settings.forEach(([key,val],j)=>{
-    const x=50+259*j;label(key,x,520,DIM,'left',22,2.1);
+    const x=50+259*j;type(key,x,520,22,DIM,'left',2.1,600,'B',230);
     type(val,x,584,41,INK,'left',.5,600,'B',228)
    });
    for(let j=0;j<2;j++){
@@ -891,12 +975,12 @@ function gunner(s,now,b){
  });
  shield(t,u)
 }
-function draw(s,t){
+function draw(s,t,old){
  rect(0,0,W,H,BG);
  const b=s.brief;
  if(b.life)medical(s,t,b.life);
- else if(b.gun)gunner(s,t,b);
+ else if(b.gun)gunner(s,t,b,old);
  else if(b.contract)contract({...s,l:content(s,t)},t,b.contract)
 }
-return {draw,fitCopy,plan}
+return {draw,fitCopy,plan,actorPicture,lifeLines,lifeHeader,lifeDeck,lifeWords}
 })();

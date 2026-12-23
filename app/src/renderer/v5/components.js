@@ -406,7 +406,7 @@ function thermalView(current,t,o){
  isolate(1-fade,()=>{
    ctx.translate(0,fade*15);
    for(let j=0;j<4;j++)if(j!==2)footSlot(base,j,t,0);
-   isolate(1-soft(moving,.001,.031),()=>label('EXTERNAL',503,520,color(DIM,SIGNAL,minor),'left',23,2.3))
+   isolate(1-soft(moving,.001,.031),()=>label('EXT TEMP',503,520,color(DIM,SIGNAL,minor),'left',23,2.3))
  });
  // The one and only numeric layer anchors to the footer cell, then lifts into the centre.
  const txt=String(round(temp));

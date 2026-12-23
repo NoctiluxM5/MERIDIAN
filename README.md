@@ -1,6 +1,6 @@
-**简体中文** · [English](README.en.md)　　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.1/MERIDIAN-1.4.1-LIVE-win-x64.zip)**　·　[快速开始](#第一次使用)　·　[更新记录](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.1)
+**简体中文** · [English](README.en.md)　　**[下载 Windows x64 便携版](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip)**　·　[快速开始](#第一次使用)　·　[更新记录](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.2)
 
-![MERIDIAN 1.4.1 LIVE · HORIZON](docs/horizon/horizon.gif)
+![MERIDIAN 1.4.2 LIVE · HORIZON](docs/horizon/horizon.gif)
 
 **把《星际公民》的飞行仪表放在手边。** MERIDIAN 在 Windows 上只读连接游戏。驾驶、跃迁、进入炮塔，仪表随你切换。桌面副屏、手机、平板可以共用一条遥测连接，移动端扫码即用。
 
@@ -65,7 +65,7 @@
 
 ## 第一次使用
 
-在游戏电脑上下载 [`MERIDIAN-1.4.1-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.1/MERIDIAN-1.4.1-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
+在游戏电脑上下载 [`MERIDIAN-1.4.2-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
 
 **想先看效果？** 无需启动游戏。在解压目录中双击 `Start-Demo.cmd`，即可在普通窗口里看一轮 220 秒的演示。想直接试手机，运行 `Start-Mobile-Demo.cmd`，用手机相机扫描电脑上的二维码。
 
@@ -131,7 +131,7 @@
 
 ### 离地与着陆
 
-离地后，雷达高度和爬升速度接替停泊读数。起落架收起，地平线卷成航向盘。进近时，同一艘飞船的剪影重新展开。只有游戏确认接地，支柱才会压缩回弹，画面随之变为橙色的 `Landed`。
+离地后，雷达高度和爬升速度接替停泊读数。起落架收起，地平线卷成航向盘。进近时，同一艘飞船的剪影重新展开。只有游戏确认接地，支柱才会压缩回弹，橙色画面随即显示 `LANDING COMPLETE`。
 
 <p align="center"><img src="docs/demo-flight.gif" width="540" alt="400i 登舰、离地、收起起落架、巡航、进近与触地的连续动画"></p>
 
@@ -224,10 +224,10 @@ npm test
 上述安装会跳过 Electron 下载。先从托盘退出已运行的 MERIDIAN，再从 `app` 目录调用便携包中的运行程序。请按实际解压位置修改路径。
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.4.1-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.4.2-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.4.1`。[构建和校验便携包](docs/RELEASE.md)
+如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.4.2`。[构建和校验便携包](docs/RELEASE.md)
 
 </details>
 

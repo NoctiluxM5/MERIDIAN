@@ -295,7 +295,7 @@ function quad(s,t){
  if(!risk)smallRead('HULL',numeric(m.defense.hull),LEFT,yy,'%',h);
  const speed=numeric(m.flight.speedMps),xx=LEFT+W*.164;
  const speedSize=min(h,100*(X-115-xx)/(numw(speed,100,8.3)+122));
- if(!risk&&speedSize>=21)smallRead('SPEED',speed,xx,yy,'m/s',speedSize);
+ if(!risk&&speedSize>=21)smallRead('VELOCITY',speed,xx,yy,'m/s',speedSize);
  const sc={...s,key:'flight'};
  sc.l=content(sc,t);
  at(W-960*k,H-640*k,k,()=>clip(608,454,410,186,()=>lowerRight(sc,1,fc,t)));
@@ -426,7 +426,7 @@ function cruise(s,t){
  val(l.value,LEFT,cy-h*.66,h,'m/s','left',INK,METAL,h*.246,7,8.1,8);
  const sx=X+221,sy=cy-94,left=RIGHT-sx,rs=min(56,left*.161);
  const shield=l.base[1];
- label('SHIELD',sx,sy,DIM,'left',22,2);
+ label('SHIELDS',sx,sy,DIM,'left',22,2);
  if(shield[1]==='OFF')label('OFF',sx,sy+rs+16,METAL,'left',rs,.8);
  else val(shield[1],sx,sy+16,rs,'%','left',shield[3]?SIGNAL:INK);
  smallRead('HULL',l.base[2][1],sx+left*.54,sy,'%',rs);
@@ -487,7 +487,7 @@ function grid(rows,top,bottom,back=null){
    const a=back.fade;
    // Keep the two live readings one full row apart, even on tall phones.
    clip(x-2,y+2,w+4,dy-3,()=>{
-     shift(soft(a,.12,.77),0,-dy*(1-a),()=>smallRead('SPEED',back.speed,x,baseline,'m/s',fit(back.speed,'m/s'),25));
+     shift(soft(a,.12,.77),0,-dy*(1-a),()=>smallRead('VELOCITY',back.speed,x,baseline,'m/s',fit(back.speed,'m/s'),25));
      shift(1-soft(a,.25,.92),0,dy*a,()=>smallRead(key,txt,x,baseline,unit,h,25))
    })
   }else if(txt==='OFF'){
@@ -523,7 +523,7 @@ function stackedPilot(s,t){
  at(X,two,k,()=>{ctx.translate(-718,-90);clip(506,78,428,379,()=>FlightUI.rightPanel(f,{...z,anchored:true}));
     if(solar)clip(512,89,417,371,()=>sky('right'));
     if(city)clip(458,89,521,371,()=>sky('right'))});
- if(s.brief.risk)rows[0]=meter('SPEED',numeric(s.v.model.flight.speedMps),'m/s');
+ if(s.brief.risk)rows[0]=meter('VELOCITY',numeric(s.v.model.flight.speedMps),'m/s');
  if(z.low&&!finite(z.reading))rows[3]=meter('HEADING','--');
  if(state){
    const top=(H-23+start)/2,dy=H-23-top;
@@ -585,13 +585,82 @@ function mainPanel(h,t,nav,x,y,k){
  });
  return smo(age,.41,.82)
 }
+// Keep the original heartbeat and event clock. Portrait draws the individual instruments
+// in their own slots so that the warning is not reduced to a letterboxed desktop view.
+function responsiveMedical(input,t){
+ const s={...input,key:'pulse'},life=s.brief.life;
+ const z=CrewUI.actorPicture(t,life),{d,e,r,toAid,signalOff,home,returnWave}=z;
+ s.l=content(s,t);s.l.status=life.place||'';z.direct=life.phase==='DEAD'&&life.previous!=='DOWNED';
+ z.last=life.phase==='RESPAWN'?life.oldPlace:life.place;
+ const k=smo(d,.018,.72)*(1-smo(r,1.96,2.933)),kick=smo(e,.28,.97);
+ const hide=smo(e,.08,.815)*(1-smo(r,1.974,2.62));
+ const recover=smo(r,.008,.656);
+ if(!tall){
+   const zoom=H/640,extra=W/zoom-960;
+   at(X,Y,zoom,()=>{
+     ctx.translate(-480,-320);
+     const w=extra*.39,p=toAid*(1-signalOff);
+     at(-w*k,0,1,()=>{clip(0,0,466,114,()=>CrewUI.lifeHeader(s,z))});
+     at(w*k,0,1,()=>{clip(463,0,500,113,()=>CrewUI.lifeHeader(s,z))});
+     at(480,290,1+min(.22,extra/1800)*p,()=>{
+       ctx.translate(-480,-290);CrewUI.lifeLines(s,z);
+       if(p>.005)at(-12*p,0,1,()=>CrewUI.lifeWords(s,z));else CrewUI.lifeWords(s,z)
+     });
+     CrewUI.lifeDeck(s,z)
+   });return
+ }
+ const y0=(H-640)*.39,mid=H*.475,settle=smo(d,0,.82)*(1-smo(r,1.77,2.88));
+ const rise=smo(d,.08,.875)*(1-smo(e,.08,.875));
+ const fit=cl((H-1190)/740,0,1);
+ const header=mix(y0,50+fit*22,k);
+ at(0,header,1,()=>CrewUI.lifeHeader(s,z));
+ isolate(1-soft(k,0,.45),()=>{
+   Meridian.emblem(ctx,X,y0*.51,min(60,y0*.21),SIGNAL,1,0);
+   grid(readings(s,t),y0+640+min(52,H*.019),H-29)
+ });
+ const alive=1-smo(d,0,.405)+smo(r,2.35,2.984);
+ isolate(alive,()=>at(0,y0-(1-alive)*56,1,()=>primary(s,s.l,t,0)));
+ const showAid=z.direct?0:smo(d,.442,.957)*(1-smo(e,.005,.452));
+ const chest=1+smo(d,.46,1.04)*(1-smo(e,0,.58))*(.36+.57*fit);
+ const bx=mix(786,480,rise),by=mix(266+y0,mid,rise);
+ const base=mix(by,mix(y0+266,mid-91,settle),kick);
+ at(bx,base,chest,()=>{
+   ctx.translate(-786,-266);CrewUI.lifeLines(s,z)
+ });
+ const titleY=mix(367,H*.235,fit);
+ isolate(showAid,()=>{
+   const offset=(1-showAid)*(e<0?85:-79);
+   label('MEDICAL AID REQUIRED',480,titleY-148+offset,SIGNAL,'center',32,3.95);
+   type('INCAPACITATED',480,titleY+offset,141,INK,'center',.8+(1-showAid)*2.5,600,'C',857)
+ });
+ const missing=smo(e,.402,1.123)*(1-smo(r,.018,.481));
+ const born=smo(r,.394,.953)*(1-smo(r,1.767,2.257));
+ const mdy=mid-116-fit*80;
+ isolate(missing,()=>type('DECEASED',480,mdy-105*(1-missing),143,INK,'center',1.4+6*(1-missing),500,'B',850));
+ isolate(born,()=>type('REGENERATED',480,mdy+(r>1?-130:112)*(1-born),138,INK,'center',.5+4*(1-born),500,'B',846));
+ const note=smo(e,.65,1.416)*(1-smo(r,.01,.47)),here=smo(r,.44,1.046)*(1-smo(r,1.78,2.27));
+ const py=mid+159+fit*110;
+ if(z.last)isolate(note,()=>{
+   label('LAST LOCATION',480,py+29*(1-note),DIM,'center',30,3.8);
+   type(z.last,480,py+82+29*(1-note),55,INK,'center',3.5,500,'B',842)
+ });
+ isolate(here,()=>type(s.l.status,480,py+37*(1-here),58,INK,'center',3.5,500,'B',842));
+ const deck=[...s.l.base];
+ if(d>.48&&r<2.13)deck[2]=meter('HEALTH',numeric(s.v.model.vitals.health),'%',true);
+ const gw=smo(d,.16,.91)*(1-smo(r,1.925,2.72));
+ isolate((1-soft(gw,0,.29))*(1-hide),()=>at(0,y0+gw*36,1,()=>{
+    rect(50,465,860,1.5,HAIR);for(let j=0;j<4;j++)footSlot(s.l,j,t,0)
+ }));
+ isolate(soft(gw,.45,1)*(1-hide),()=>grid(deck,H*.666+70*(1-gw+hide),H*.961+70*(1-gw+hide)))
+}
+
 function uprightInsert(h,t,nav){
  const s=h.current,y=(H-640)*(s.brief?.life?.phase==='DEAD'?.5:.39),o=s.overlay;
  const p=o?.kind==='welcome'?(quiet?1:span(t-o.start*.001,.04,.5,(o.end-o.start)*.001-.6,(o.end-o.start)*.001-.09)):0;
  const extra=mainPanel(h,t,nav,0,y,1);
  isolate((1-p)*extra,()=>{
   Meridian.emblem(ctx,X,y*.51,min(60,y*.21),SIGNAL,1,0);
-  if(!s.v.stale&&!s.brief?.life)crewReadings(s,t,()=>grid(readings(s,t),y+640+min(52,H*.019),H-29))
+  if(!s.v.stale&&!s.brief?.life)crewReadings(h,t,view=>grid(readings(view,t),y+640+min(52,H*.019),H-29))
  });
  isolate(p,()=>{
   rect(0,0,W,H,SIGNAL);
@@ -630,13 +699,13 @@ function readings(s,t){
   ['GPU POWER',numeric(hardwareValue('gpuPower',t)),'W'],
   ['MEM USED',numeric(hardwareValue('memUsed',t),1),'GB'],
   ['MEM TOTAL',numeric(hardwareValue('memTotal',t),1),'GB']];
- if(s.brief?.gun)return [['HULL',numeric(m.defense.hull),'%'],['SHIELD',numeric(m.defense.shield),'%'],
-   ['SPEED',numeric(m.flight.speedMps),'m/s'],['HEALTH',numeric(m.vitals.health),'%']];
+ if(s.brief?.gun)return [['HULL',numeric(m.defense.hull),'%'],['SHIELDS',numeric(m.defense.shield),'%'],
+   ['VELOCITY',numeric(m.flight.speedMps),'m/s'],['HEALTH',numeric(m.vitals.health),'%']];
  if(s.adaptive?.mode==='DEEP')return [['HEADING',headingText(s.adaptive.bearing),''],['HEALTH',numeric(m.vitals.health),'%'],
-   ['PULSE',numeric(m.vitals.heartRate),'bpm'],['OXYGEN',numeric(m.vitals.oxygen),'%']];
+   ['HEART RATE',numeric(m.vitals.heartRate),'bpm'],['BLOOD O2',numeric(m.vitals.oxygen),'%']];
  if(!m.flags.hasVehicle)return [
-  ['HEALTH',numeric(m.vitals.health),'%'],['OXYGEN',numeric(m.vitals.oxygen),'%'],
-  ['EXTERNAL',numeric(m.vitals.envTemp),'°C'],['PRESSURE',numeric(m.vitals.pressure,2),'atm']];
+  ['HEALTH',numeric(m.vitals.health),'%'],['BLOOD O2',numeric(m.vitals.oxygen),'%'],
+  ['EXT TEMP',numeric(m.vitals.envTemp),'°C'],['PRESSURE',numeric(m.vitals.pressure,2),'atm']];
  return [['H-FUEL',numeric(m.resources.h2),'%'],['Q-FUEL',numeric(m.resources.qf),'%'],
    s.adaptive&&!s.extra.layer?['HEALTH',numeric(m.vitals.health),'%']:['BOOST',numeric(m.resources.boost),'%'],
    s.adaptive?.mode==='LOW'?['G-FORCE',numeric(s.adaptive.g,1),'G']:
@@ -662,11 +731,17 @@ function side(s,t,x,y,width,height,hinge=false){
   }
  })
 }
-function crewReadings(s,t,paint){
- const gun=s.brief?.gun;
- if(!gun?.plan||quiet||gun.interrupted)return paint();
- const a=smo(t-gun.entered*.001,0,.49);
- shift(a,0,18*(1-a),paint)
+function crewReadings(h,t,paint){
+ const {current:s,old}=h,gun=s.brief?.gun;
+ if(!gun||quiet||gun.interrupted||s.brief.fc?.threat||s.brief.fc?.hit)return paint(s);
+ const age=t-gun.entered*.001;
+ // Let the previous labels leave before the new readings slide into place.
+ if(age<.25&&old?.key==='pulse'&&old.v?.model&&!old.v.stale){
+   const out=smo(age,0,.25);
+   shift(1-out,0,-14*out,()=>paint(old))
+ }
+ const a=smo(age,.22,.61);
+ shift(a,0,18*(1-a),()=>paint(s))
 }
 function nativeBays(s){
  const scale=min(W/960,H/640),w=960*scale,a=640*scale;
@@ -687,7 +762,7 @@ function native(h,t,nav){
   }
   return
  }
- const more=()=>s.brief?.life?null:wide?side(s,t,w+xx,0,min(W-w-xx,439),H):side(s,t,0,a+yy,W,min(H-a-yy,225));
+ const more=(view=s)=>s.brief?.life?null:wide?side(view,t,w+xx,0,min(W-w-xx,439),H):side(view,t,0,a+yy,W,min(H-a-yy,225));
  if(s.overlay?.kind==='welcome'){
    const o=s.overlay,e=t-o.start*.001,d=(o.end-o.start)*.001;
    const p=quiet?1:span(e,.04,.5,d-.6,d-.09);
@@ -697,7 +772,7 @@ function native(h,t,nav){
     else{rect(xx,a+yy-1,w,H,SIGNAL);rect(0,0,W,yy+.3,SIGNAL)}
     Meridian.emblem(ctx,wide?(W+w+xx)*.5:X,wide?Y:(H+a+yy)*.5,wide?62:44,INK,1,1-p)
    })
- }else isolate(extra,()=>crewReadings(s,t,more))
+ }else isolate(extra,()=>crewReadings(h,t,more))
 }
 function pane(s,t){
  const {x,y,w,h}=sep;
@@ -705,7 +780,7 @@ function pane(s,t){
  at(x+w/2,y+h/2,z,()=>{
   Meridian.emblem(ctx,-170,-265,20,SIGNAL,1,0);label('MERIDIAN',-123,-254,INK,'left',28,3.8);
   const ship=s.v.model?.ship?.name;
-  wide(ship||'Telemetry',-192,-133,55,INK,383);
+  wide(ship||'TELEMETRY',-192,-133,55,INK,383);
   ln(-190,-83,190,-83,HAIR,2);
   readings(s,t).forEach(([a,v,u],i)=>smallRead(a,v,-190+(i%2)*202,-3+123*floor(i/2),u,min(50,17100/(numw(v,100)+u.length*41))));
   ln(-190,245,190,245,HAIR,2);label(signals.date,-190,294,DIM,'left',22,2.4)
@@ -778,7 +853,7 @@ function draw(h,t,ms){
  const alarm=v.alarms?.length||v.proxBand||s.extra?.ann?.major||terrainWasVisible||s.brief?.risk||s.brief?.life||s.brief?.fc?.threat||v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
  terrainWasVisible=!!s.brief?.risk;
  const welcome=s.overlay?.kind==='welcome'&&s.overlay.ship;
- const organic=welcome||s.brief?.gun?.plan;
+ const organic=welcome||s.brief?.gun;
  const carried=h.old?.transfer||layout==='interrupt'||was==='interrupt'||layout==='horizon'&&!!s.horizon?.trip||
    was==='horizon'&&layout==='adaptive'||layout==='shield'&&e.seatPhase!=null;
  if(alarm||quiet||organic||carried)fadeFrom=null;
@@ -803,7 +878,8 @@ function draw(h,t,ms){
     const bed={...h,current:{...s,overlay:null}};
     if(tall)uprightInsert(bed,t,nav);else native(bed,t,nav);
     Boarding.paint(s.overlay,t,W,H)
-   }else if(layout==='clock')(tall?uprightClock:standby)(s,t);
+   }else if(s.brief?.life&&layout==='crew'&&(tall||W>1110))responsiveMedical(s,t);
+   else if(layout==='clock')(tall?uprightClock:standby)(s,t);
    else if(h.old?.transfer&&!alarm&&!e&&!nav&&['classic','adaptive','stacked','quantum'].includes(layout))handoff(h,t,layout);
    else if(layout==='quantum')quantum(s,t,h.old);
    else if(layout==='interrupt')interrupted(s,t);

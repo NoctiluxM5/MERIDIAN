@@ -91,5 +91,5 @@ function roadPos(){return signals.road}
 function shorten(s,n){const a=[...String(s||'').trim().replace(/\s+/g,' ')];return a.length>n?a.slice(0,n-1).join('')+'…':a.join('')}
 function headingText(n){return finite(n)?pad(mod(round(n),360),3)+'°':'--'}
 function gearLabel(x){
- return ({DEPLOYED:'GEAR DOWN',DEPLOYING:'DEPLOYING',RETRACTED:'GEAR UP',RETRACTING:'RETRACTING'})[x]||'GEAR  --'
+ return ({DEPLOYED:'GEAR DEPLOYED',DEPLOYING:'DEPLOYING',RETRACTED:'GEAR RETRACTED',RETRACTING:'RETRACTING'})[x]||'GEAR  --'
 }

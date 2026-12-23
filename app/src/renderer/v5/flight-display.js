@@ -367,11 +367,11 @@ function missileOnly(s,t,fc){
 
  const flash=bell(since-.089,.103),beat=blink(age-.64,.82,0);
  const x=718,y=270;
- flyHdr(s,'COMBAT','INCOMING',f,SIGNAL,flash);
+ flyHdr(s,'COMBAT',s.v.model.flight.masterMode||'',f,INK,flash);
  const off=1-soft(f,.021,.511),entry=soft(f,.32,.916);
  shift(off,-60*(1-off),0,()=>vel(s,t));
  shift(entry,-42*(1-entry),0,()=>{
-   wordAt('MISSILE',43,239,131,TONE,'left',-1,465);
+   wordAt('MISSILE',43,192,116,TONE,'left',.4,461);type('INBOUND',48,245+16*(1-entry),47,INK,'left',6.4,600,'B',455);
    decoyInventory(shots)
  });
  for(let i=0;i<96;i++){
@@ -391,7 +391,7 @@ function missileOnly(s,t,fc){
  });
  threePieces(x,y,.924,soft(f,.294,1),age,shots);
  const b=s.l.base;
- changeFoot(b,[meter('SPEED',numeric(s.v.model.flight.speedMps),'m/s'),meter('NOISE',amountOf(s.v.model,'NOISE')),b[1],b[2]],f,t)
+ changeFoot(b,[meter('VELOCITY',numeric(s.v.model.flight.speedMps),'m/s'),meter('NOISE',amountOf(s.v.model,'NOISE')),b[1],b[2]],f,t)
 }
 const sides=['FRONT','RIGHT','REAR','LEFT'];
 function ringEvent(s,ev,px,wide,warn,t,m0,shots,source=null){
@@ -810,15 +810,17 @@ function touchdownPlate(k,t,d){
  clip(left,top,right-left,floor-top,()=>{
   const shade=soft(k,.06,.45);
   isolate(shade,()=>ln(x-207,line,x+207,line,WHITE,3.15));
-  shift(soft(k,.36,.94),0,56*(1-soft(k,.36,.94)),()=>{
-    type('Landed',480,420,203,WHITE,'center',-8,400,'I',833)
+  // Both lines share a face, size and tracking throughout the reveal.
+  const title=(text,y,stage,rise)=>shift(stage,0,rise*(1-stage),()=>{
+    type(text,480,y,166,WHITE,'center',-1.8+3*(1-k),500,'B',888)
   });
-  shift(soft(k,.51,1),0,29*(1-soft(k,.51,1)),()=>label('TOUCHDOWN',480,517,WHITE,'center',29,6.1));
-  const light=bell(d-1.02,.32);
-  if(light>.02)for(let sign of [-1,1]){
-   const x0=480+sign*126;
-   ln(x0,507,x0+sign*54*light,507,WHITE,2.38)
-  }
+  title('LANDING',407,soft(k,.36,.94),56);
+  title('COMPLETE',548,soft(k,.51,1),35);
+  const light=bell(d-1.02,.32)*soft(k,.51,1);
+  if(light>.02)isolate(soft(light,.02,.45),()=>{for(const sign of [-1,1]){
+   const x0=480+sign*421;
+   ln(x0,490,x0+sign*32*light,490,WHITE,2.38)
+  }});
  });
  liner(x,y,1,0,1,4,0,0,soft(k,.07,.42))
 }
@@ -844,8 +846,8 @@ function arrival(s,t,fc,e){
      const b=soft(dt,2.94,3.63),d=soft(dt,3.11,3.92);
      Meridian.emblem(ctx,66,60,18,SIGNAL,1,.88*(sin(PI*mount)**2+sin(PI*b)**2));
      swapText(b>0?'LAUNCH':'FLIGHT',b>0?'FLIGHT':'LAUNCH',b>0?b:mount,101,69,27,3.3,INK,INK,'left',327);
-     if(d>0)swapText('LIFTOFF',s.l.status,d,910,69,25,2.5,SIGNAL,INK,'right',453);
-     else swapText(park.l.status,'LIFTOFF',soft(dt,.098,.77),910,69,25,2.5,INK,SIGNAL,'right',453);
+     if(d>0)swapText('TAKE-OFF',s.l.status,d,910,69,25,2.5,SIGNAL,INK,'right',453);
+     else swapText(park.l.status,'TAKE-OFF',soft(dt,.098,.77),910,69,25,2.5,INK,SIGNAL,'right',453);
    }else{
      Meridian.emblem(ctx,66,60,18,SIGNAL,1,.82*(sin(PI*a)**2+sin(PI*ag)**2));
      swapText('FLIGHT','LANDING',a,101,69,27,3.3,INK,INK,'left',327);
@@ -889,7 +891,7 @@ function arrival(s,t,fc,e){
    }
  }
  const memo=(1-smo(u,2.27,2.79))*(active?1-smo(dt,0,.339):lift?mount:smo(dt,.69,1.59));
- const names={DEPLOYING:'DEPLOYING',DEPLOYED:'GEAR DOWN',RETRACTING:'RETRACTING',RETRACTED:'GEAR UP'};
+ const names={DEPLOYING:'DEPLOYING',DEPLOYED:'GEAR DEPLOYED',RETRACTING:'RETRACTING',RETRACTED:'GEAR RETRACTED'};
  if(fc.gear&&names[s.v.model.context.gear]){
   const z=fc.gear,k=soft(t-z.at*.001,0,.24);
   shift(memo,0,14*(1-memo),()=>swapText(names[z.prev]||names[z.state],names[z.state],names[z.prev]?k:1,x,144,24,2.35,HOT,z.state.endsWith('ING')?HOT:METAL,'center',290))
@@ -953,7 +955,7 @@ function gearCycle(flight,t,fc,e,weight=1){
     ln(xx,368,xx,345-9*sin(state*PI),color(SIGNAL,INK,latch),3.7)
    }
  });
- const tag=before?'GEAR DOWN':'GEAR UP',move=before?'DEPLOYING':'RETRACTING';
+ const tag=before?'DEPLOYED':'RETRACTED',move=before?'DEPLOYING':'RETRACTING';
  shift(big,0,18*(1-big),()=>swapText(move,tag,settled?soft(state,.785,1):0,718,427,37,2.35,HOT,INK,'center',340));
  bottom(flight,t)
 }

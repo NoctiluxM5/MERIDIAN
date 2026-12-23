@@ -16,15 +16,11 @@ const Boarding=(()=>{
    const stops=[[432,292],[487,384],[530,461],[566,520],[639,619],[752,755],[816,837],[856,889],[862,906],[903,929]];
    const i=max(1,stops.findIndex(a=>a[0]>=ship.span)),[a,A]=stops[i-1],[z,Z]=stops[i];
    const desired=ship.span>903?929:mix(A,Z,cl((ship.span-a)/(z-a)));
-   const width=min(desired,(two?.485:.49)*h*w0/h0);
-   const heightShip=width*h0/w0;
-   // Keep a tall fighter clear of the maker's mark without cropping its fins.
-   const y=min((two?315:359)*short+.52*extra,(two?471:488)*short+.75*extra-heightShip*.5);
    const label=ship.maker==='Origin'?ship.model.replace(/ .+$/,s=>s.toUpperCase()):ship.model.toUpperCase();
    const track=two?-.029:-.025;
    ctx.save();ctx.font='500 100px B, sans-serif';ctx.letterSpacing='0px';
    const units=s=>ctx.measureText(s).width/100+track*(s.length-1);
-   const limit=two?655:822;
+   const limit=two?705:822;
    let lines=[label],sw=units(label);
    if(sw>6.95&&label.includes(' ')){
      const words=label.split(' ');
@@ -35,14 +31,20 @@ const Boarding=(()=>{
      }
    }
    ctx.restore();
-   // Barlow cap height is .70 em. The last baseline tucks behind the
-   // hull, with a narrow knockout separating the white shapes.
+   // Anchor each composition to the viewport. High fins can overlap
+   // the lower strokes without pushing the title up or reducing its size.
+   const baseline=(two?239:286)*short+.52*extra;
    const top=(two?39:96)*short+.25*extra;
-   const bottom=y-heightShip*.5+min(48*short,heightShip*.28);
-   const em=.73+.82*(lines.length-1);
-   const tuck=lines.length>1?.14:.18;
-   const size=min(limit/sw,(bottom-top)/em,(y-heightShip*.5-top)/(em-tuck),298*(1+.11*min(1,extra/550)));
-   const baseline=min(bottom,y-heightShip*.5+size*tuck);
+   const em=.735+.82*(lines.length-1);
+   const size=min(limit/sw,(baseline-top)/em,284*(1+.09*min(1,extra/550)));
+   // Keep the top of the last line readable, even on tall or wide screens.
+   // Move the ship first, limiting its size only if the footer would collide.
+   const overlap=size*(lines.length>1?.235:.33);
+   const ceiling=baseline-overlap+5*short;
+   const floor=(two?467:500)*short+.75*extra;
+   const width=min(desired,(two?.485:.49)*h*w0/h0,(floor-ceiling)*w0/h0);
+   const heightShip=width*h0/w0;
+   const y=min(floor-heightShip*.5,max(ceiling+heightShip*.5,(two?315:359)*short+.52*extra));
    const metrics={two,h,short,extra,width,heightShip,y,lines,track,size,baseline};
    if(cache.size>=20)cache.delete(cache.keys().next().value);
    cache.set(key,metrics);return metrics
@@ -80,7 +82,7 @@ const Boarding=(()=>{
    for(let i=0;i<lines.length;i++){
      const y=baseline-.82*size*(lines.length-1-i);
      ctx.save();if(two)ctx.transform(1,0,-.115,1,.115*y,0);
-     reveal(lines[i],x,y,size,ink,two?'left':'center',size*track,smo(t,.614+.086*i,1.345+.086*i),smo(t,3.096+.05*i,3.62+.04*i),two?663:838,500);
+     reveal(lines[i],x,y,size,ink,two?'left':'center',size*track,smo(t,.614+.086*i,1.345+.086*i),smo(t,3.096+.05*i,3.62+.04*i),two?714:838,500);
      ctx.restore()
    }
  }

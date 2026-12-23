@@ -204,7 +204,7 @@ function deck(s,z){
  let a=adjustedBase(s,z);
  if(deep&&calm>0)calmFuel(t,50,'Q-FUEL',s.v.model.resources.qf,calm,s.brief.calmAt/1000);
  else if(alert.u>0||alert.restore>0){
-   swapDeck(a[0],meter('SPEED',numeric(s.v.model.flight.speedMps),'m/s'),0,max(alert.u,alert.restore),t)
+   swapDeck(a[0],meter('VELOCITY',numeric(s.v.model.flight.speedMps),'m/s'),0,max(alert.u,alert.restore),t)
  }else if(deep)swapDeck(b[0],a[0],0,smo(q,.125,.733),t);
  else swapDeck(b[0],a[0],0,smo(q,.367,.87),t);
  footSlot(s.l,1,t,0);footSlot(s.l,2,t,0);
@@ -461,8 +461,8 @@ function accelStudy(s,z){
  });
  const detail=smo(q,.79,.99);
  isolate(detail,()=>{
-   label('SPEED',x0,438+8*(1-detail),METAL,'left',19.8,2.12);
-   label('10 S',731,438+8*(1-detail),METAL,'right',19.8,1.79);
+   label('VELOCITY',x0,438+8*(1-detail),METAL,'left',19.8,2.12);
+   label('10 s',731,438+8*(1-detail),METAL,'right',19.8,1.79);
    for(let j=0;j<7;j++){const x=mix(627,665,j/6);ln(x,430,x,430+(j%3?4.5:9)*detail,j%3?MID:METAL,1.51)}
  });
  // Carry the original G readout across the footer, settling after the hoop has opened.
@@ -733,7 +733,7 @@ function terrainSide(s,z){
 function draw(h,t,legacy,nav){
  const s=h.current,b=s.brief||{},e=s.extra?.layer?.id;
  if(!s.v.model||s.v.stale)return legacy(h,t);
- if(b.life||b.gun||b.contract&&!nav)return CrewUI.draw(s,t);
+ if(b.life||b.gun||b.contract&&!nav)return CrewUI.draw(s,t,h.old);
  const active=b.risk&&e!=='quad'||s.key==='flight'&&s.adaptive&&!e&&!s.overlay&&!nav&&
     h.p>=1&&s.v.dial==='compass';
  if(active){

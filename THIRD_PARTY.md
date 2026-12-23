@@ -1,6 +1,6 @@
 # 来源与许可
 
-MERIDIAN 1.4.1 LIVE 是独立制作的副屏与移动端仪表。Star Citizen 等名称仅用于说明适配对象。本项目未声明受到游戏厂商、设备厂商或任何第三方的认可、授权或背书。
+MERIDIAN 1.4.2 LIVE 是独立制作的副屏与移动端仪表。Star Citizen 等名称仅用于说明适配对象。本项目未声明受到游戏厂商、设备厂商或任何第三方的认可、授权或背书。
 
 ## 项目许可
 
@@ -12,7 +12,7 @@ MERIDIAN 1.4.1 LIVE 是独立制作的副屏与移动端仪表。Star Citizen �
 
 | 组成 | 许可与位置 |
 | --- | --- |
-| 主程序与仪表 | 本项目原创部分，Apache-2.0。应用版本号为 1.4.1，保留上游 v5 模块目录。 |
+| 主程序与仪表 | 本项目原创部分，Apache-2.0。应用版本号为 1.4.2，保留上游 v5 模块目录。 |
 | 双峰标志、字标与品牌素材 | 本版为 MERIDIAN 绘制或制作，随项目按 Apache-2.0 分发；商标使用边界见 TRADEMARK.md。源路径位于 `app/src/renderer/v5/meridian.js`、`app/assets` 和 `docs`。 |
 | 舰影与 Origin 标志 | `app/src/renderer/v5/fleet-data.js` 使用项目提供的舰船图、带武器的 Idris-M 补充图和 Origin Jumpworks 标志，转换为矢量路径。项目代码许可不包含这些第三方图形。 |
 | 遥测定义 | `app/src/telemetry/proto` 下的 `api.proto` 与 `types.proto` 沿用原测试版本随附的 Star Citizen 遥测接口定义，仅用于读取和互操作。它们不属于本项目原创代码，本项目不为其主张独占权利；如原提供方另有许可或使用条款，从其条款。 |

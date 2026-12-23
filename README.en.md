@@ -1,6 +1,6 @@
-[简体中文](README.md) · **English**　　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.1/MERIDIAN-1.4.1-LIVE-win-x64.zip)**　·　[Setup](#quick-start)　·　[Release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.1)
+[简体中文](README.md) · **English**　　**[Download for Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip)**　·　[Setup](#quick-start)　·　[Release notes](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.4.2)
 
-![MERIDIAN 1.4.1 LIVE · HORIZON](docs/horizon/horizon.gif)
+![MERIDIAN 1.4.2 LIVE · HORIZON](docs/horizon/horizon.gif)
 
 **A second screen for Star Citizen.** MERIDIAN reads local game telemetry on your Windows PC. The instruments follow you from the pilot’s seat into quantum travel and across to a turret. Use a second monitor, a phone or a tablet. Both displays can share one telemetry connection.
 
@@ -65,7 +65,7 @@ A **PROX** strip leaves the flight instruments in place. Airborne with gear up a
 
 ## Quick start
 
-Download [`MERIDIAN-1.4.1-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.1/MERIDIAN-1.4.1-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
+Download [`MERIDIAN-1.4.2-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip) on your gaming PC and extract the entire folder. The portable build includes the runtime. GitHub’s `Source code` archives are for developers. If you're upgrading, quit MERIDIAN from the system tray and extract the new build into a fresh folder. Your existing settings carry over.
 
 **Try it without the game.** Double-click `Start-Demo.cmd` for a 220-second tour in a window. To try your phone first, run `Start-Mobile-Demo.cmd` and scan the QR code on your PC with your phone's camera.
 
@@ -131,7 +131,7 @@ The codes in this image and the video are for demonstration only. Scan the live 
 
 ### Takeoff and landing
 
-As the ship lifts off, radar altitude and climb rate replace the parked readout. The gear retracts and the horizon curves into the heading dial. On approach, the same ship silhouette returns. The struts compress and the orange `Landed` screen appears only when the game confirms touchdown.
+As the ship lifts off, radar altitude and climb rate replace the parked readout. The gear retracts and the horizon curves into the heading dial. On approach, the same ship silhouette returns. The struts compress and the orange `LANDING COMPLETE` screen appears only when the game confirms touchdown.
 
 <p align="center"><img src="docs/demo-flight.gif" width="540" alt="Boarding the 400i, lifting off, retracting the gear, cruising and touching down"></p>
 
@@ -178,7 +178,7 @@ These examples use simulated telemetry. Run `Start-1.1-Demo.cmd` for the 60-seco
 | `LINK HOLD` or `--` | `LINK HOLD` freezes the last readings while frames are missing. After about 2.5 seconds the clock returns. The `--` symbol marks a missing or invalid reading. |
 | CPU temperature or power is missing | Run `Start-SensorBridge.cmd` from the current folder after a reboot or upgrade. Approve the Windows prompt. If a previous helper is still running, check its path in Task Manager before closing that specific instance. Hardware and driver support varies. |
 
-[Full setup guide (Chinese)](docs/START-HERE.md) · [1.4.1 changes](docs/releases/1.4.1.md) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
+[Full setup guide (Chinese)](docs/START-HERE.md) · [1.4.2 changes](docs/releases/1.4.2.md) · [Version history (Chinese)](CHANGELOG.md) · [Report a problem](https://github.com/NoctiluxM5/MERIDIAN/issues/new/choose)
 
 <details>
 <summary>All Windows launchers</summary>
@@ -224,10 +224,10 @@ npm test
 This install skips the Electron download. Quit any running copy of MERIDIAN from the tray. From the `app` directory, launch the demo using the portable runtime. Adjust the path to match your extracted folder.
 
 ```powershell
-& 'C:\Apps\MERIDIAN-1.4.1-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
+& 'C:\Apps\MERIDIAN-1.4.2-LIVE-win-x64\runtime\MERIDIAN.exe' (Get-Location).Path --demo --windowed
 ```
 
-If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.4.1`. [Build and verify the portable ZIP](docs/RELEASE.md)
+If Electron 45.8.2 is already on your PATH, you can also run `npm run demo` or `npm start`. The package version is `1.4.2`. [Build and verify the portable ZIP](docs/RELEASE.md)
 
 </details>
 

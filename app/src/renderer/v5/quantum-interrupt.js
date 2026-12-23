@@ -185,7 +185,7 @@ const QuantumInterrupt=(()=>{
    const {w,h,left,tall}=g,align=tall?'center':'left';
    const home=tall?w/2:left;
    const width=tall?w-2*left:min(w*.494,g.mx-left-218*g.scale);
-   const size=min(tall?min(137,(g.my-197*g.scale-129)/2.36):101*g.textScale,100*width/metricWidth('interrupted',100,-3.3,'B',500));
+   const size=min(tall?min(137,(g.my-197*g.scale-129)/2.36):101*g.textScale,100*width/metricWidth('INTERRUPTED',100,.24,'C',600));
    const y=tall?min(h*.19,g.my-197*g.scale-size*1.36):g.my-16*g.textScale;
    const rise=smo(u,.073,.560),hide=smo(u,1.461,1.768);
    const tx=home+(tall?0:155),ty=y-.99*size;
@@ -208,10 +208,10 @@ const QuantumInterrupt=(()=>{
    for(let i=0;i<2;i++){
      const k=smo(u,.264+i*.128,.694+i*.107),out=smo(u,1.5+.056*i,1.817+.056*i);
      const base=y+i*size*.98+(a.target?0:-size*.23);
-     const text=i?'interrupted':'Jump';
+     const text=i?'INTERRUPTED':'QT';
      const y0=base-size*.776;
      clip(0,y0,tall?w:g.mx-179*g.scale,size*1.01,()=>isolate(soft(k,0,.83)*(1-soft(out,.12,.94)),()=>{
-       type(text,home,base+((1-k)-out)*size,size,INK,align,-.033*size,500,'B',width)
+       type(text,home,base+((1-k)-out)*size,size,INK,align,(i?.0024:.016)*size,600,'C',width)
      }))
    }
  }

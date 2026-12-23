@@ -16,16 +16,16 @@ function content(s,t){
  const {vitals:a,defense:d,flight:f,resources:r,context:x,quantum:q}=m;
  const mode=f.masterMode||'INSTRUMENTS';
  const ready=q.calibration>=.995&&q.spool>=.995;
- const velocity=meter('SPEED',numeric(f.speedMps),'m/s'),alt=finite(f.radarAltitude)&&f.radarAltitude>9999?
+ const velocity=meter('VELOCITY',numeric(f.speedMps),'m/s'),alt=finite(f.radarAltitude)&&f.radarAltitude>9999?
   meter('RADAR ALT',numeric(f.radarAltitude/1000,1),'km'):meter('RADAR ALT',numeric(f.radarAltitude,f.radarAltitude<99?1:0),finite(f.radarAltitude)?'m':'');
  const disabled=m.flags.shieldPowered===false;
- const shield=meter('SHIELD',disabled?'OFF':numeric(d.shield),disabled?'':'%',v.contact||(!disabled&&d.shield<25));
+ const shield=meter('SHIELDS',disabled?'OFF':numeric(d.shield),disabled?'':'%',v.contact||(!disabled&&d.shield<25));
  const hull=meter('HULL',numeric(d.hull),'%',d.hull<30),g=meter('G-FORCE',numeric(s.g??f.gForce,1),'G',false);
- const boost=meter('BOOST',numeric(r.boost),'%',f.boost.critical),fuel=meter('HYDROGEN',numeric(r.h2),'%',r.h2<10);
+ const boost=meter('BOOST',numeric(r.boost),'%',f.boost.critical),fuel=meter('H-FUEL',numeric(r.h2),'%',r.h2<10);
  const headg=meter('HEADING',headingText(f.heading));
  const defense=[velocity,shield,hull,boost],standard=[alt,shield,hull,g];
  const oxygen=meter('BLOOD O2',numeric(a.oxygen),'%',a.oxygen<93),hp=meter('HEALTH',numeric(a.health),'%',a.health<40);
- const pulse=meter('PULSE',numeric(a.heartRate),'bpm'),temp=meter('EXTERNAL',numeric(a.envTemp),'°C');
+ const pulse=meter('HEART RATE',numeric(a.heartRate),'bpm'),temp=meter('EXT TEMP',numeric(a.envTemp),'°C');
  const vitals=[pulse,oxygen,temp,meter('PRESSURE',numeric(a.pressure,2),'atm',a.pressure<.8)];
  const cms=m.weapons.countermeasures;
  function ammo(kind){
@@ -39,14 +39,14 @@ function content(s,t){
    return {page,status,title,value:String(value??'--'),unit,base,...opts}
  }
  switch(k){
-  case 'pulse':return page(v.home==='crew'?'CREW':'ON FOOT',location,a.health<40?'HEALTH LOW':'HEALTH',numeric(a.health),'%',vitals,{ink:a.health<40?SIGNAL:INK});
-  case 'health':return page(v.home==='eva'?'EVA':'ON FOOT','VITALS','HEALTH LOW',numeric(a.health),'%',vitals,{large:true});
-  case 'eva':return page('EVA',a.pressure<.01?'VACUUM':'EXTRAVEHICULAR','BLOOD OXYGEN',numeric(a.oxygen),'%',[pulse,meter('CORE',numeric(a.bodyTemp,1),'°C'),hp,meter('GRAVITY',numeric(a.gravity,1),'G')],{ink:a.oxygen<93?SIGNAL:INK});
+  case 'pulse':return page(v.home==='crew'?'CREW':'ON FOOT',location,a.health<40?'LOW HEALTH':'HEALTH',numeric(a.health),'%',vitals,{ink:a.health<40?SIGNAL:INK});
+  case 'health':return page(v.home==='eva'?'EVA':'ON FOOT','VITALS','LOW HEALTH',numeric(a.health),'%',vitals,{large:true});
+  case 'eva':return page('EVA',a.pressure<.01?'VACUUM':'EXTRAVEHICULAR','BLOOD OXYGEN',numeric(a.oxygen),'%',[pulse,meter('BODY TEMP',numeric(a.bodyTemp,1),'°C'),hp,meter('GRAVITY',numeric(a.gravity,1),'G')],{ink:a.oxygen<93?SIGNAL:INK});
   case 'park':return page('FLIGHT','LANDED','ON GROUND',0,'m/s',[headg,shield,hull,fuel],{park:true});
   case 'flight':{
     const coupled=s.extra?.coupled??f.ifcs.coupled;
-    const state=s.boost?.limit?'BOOST LIMITED':s.boost?.held?'BOOST ACTIVE':q.state==='COOLDOWN'?'COOLDOWN':v.dial==='calibration'?(ready?'JUMP READY':'ALIGN '+numeric(q.calibration*100)+'%'):
-      x.gear==='DEPLOYED'?'GEAR DOWN':f.ifcs.cruise?'CRUISE':coupled==null?'':coupled?'COUPLED':'DECOUPLED';
+    const state=s.boost?.limit?'BOOST LIMITED':s.boost?.held?'BOOST ACTIVE':q.state==='COOLDOWN'?'COOLDOWN':v.dial==='calibration'?(ready?'CALIBRATED':'CALIBRATION '+numeric(q.calibration*100)+'%'):
+      x.gear==='DEPLOYED'?'GEAR DEPLOYED':f.ifcs.cruise?'CRUISE':coupled==null?'':coupled?'COUPLED':'DECOUPLED';
     return page('FLIGHT',mode+(state?'   /   '+state:''),'',numeric(f.speedMps),'m/s',standard,{speed:true,nav})
   }
   case 'hit':{
@@ -55,20 +55,20 @@ function content(s,t){
   }
   case 'weapons':return page('COMBAT',v.home==='gunner'?'TURRET':shorten(m.weapons.preset||('GROUP '+(finite(m.weapons.groupIndex)?m.weapons.groupIndex+1:'--')),24).toUpperCase(),'WEAPONS READY',
    m.weapons.available===false?'--':activeBank(m.weapons).filter(w=>w.ready).length,'',attack,{count:activeBank(m.weapons).length});
-  case 'missile':return page('COMBAT','MISL','INCOMING','','',attack,{words:['Missile','warning'],alarm:true});
-  case 'align':return page('QUANTUM',qf,ready?'JUMP READY':q.spool<q.calibration?'SPOOLING':'CALIBRATING','','',[],{words:splitName(q.dest||'Quantum drive'),prep:true});
+  case 'missile':return page('COMBAT','MISL','INCOMING','','',attack,{words:['MISSILE','INBOUND'],alarm:true});
+  case 'align':return page('QUANTUM',qf,ready?'CALIBRATED':q.spool<q.calibration?'SPOOLING':'CALIBRATING','','',[],{words:splitName(q.dest||'QUANTUM DRIVE'),prep:true});
   case 'tunnel':return page('QUANTUM',qf,'','','',[],{tunnel:true});
-  case 'planet':return page('QUANTUM',qf,'ARRIVED','','',[],{words:splitName(v.notice?.target||'Route complete'),complete:true});
-  case 'ended':return page('QUANTUM',mode,'ROUTE UNCONFIRMED','','',[velocity,headg,fuel,boost],{words:['Transit','ended']});
+  case 'planet':return page('QUANTUM',qf,'ARRIVED','','',[],{words:splitName(v.notice?.target||'ROUTE COMPLETE'),complete:true});
+  case 'ended':return page('QUANTUM',mode,'ROUTE UNCONFIRMED','','',[velocity,headg,fuel,boost],{words:['QT','ENDED']});
   case 'landing':return page('LANDING',mode+'   /   APPROACH','RADAR ALTITUDE',numeric(f.radarAltitude,1),'m',[velocity,headg,shield,hull],{landing:true});
   case 'contact':return page('LANDING','LANDED','TOUCHDOWN','','',[velocity,headg,shield,hull],{contact:true});
   case 'systems':{
    const groups=m.systems.filter(z=>z.online!=null),on=groups.filter(z=>z.online).length,cooler=m.systems[3]?.online;
    return page('SYSTEMS','CREW','GROUPS ONLINE',groups.length?on:'--','',[meter('COOLERS',cooler==null?'--':cooler?'ON':'OFF','',cooler===false),shield,hull,hp],{count:groups.length,ink:on<groups.length?SIGNAL:INK})
   }
-  case 'road':return page('DRIVE',x.kind||'SURFACE','SPEED',numeric(f.speedMps),'m/s',[headg,shield,hull,hp]);
+  case 'road':return page('DRIVE',x.kind||'SURFACE','VELOCITY',numeric(f.speedMps),'m/s',[headg,shield,hull,hp]);
   case 'hull':return page('DEFENSE','HULL CRITICAL','HULL INTEGRITY',numeric(d.hull),'%',[velocity,shield,hp,boost],{ink:SIGNAL,alarm:true});
-  case 'mission':return page('CONTRACT','OBJECTIVE UPDATED','NEXT OBJECTIVE','','',[meter('COMPLETED',m.contract.completed),meter('TOTAL',m.contract.total),hp,oxygen],{words:splitName(m.contract.objective||'Objective updated')});
+  case 'mission':return page('CONTRACT','OBJECTIVE UPDATED','NEXT OBJECTIVE','','',[meter('COMPLETED',m.contract.completed),meter('TOTAL',m.contract.total),hp,oxygen],{words:splitName(m.contract.objective||'OBJECTIVE UPDATED')});
   case 'diagnostics':{
     const a=m.telemetry;
     return page('PERFORMANCE','GAME   /   DEBUG','CLIENT FPS',numeric(a.fps),'',[meter('SERVER FPS',numeric(a.serverFps)),meter('PING',numeric(a.ping),'ms'),meter('LOSS',numeric(a.packetLoss,1),'%'),meter('FRAME',numeric(a.frameTime>0?a.frameTime:a.fps>0?1000/a.fps:null,1),'ms')])
