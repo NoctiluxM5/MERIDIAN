@@ -4,7 +4,7 @@
 
 **把《星际公民》的飞行仪表放在手边。** MERIDIAN 在 Windows 上只读连接游戏。驾驶、跃迁、进入炮塔，仪表随你切换。桌面副屏、手机、平板可以共用一条遥测连接，移动端扫码即用。
 
-**第一次打开？** 完整解压便携包，双击 `Start-Horizon-Demo.cmd`。无需启动游戏，108 秒看完登舰与量子航行演示。[连接实机](#接入游戏) · [手机配对](#手机配对) · [4K 视频教程](https://youtu.be/BMVQTmeN3sg?t=114)
+**第一次打开？** 完整解压便携包，双击 `Start-Horizon-Demo.cmd`。无需启动游戏，108 秒看完登舰与量子航行演示。[连接实机](#接入游戏) · [手机配对](#手机配对) · [▶ 1.5 宣传片](https://www.youtube.com/watch?v=xNdNS-euIqo) · [1.2 连接教程](https://youtu.be/BMVQTmeN3sg?t=114)
 
 ## 从 Fury 到 Javelin
 
@@ -86,6 +86,11 @@ Origin 600i 和 Anvil F8C 行政版各有五套登舰动画。实机登舰时，
 
 </details>
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=xNdNS-euIqo"><img src="docs/meridian-1.5-youtube.png" width="640" alt="观看 MERIDIAN 1.5 宣传片。夕阳映照着 Orison 的浮空平台。"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=xNdNS-euIqo">▶ MERIDIAN 1.5 宣传片</a></strong> · YouTube · 2:00 · 4K60 · 内嵌中文字幕，可开启英文字幕
+</p>
+
 ## 第一次使用
 
 在游戏电脑上下载 [`MERIDIAN-1.5.0-LIVE-win-x64.zip`](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.5.0/MERIDIAN-1.5.0-LIVE-win-x64.zip) 并完整解压。便携包已带运行环境，GitHub 的 `Source code` 压缩包仅供开发使用。升级前先从系统托盘退出旧版，再解压到新文件夹。已有设置会沿用。
@@ -94,16 +99,7 @@ Origin 600i 和 Anvil F8C 行政版各有五套登舰动画。实机登舰时，
 
 **托盘菜单语言**　右击 Windows 托盘中的双峰图标，选择 **Language / 语言 → 简体中文**。菜单默认英语，切换后自动记住。仪表、配对页和设置页仍为英文。
 
-<details>
-<summary>展开 4K 演示与连接教程</summary>
-
-[![点击观看 MERIDIAN 1.2 的 4K 演示与连接教程。左侧是双峰标志，右侧是待机时钟和硬件读数。](docs/meridian-1.2-youtube.jpg)](https://www.youtube.com/watch?v=BMVQTmeN3sg)
-
-**[▶ 观看演示与连接教程](https://www.youtube.com/watch?v=BMVQTmeN3sg)**　YouTube · 3 分 15 秒 · 4K 60 帧 · 中英文字幕
-
-[00:52 量子航行](https://youtu.be/BMVQTmeN3sg?t=52) · [01:18 战斗](https://youtu.be/BMVQTmeN3sg?t=78) · [01:54 电脑设置](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 桌面副屏](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 手机和平板](https://youtu.be/BMVQTmeN3sg?t=150)
-
-</details>
+**MERIDIAN 1.2 连接教程**　[01:54 电脑设置](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 桌面副屏](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 手机和平板](https://youtu.be/BMVQTmeN3sg?t=150)
 
 ### 接入游戏
 
@@ -137,7 +133,7 @@ Origin 600i 和 Anvil F8C 行政版各有五套登舰动画。实机登舰时，
 
 <p align="center"><img src="docs/mobile-pair.png" width="620" alt="配对窗口中的网卡选择、二维码和倒计时。图中是演示码，无法配对。"></p>
 
-图中和影片中的二维码只供演示。实际使用请扫描程序生成的配对码。
+图中和 1.2 连接教程中的二维码只供演示。实际使用请扫描程序生成的配对码。
 
 - **屏幕适配**　超宽屏并排显示主表与辅助读数。接近方形的内屏会重新排列目的地与校准环。浏览器能识别实体铰链时，关键读数会避开中缝。
 - **临时切到后台**　页面暂停绘制。电脑端仍在运行、网络不变且原标签页保留时，可尝试恢复连接。断线后的恢复凭据最长保留 12 小时。
