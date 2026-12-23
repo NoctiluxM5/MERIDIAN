@@ -13,7 +13,7 @@ env:
   ARTIFACT: MERIDIAN-1.5.0-preview-${{ github.run_id }}-${{ github.run_attempt }}
 jobs:
   preview:
-    if: github.repository == 'NoctiluxM5/MERIDIAN' && github.event.before == 'ecb8179bb46978dd43694303d81289a8a89c40d1'
+    if: github.repository == 'NoctiluxM5/MERIDIAN' && github.event.before == '3d44c6c48526fdffb259bf8693570a37c56adc0b'
     permissions:
       contents: read
     uses: ./.github/workflows/release-preview.yml
@@ -52,8 +52,9 @@ jobs:
           if ((Get-FileHash -LiteralPath $manifest).Hash -ne 'd0d415baf3f40d47835a4778f2936d3b0dfa679d13b92aeb0c8ebb26d56abf4a') { throw 'Files differ from reviewed build' }
           & (Join-Path $folder 'Check-Startup.cmd') --no-pause > (Join-Path $dir 'check.log')
           if ($LASTEXITCODE -ne 0) { throw 'Startup check failed' }
-          if (!(Select-String -Path (Join-Path $dir 'check.log') -Pattern 'OK  1404 files' -Quiet)) { throw 'No verification summary' }
-          Write-Output 'Startup check passed for all 1404 files'
+          $expected = (Get-Content -LiteralPath $manifest).Count
+          if ($expected -ne 1403 -or !(Select-String -Path (Join-Path $dir 'check.log') -Pattern "OK  $expected files" -Quiet)) { throw 'No verification summary' }
+          Write-Output 'Startup check passed for 1403 files plus the independently checked manifest'
           "PORTABLE=$folder" >> $env:GITHUB_ENV
       - name: Start the unmodified LIVE window without a game
         shell: pwsh
@@ -104,7 +105,7 @@ jobs:
           if ($proc.ExitCode -ne 0 -or !$seen -or $lines[-1] -notmatch '^PASS 780 ') { throw 'Display validation failed' }
   publish:
     needs: [preview, windows]
-    if: github.repository == 'NoctiluxM5/MERIDIAN' && github.event.before == 'ecb8179bb46978dd43694303d81289a8a89c40d1'
+    if: github.repository == 'NoctiluxM5/MERIDIAN' && github.event.before == '3d44c6c48526fdffb259bf8693570a37c56adc0b'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -113,7 +114,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 4
           persist-credentials: false
       - name: Verify both digests and export the clean source commit
         shell: bash
