@@ -50,3 +50,7 @@ Both start in **Dark**. On Windows, right-click the tray icon and open **Desktop
 | Browser cannot connect | Check the network adapter, guest or client isolation and private firewall rules. Request a fresh pairing code on the PC. |
 
 For more detail see `FEATURE-GUIDE.en.md` in the portable folder or `docs/INSTRUMENTS.en.md` in the source. To roll back, quit from the tray and launch the previous copy from its own folder.
+
+## Linux notes
+
+From a source checkout, run `./launch/linux/meridian.sh --live` with a native Linux Electron 45.8.2 binary on `PATH`, or set `MERIDIAN_ELECTRON=/path/to/electron`. MERIDIAN does not need Wine. When Star Citizen runs under Wine or Proton, MERIDIAN discovers `attributes.xml` in common prefixes and connects to `127.0.0.1:2942`. NVIDIA GPU readings use `nvidia-smi` when available (`PATH`, `/usr/bin`, `/usr/local/bin`). If the launcher reports that Chromium's sandbox cannot start, follow its instructions or run `./launch/linux/meridian.sh --live --no-sandbox` (or set `MERIDIAN_NO_SANDBOX=1`).

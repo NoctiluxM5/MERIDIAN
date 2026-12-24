@@ -1,6 +1,7 @@
 'use strict';
 // Only the tray context menu is localized. Monitor, manufacturer and ship
 // names come directly from the device or the catalogue in either language.
+const linux=process.platform==='linux';
 function labels(chinese){
  const t=(en,zh)=>chinese?zh:en;
  return {
@@ -40,9 +41,9 @@ function labels(chinese){
    tour:t('Preview flight, quantum and shields · 64 s','预览飞行、量子航行与护盾 · 64 秒'),
    highlights:t('Preview takeoff, landing and combat · 60 s','预览起降与战斗 · 60 秒'),
    returnLive:t('Return to live monitoring','返回实时监控'),play:t('Play offline demo','播放离线演示'),
-   cpuConnected:t('CPU sensor bridge · Connected','CPU 传感器桥接 · 已连接'),
-   cpuPartial:t('CPU sensor bridge · Partial readings','CPU 传感器桥接 · 部分读数可用'),
-   cpuUnavailable:t('CPU readings unavailable · Run Start-SensorBridge.cmd','无法读取 CPU 数据 · 请运行 Start-SensorBridge.cmd'),
+   cpuConnected:linux?t('CPU sensors · Connected','CPU 传感器 · 已连接'):t('CPU sensor bridge · Connected','CPU 传感器桥接 · 已连接'),
+   cpuPartial:linux?t('CPU sensors · Partial readings','CPU 传感器 · 部分读数可用'):t('CPU sensor bridge · Partial readings','CPU 传感器桥接 · 部分读数可用'),
+   cpuUnavailable:linux?t('CPU readings unavailable','无法读取 CPU 数据'):t('CPU readings unavailable · Run Start-SensorBridge.cmd','无法读取 CPU 数据 · 请运行 Start-SensorBridge.cmd'),
    log:t('Open local log folder','打开本地日志文件夹'),quit:t('Quit MERIDIAN','退出 MERIDIAN')
  }
 }

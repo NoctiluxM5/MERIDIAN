@@ -250,6 +250,8 @@ npm test
 
 如果本机已有匹配的 Electron 45.8.2 命令，也可以运行 `npm run demo` 或 `npm start`。应用版本为 `1.5.0`。[构建和校验便携包](docs/RELEASE.md)
 
+**Linux 原生运行（源码启动）**　MERIDIAN 也可以在 Linux 上原生运行，无需通过 Wine。从源码目录启动时，请使用 `./launch/linux/meridian.sh --live`（需在 `PATH` 中提供 Linux 版 Electron 45.8.2，或设置 `MERIDIAN_ELECTRON=/path/to/electron`）。Wine / Proton 下运行的《星际公民》同样监听本机 `127.0.0.1:2942`，程序会自动扫描常见 Wine、LUG-Helper、Lutris、Bottles 和 Steam / Proton 目录中的 `attributes.xml`（也支持 `SC_TELEMETRY_PROFILE_ROOT` 与 `SC_TELEMETRY_PASSPHRASE`）。NVIDIA 显卡读数在可用时调用 `nvidia-smi`（检查 `PATH`、`/usr/bin`、`/usr/local/bin`）。保存口令需要系统密钥环，例如 KWallet 或 GNOME Keyring。未安装系统密钥环时，自动读取 `attributes.xml` 仍然可用，只是不能手动保存口令。若启动脚本提示 Chromium 沙箱无法启动，请按提示处理，或显式运行 `./launch/linux/meridian.sh --live --no-sandbox`（或设置 `MERIDIAN_NO_SANDBOX=1`）。
+
 </details>
 
 <details>

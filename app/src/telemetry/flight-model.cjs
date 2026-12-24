@@ -51,12 +51,44 @@ function makerFor(manufacturer, shipName) {
     return '';
 }
 
-function telemetryRoots() {
+function listSubdirs(dir) {
+    try {
+        return fs.readdirSync(dir, { withFileTypes: true })
+            .filter(e => e.isDirectory())
+            .map(e => path.join(dir, e.name));
+    } catch { return []; }
+}
+
+function telemetryRoots(platform = process.platform, env = process.env, homeDir = os.homedir()) {
+    const channels = ['LIVE', 'PTU', 'EPTU', 'HOTFIX', 'TECH-PREVIEW'];
     const roots = [];
-    if (process.env.SC_TELEMETRY_PROFILE_ROOT) roots.push(process.env.SC_TELEMETRY_PROFILE_ROOT);
-    const bases = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], 'C:/Program Files'].filter(Boolean);
+    if (env.SC_TELEMETRY_PROFILE_ROOT) roots.push(env.SC_TELEMETRY_PROFILE_ROOT);
+    if (platform === 'linux') {
+        // Star Citizen runs inside a Wine or Proton prefix on Linux.
+        const compat = base => listSubdirs(path.join(homeDir, base, 'steamapps', 'compatdata')).map(d => path.join(d, 'pfx'));
+        const prefixes = [
+            env.WINEPREFIX,
+            env.STEAM_COMPAT_DATA_PATH && path.join(env.STEAM_COMPAT_DATA_PATH, 'pfx'),
+            path.join(homeDir, 'Games', 'star-citizen'),
+            path.join(homeDir, '.wine'),
+            path.join(homeDir, 'Games', 'lutris', 'star-citizen'),
+            path.join(homeDir, 'Games', 'star-citizen-lutris'),
+            ...listSubdirs(path.join(homeDir, '.local', 'share', 'bottles', 'bottles')),
+            ...compat('.local/share/Steam'),
+            ...compat('.steam/steam'),
+            ...compat('.var/app/com.valvesoftware.Steam/.local/share/Steam'),
+            ...compat('.var/app/com.valvesoftware.Steam/data/Steam'),
+        ].filter(Boolean);
+        for (const prefix of new Set(prefixes)) {
+            for (const channel of channels) {
+                roots.push(path.join(prefix, 'drive_c', 'Program Files', 'Roberts Space Industries', 'StarCitizen', channel));
+            }
+        }
+        return [...new Set(roots)];
+    }
+    const bases = [env.ProgramFiles, env['ProgramFiles(x86)'], 'C:/Program Files'].filter(Boolean);
     for (const base of new Set(bases)) {
-        for (const channel of ['LIVE', 'PTU', 'EPTU', 'HOTFIX', 'TECH-PREVIEW']) {
+        for (const channel of channels) {
             roots.push(path.join(base, 'Roberts Space Industries', 'StarCitizen', channel));
         }
     }
@@ -91,20 +123,25 @@ function passphraseInXml(xml) {
  * Mirrors StarDeck's own discovery: newest attributes.xml that contains
  * Attr.GameTelemetryPassphrase. Returns only provenance, never the secret.
  */
-function discoverPassphrase() {
+function discoverPassphrase(roots = telemetryRoots(), platform = process.platform) {
     let best = null;
-    for (const root of telemetryRoots()) {
+    for (const root of roots) {
         let install;
         try { install = fs.statSync(root); } catch { continue; }
         if (!install.isDirectory()) continue;
         let clients = [];
+        // Linux filesystems are case-sensitive and Wine may create either spelling.
+        const clientNames = platform === 'linux' ? ['Client', 'client'] : ['Client'];
         for (const userDir of ['user', 'USER']) {
-            try {
-                const dir = path.join(root, userDir, 'Client');
-                const entries = fs.readdirSync(dir, { withFileTypes: true });
-                clients.push(...entries.filter(e => e.isDirectory()).map(e => path.join(dir, e.name)));
-            } catch { /* channel or profile folder not present */ }
+            for (const clientName of clientNames) {
+                try {
+                    const dir = path.join(root, userDir, clientName);
+                    const entries = fs.readdirSync(dir, { withFileTypes: true });
+                    clients.push(...entries.filter(e => e.isDirectory()).map(e => path.join(dir, e.name)));
+                } catch { /* channel or profile folder not present */ }
+            }
         }
+        if (platform === 'linux') clients = [...new Set(clients)];
         for (const clientDir of clients) {
             const file = path.join(clientDir, 'Profiles', 'default', 'attributes.xml');
             let stat, xml;

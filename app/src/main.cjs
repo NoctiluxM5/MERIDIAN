@@ -6,7 +6,8 @@ const {HardwareSampler}=require('./hardware.cjs');
 const trayLabels=require('./tray-labels.cjs');
 
 const {physical,pick,layout,checkViewport}=require('./displays.cjs');
-const name='MERIDIAN 1.5.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const name='MERIDIAN 1.5.0',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer'),linux=process.platform==='linux',
+ windowIcon=path.join(root,'assets',linux?'icon.png':'icon.ico');
 app.setName(name);
 app.setAppUserModelId('Meridian.FlightInstruments.Desktop');
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
@@ -119,9 +120,14 @@ function publish(kind){
  if(!['connecting','idle'].includes(kind)&&kind!==lastKind){log('link '+kind);lastKind=kind}
  updateTray()
 }
+function storageReady(){
+ if(!safeStorage.isEncryptionAvailable())return false;
+ // Linux without a keyring falls back to basic_text, which is not real encryption.
+ return !linux||typeof safeStorage.getSelectedStorageBackend!=='function'||!['basic_text','unknown'].includes(safeStorage.getSelectedStorageBackend())
+}
 function secret(){
  try{
-  if(fs.existsSync(secretFile)&&safeStorage.isEncryptionAvailable())return safeStorage.decryptString(fs.readFileSync(secretFile)).trim()
+  if(fs.existsSync(secretFile)&&storageReady())return safeStorage.decryptString(fs.readFileSync(secretFile)).trim()
  }catch{log('Cannot load local encrypted telemetry setting.')}
  return ''
 }
@@ -250,7 +256,7 @@ function pair(){
  const area=screen.getPrimaryDisplay().workArea;
  const w=new BrowserWindow({width:Math.min(area.width-18,856),height:Math.min(area.height-45,526),useContentSize:true,
   show:false,title:name+'  /  Mobile device',resizable:false,maximizable:false,autoHideMenuBar:true,backgroundColor:'#090B0D',
-  icon:path.join(root,'assets','icon.ico'),webPreferences:{...webPreferences('pair-preload.cjs'),backgroundThrottling:true}});
+  icon:windowIcon,webPreferences:{...webPreferences('pair-preload.cjs'),backgroundThrottling:true}});
  pairWindow=w;secureWindow(w);
  w.on('closed',()=>{
   if(pairWindow!==w)return;
@@ -261,7 +267,7 @@ function pair(){
  w.loadFile(path.join(ui,'pair.html')).then(()=>{
   if(w!==pairWindow||!alive(w))return;
   pushPair();w.show();w.focus();bindPhone(bridge?.net?.address)
- }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,'Cannot open pairing. Extract the entire ZIP first.')}})
+ }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,'Cannot open pairing. '+(linux?'Required runtime files are missing.':'Extract the entire ZIP first.'))}})
 }
 function setPhone(value){
  mobile=value;
@@ -383,7 +389,7 @@ function place(force=false){
  const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:windowPaper(),
    frame:normal,focusable:normal,skipTaskbar:!normal,fullscreenable:!normal,thickFrame:normal,autoHideMenuBar:true,
    maximizable:normal,minimizable:normal,resizable:normal,
-   icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
+   icon:windowIcon,title:name+(demo?' DEMO':' LIVE'),
    webPreferences:{...webPreferences('preload.cjs'),additionalArguments:['--meridian-theme='+desktopTheme()]}});
  win=w;minimized=false;secureWindow(w);
  if(review&&normal)w.webContents.on('before-input-event',(e,k)=>reviewKeyboard(w,e,k));
@@ -430,12 +436,12 @@ function place(force=false){
    if(review&&!hidden)showReview(review.snapshot());
    send('control',{visible:localVisible(),steady});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
- }).catch(()=>{if(!closing&&!recovering&&w===win){dialog.showErrorBox(name,'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
+ }).catch(()=>{if(!closing&&!recovering&&w===win){dialog.showErrorBox(name,'Dashboard files missing. '+(linux?'Required runtime files are missing.':'Extract the entire ZIP before starting.'));app.quit()}})
 }
 function configure(){
  if(alive(settings)){settings.show();settings.focus();return}
  const w=new BrowserWindow({width:546,height:430,useContentSize:true,resizable:false,maximizable:false,show:false,
-  title:name+' / Telemetry settings',backgroundColor:'#101214',icon:path.join(root,'assets','icon.ico'),webPreferences:webPreferences('settings-preload.cjs')});
+  title:name+' / Telemetry settings',backgroundColor:'#101214',icon:windowIcon,webPreferences:webPreferences('settings-preload.cjs')});
  settings=w;secureWindow(w);
  w.on('closed',()=>{if(settings===w)settings=null});
  w.loadFile(path.join(ui,'settings.html')).then(()=>{if(alive(w)){w.show();w.focus()}}).catch(()=>log('settings unavailable'));
@@ -477,7 +483,7 @@ else{
       if(action==='clear'){if(fs.existsSync(secretFile))fs.unlinkSync(secretFile)}
       else if(action==='save'){
         if(typeof key!=='string'||!key.trim()||key.trim().length>128||/[^\x20-\x7e]/.test(key.trim()))return 'invalid';
-        if(!safeStorage.isEncryptionAvailable())return 'storage';
+        if(!storageReady())return 'storage';
         const temp=secretFile+'.tmp';
         fs.writeFileSync(temp,safeStorage.encryptString(key.trim()),{mode:0o600});fs.renameSync(temp,secretFile)
       }else return 'denied';
@@ -506,5 +512,5 @@ else{
   sync();
   if(!desktop&&!mobile&&!arg(process.argv,'configure'))tray.displayBalloon?.({title:name,content:'Both outputs are off. Right-click the tray icon to enable a display.',noSound:true});
   if(arg(process.argv,'configure'))configure()
- }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,'Startup failed. Extract the full ZIP and check the local log.\n'+String(err.message).slice(0,200));app.exit(1)})
+ }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,(linux?'Startup failed. Check the local log.\n':'Startup failed. Extract the full ZIP and check the local log.\n')+String(err.message).slice(0,200));app.exit(1)})
 }

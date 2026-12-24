@@ -134,7 +134,7 @@ test('selected display uses OS fullscreen at 125% scaling, window and pairing st
 });
 test('sensor guidance appears only while sampling and uses the current bridge state',async t=>{
  const u=await fixture(t,'Start-Live');
- u.sample({cpuSensorOk:false});assert.match(u.item('CPU readings').label,/Start-SensorBridge/);
+ u.sample({cpuSensorOk:false});assert.match(u.item('CPU readings').label,process.platform==='linux'?/CPU readings unavailable/:/Start-SensorBridge/);
  u.sample({cpuSensorOk:true,cpuPowerW:0});assert.match(u.item('CPU sensor').label,/Partial/);
  u.sample({cpuSensorOk:true,cpuPowerW:65,cpuTempC:41});assert.match(u.item('CPU sensor').label,/Connected/);
  u.ipcMain.emit('renderer-status',{sender:u.windows()[0].webContents},{id:'flight'});
