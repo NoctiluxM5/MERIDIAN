@@ -2,7 +2,7 @@
 
 # MERIDIAN · 1.6.0-dev
 
-这里是 MERIDIAN 1.6 的开发源码。计划提供三个版本：完整版、仅含基础待机屏幕的版本和仅含性能监控的版本。Windows 实机测试正在进行。日常使用请前往 [稳定版说明](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.md)。
+这里是 MERIDIAN 1.6 的开发源码。计划推出两个版本。**MERIDIAN** 集成《星际公民》飞行仪表和电脑性能监控，**MERIDIAN Performance** 专注于电脑性能监控。两版均保留待机时钟。Windows 实机测试正在进行。日常使用请前往 [稳定版说明](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.md)。
 
 ![MERIDIAN · Origin 400i](docs/horizon/horizon.gif)
 

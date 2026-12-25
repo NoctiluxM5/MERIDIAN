@@ -2,7 +2,7 @@
 
 # MERIDIAN · 1.6.0-dev
 
-This branch tracks MERIDIAN 1.6. Three editions are planned. One includes all features, one offers just the basic standby screen, and one focuses exclusively on performance monitoring. Windows testing is in progress. For everyday use, see the [stable guide](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.en.md).
+This branch tracks MERIDIAN 1.6. We plan to offer two editions. **MERIDIAN** combines Star Citizen flight instruments with performance monitoring. **MERIDIAN Performance** focuses on PC performance monitoring. Both include the standby clock. Windows testing is in progress. For everyday use, see the [stable guide](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.en.md).
 
 ![MERIDIAN · Origin 400i](docs/horizon/horizon.gif)
 
