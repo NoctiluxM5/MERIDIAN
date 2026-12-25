@@ -105,7 +105,7 @@ function dialFace(s,t){
  const prog=r?.first>0&&finite(q.remainingM)?cl(1-q.remainingM/r.first):null;
  const eta=s.key==='closing'?0:q.etaSeconds;
  const cue=ignitionLights(s,t);
- const inside=soft(d,.32,.73);
+ const inside=finite(eta)&&eta<1.35?soft(d,.015,.19):soft(d,.32,.73);
  isolate(inside,()=>{
    dot(x,y,186,BG);
    arc(x,y,187,0,TAU,MID,1.65);
@@ -117,7 +117,7 @@ function dialFace(s,t){
    }else if(finite(eta))roll(clock(n+1),clock(n),quiet?1:slide,x-numw('00:00',84,9.5)/2,y-43,84,INK,9.8,9.5,SIGNAL,true);
    else nums('--:--',x,y-43,84,MID,'center');
    if(cue)arrivalText(x,y+105,cue.eta,cue.hot);
-   else label('ETA',x,y+105,SIGNAL,'center',27,3.1);
+   else etaCaption(s,t,x,y+105);
  });
  if(cue&&s.key!=='closing'){
    const a=cue.eta;

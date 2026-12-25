@@ -39,8 +39,8 @@ class Events {
    this.instrument=new FlightSignals();this.page=null;this.rim=null;this.lastBurn=-Infinity;this.home=null;this.hitLast=-Infinity;
    this.coupled=null;this.coupledAt=-Infinity;this.mode=null;this.shiftAt=-Infinity;this.clutch=null;
    this.emptyAt=-Infinity;this.limitAt=-Infinity;this.limit=false;this.boostSession=false;
-   this.tanks={h2:new FuelSteps(),qf:new FuelSteps()};this.tank=null;
-   this.reserveAfter=-Infinity;this.flightSince=null;this.wasCooling=false;this.pendingCool=false;
+   this.qFuel=null;this.tanks={h2:new FuelSteps(),qf:new FuelSteps()};this.tank=null;
+   this.reserveAfter=-Infinity;this.flightSince=null;this.cooldown=null;
    this.ann=null;this.lastMsg='';this.chaff=null;this.lastShot=-Infinity;
    this.altEdge=-Infinity;this.lastHeading=null;this.lastLift=-Infinity;
    this.restore=-Infinity;this.staleAt=null;this.old=null;this.lastMS=-Infinity;this.own=null;
@@ -68,9 +68,9 @@ class Events {
      if(id)this.ann={since:now,major:!!high.length,keys:chosen};
      else if(this.ann)this.ann={...this.ann,until:now+300}
    }
-   // A decorative fade must not veto an exit after a fresh THR clear.
-   if(!id&&this.ann?.until&&this.ann.keys.length===1&&this.ann.keys[0]==='THR'&&
-      (v.notice?.id==='planet'||v.notice?.showExit))this.ann=null;
+   // Never carry a fading pre-jump THR banner into the tunnel.
+   if(!id&&this.ann?.until&&this.ann.keys.includes('THR')&&
+      (v.home==='quantum'||v.notice?.id==='planet'||v.notice?.showExit))this.ann=null;
  }
  thrust(old,m,now){
    const b=m.flight.boost||{},r=m.resources?.boost,prior=old?.resources?.boost;
@@ -132,13 +132,19 @@ class Events {
    for(const tank of ['h2','qf']){
      const band=this.tanks[tank].observe(m.resources?.[tank],now);
      if(!band)continue;
+     if(!pilot&&tank==='qf'){
+       this.qFuel=v.arrivalBlocked||this.ann?.major||v.cue!=null?null:{band,start:now,end:now+2100};
+       if(this.tank?.tank==='qf')this.tank=null;
+       continue
+     }
      if(this.page?.id==='fuel'&&this.page.tank!==tank&&band>=this.page.band)continue;
      if(!this.tank||band<this.tank.band||band===this.tank.band&&tank==='h2'){
        this.tank={band,tank,expires:pilot?now+8000:Infinity}
      }
    }
    if(pilot&&this.tank?.expires===Infinity)this.tank.expires=now+8000;
-   if(!pilot){this.pendingCool=true;this.mode=null;return}
+   if(pilot||v.arrivalBlocked||v.cue!=null||this.ann?.major||now>=this.qFuel?.end)this.qFuel=null;
+   if(!pilot){this.cooldown=null;this.mode=null;return}
    const f=m.flight,mode=f.masterMode,main=v.dial==='compass'&&key==='flight';
    if(this.mode&&mode&&mode!==this.mode)this.shiftAt=now;
    this.mode=mode;
@@ -152,23 +158,19 @@ class Events {
    this.chaff=this.instrument.chaff;this.rim=this.instrument.rim;
    // The PROX strip never owns a page. Combat layers remain in FlightSignals.
    if(focus||unsafe)this.page=null;
-   if(this.ann?.major&&['fuel','cool','lift'].includes(this.page?.id))this.page=null;
-   if(this.page&&['fuel','cool','lift','hit'].includes(this.page.id)&&!main)this.page=null;
-   if((f.boost?.engaged||now-this.shiftAt<1750)&&['fuel','cool'].includes(this.page?.id))this.page=null;
+   if(this.ann?.major&&['fuel','lift'].includes(this.page?.id))this.page=null;
+   if(this.page&&['fuel','lift','hit'].includes(this.page.id)&&!main)this.page=null;
+   if((f.boost?.engaged||now-this.shiftAt<1750)&&['fuel'].includes(this.page?.id))this.page=null;
    const free=!focus&&main&&!unsafe&&!v.notice&&!overlay&&!f.boost?.engaged&&now-this.shiftAt>1780&&
       now-this.emptyAt>2540&&now-(this.lastBurn??-Infinity)>690&&!this.ann?.major;
    const cooling=m.quantum?.state==='COOLDOWN';
-   if(cooling&&!this.wasCooling){this.pendingCool=true;this.coolStart=now}
-   this.wasCooling=cooling;
-   if(cooling&&this.pendingCool&&free&&!this.page&&now-this.coolStart<7500){
-     this.begin('cool',now,2230);this.pendingCool=false
-   }
-   if(!cooling){
-     if(this.page?.id==='cool'&&!this.page.done){
-       if(m.quantum?.state==='IDLE'){this.page.done=now;this.page.end=now+1230}
-       else this.page=null
-     }
-     if(this.pendingCool&&m.quantum?.state!=='IDLE')this.pendingCool=false
+   // This is a live instrument, never a queued insert or an inferred timer.
+   if(!main||unsafe||focus||overlay||this.page)this.cooldown=null;
+   else if(cooling){
+     if(!this.cooldown||this.cooldown.end!=null)this.cooldown={start:now};
+   }else if(this.cooldown){
+     if(this.cooldown.end==null)this.cooldown={...this.cooldown,end:now};
+     else if(now-this.cooldown.end>=320)this.cooldown=null
    }
    // IFCS is a header annotation. It must never own a page or a
    // mobile layout, even on the first or last frame of the animation.
@@ -209,7 +211,7 @@ class Events {
    if(base.held&&v.model?.resources?.boost>0)lock=0;
    const engage=base.held&&!this.limit;
    const clutch=flight&&!active&&now<this.clutch?.end?this.clutch:null;
-   return {flight,layer:active,clutch,coupled:flight?this.coupled:null,ann:this.ann&&!(now>=this.ann.until)?this.ann:null,
+   return {cooldown:flight&&!active&&!v.proxBand&&v.dial==='compass'&&this.cooldown&&!(now-this.cooldown.end>=320)?this.cooldown:null,qFuel:v.home==='quantum'&&!v.stale&&now<this.qFuel?.end?this.qFuel:null,flight,layer:active,clutch,coupled:flight?this.coupled:null,ann:this.ann&&!(now>=this.ann.until)?this.ann:null,
      rim:this.rim&&(this.rim.down||now<this.rim.end)?this.rim:null,
      chaff:this.chaff,heldAt:this.staleAt,restore:this.restore,lastHeading:this.lastHeading,altEdge:this.altEdge,altOld:this.altOld,
      o2At:this.o2At,o2Clear:this.o2Clear,lowO2:this.lowO2,

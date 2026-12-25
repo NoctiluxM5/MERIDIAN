@@ -73,19 +73,19 @@ function draw(){
    const urgent=!!(view.v.proxBand||view.v.alarms?.length||view.brief?.risk||view.brief?.life||view.brief?.fc?.threat||view.overlay||['missile','quad','hull','health'].includes(scene));
    const face=SystemDisplay.resolve(ms,system,clock,suiteDemo==='full',flightScene,history,urgent);
    if(!system)advanceRoad(view,ms);
-   SystemDisplay.before(c,ms,!!system,urgent,!!face?.idle);
+   SystemDisplay.before(c,ms,!!system,urgent,!!face?.idle,history,face);
   const busy=!!(view.horizon||view.brief?.risk||view.brief?.life||view.brief?.gun||view.brief?.fps||view.boost?.held||
      view.extra?.layer||view.v.proxBand||view.v.alarms?.length||view.v.notice||view.v.home==='quantum');
   if(busy!==protectedView){
     protectedView=busy;document.body.classList.toggle('instrument-alert',busy)
   }
   const geom=face?MobileView.system(face):MobileView.draw(history,t,ms);
-  SystemDisplay.after(c,ms);systemMoving=SystemDisplay.animate(face);
+  SystemDisplay.after(c,ms);systemMoving=SystemDisplay.joining||SystemDisplay.animate(face);
   count++;
   if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
   if(reel)reel.rendered=reel.revision;
-  window.__monitorStats={...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
-   link:signals.status,fps:measured,system:!!system,transition:system?system.u<1:history.p<1,...geom};
+  window.__monitorStats={build:'1.6.0-dev',width:c.width,height:c.height,dpr:devicePixelRatio,reduced:quiet,visible:!document.hidden,painted:Math.round(ms),...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
+   link:signals.status,fps:measured,system:!!system,transition:SystemDisplay.joining||(system?system.u<1:history.p<1),...geom};
   if(scene!==lastPage){mon.report({id:scene});lastPage=scene}
   if(!reported){reported=true;mon.reveal()}
  }catch(err){displayError(err)}

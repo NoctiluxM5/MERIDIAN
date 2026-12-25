@@ -324,7 +324,7 @@ for(const mobile of [false,true]){
      for(let i=0;i<80;i++)assert.ok(!f('IDLE').horizon?.city)
    }
  });
- test(tag+'existing, late, recurrent, escalating, damaged and uncorroborated thruster warnings remain visible',()=>{
+ test(tag+'travel hides only THR, including late, recurrent and unclassified warnings',()=>{
    const major='MAJOR_ON';
    for(const event of ['prior','late','recur','worse','hull','power','hit','ship','link','entryUnknown']){
      const f=liveLeg(mobile,event==='prior'?major:event==='entryUnknown'?'UNSPECIFIED':'NOMINAL');
@@ -340,30 +340,82 @@ for(const mobile of [false,true]){
        // Reconnect returns to standby until the second fresh vehicle frame.
        assert.equal(s.v.home,'standby');s=f('TRAVELING',major)
      }
-     assert.ok(s.v.alarms.includes('THR'),event);
-     assert.ok(s.extra.ann?.major,event)
+     assert.equal(s.v.home,'quantum');assert.ok(!s.v.alarms.includes('THR'),event);
+     assert.ok(!s.extra.ann?.keys.includes('THR'),event);
+     if(event==='power')assert.ok(s.v.alarms.includes('PWR'))
    }
  });
- test(tag+'fresh THR after clear or persistent beyond release interrupts, with no replay',()=>{
-   for(const cause of ['recur','timeout','hit','misl']){
-     const f=liveLeg(mobile);
-     for(let i=1;i<=20;i++)f('TRAVELING','MAJOR_ON',{eta:(21-i)/20,left:(20-i)*10000});
-     const s=f('COOLDOWN',cause==='recur'?'NOMINAL':'MAJOR_ON');
-     assert.equal(s.horizon?.kind,'arrival');
-     if(cause==='timeout')for(let i=1;i<25;i++)assert.equal(f('COOLDOWN','MAJOR_ON').horizon,s.horizon);
-     const a=f('COOLDOWN','MAJOR_ON',{alarm:['hit','misl'].includes(cause)?cause:null});
-     assert.ok(a.v.alarms.includes('THR'));assert.equal(a.horizon,undefined);
-     if(cause==='misl')assert.ok(a.v.alarms.includes('MISSILE'));
-     for(let i=0;i<55;i++)assert.equal(f('COOLDOWN').horizon,undefined)
+ test(tag+'fault persistence, recurrence, clear and missile preemption during arrival',()=>{
+  for(const cause of ['recur','timeout','clear','misl','pwr']){
+   const f=liveLeg(mobile);
+   for(let i=1;i<=20;i++)f('TRAVELING','MAJOR_ON',{eta:(21-i)/20,left:(20-i)*10000});
+   const first=f('COOLDOWN',cause==='recur'?'NOMINAL':'MAJOR_ON');
+   assert.equal(first.horizon?.kind,'arrival');
+   if(['misl','pwr'].includes(cause)){
+    const a=f('COOLDOWN','MAJOR_ON',{alarm:cause});
+    assert.ok(a.v.alarms.includes(cause==='misl'?'MISSILE':'PWR'));assert.equal(a.horizon,undefined);
+    for(let i=0;i<55;i++)assert.equal(f('COOLDOWN').horizon,undefined);
+    continue
    }
+   let done=false;
+   for(let i=0;i<70;i++){
+     const a=f('COOLDOWN',cause==='clear'?'NOMINAL':'MAJOR_ON');
+     if(a.horizon){
+      assert.equal(a.horizon,first.horizon);assert.ok(!a.v.alarms.includes('THR'));assert.ok(!done)
+     }else{
+      assert.equal(a.key,'flight');assert.equal(a.v.alarms.includes('THR'),cause!=='clear');done=true
+     }
+   }
+   assert.ok(done)
+  }
  });
- test(tag+'a short unclassified THR takes priority without discarding the remaining arrival time',()=>{
+ test(tag+'late THR on arrival does not delay or cover the first frame',()=>{
    const r=replay(mobile);
-   r.jump((q,j,m)=>{m.context.lamps.thr='MAJOR_ON'});
-   const first=r.next(outside,m=>{m.context.lamps.thr='MAJOR_ON';m.quantum.state='COOLDOWN'});
-   assert.equal(first.horizon,undefined);assert.ok(first.extra.ann.major);
-   r.cruise(19,outside,m=>{m.context.lamps.thr='MAJOR_ON';m.quantum.state='COOLDOWN'});
-   const s=r.next(outside,m=>m.quantum.state='COOLDOWN');
+   r.jump((q,j,m)=>{if(j<6)m.context.lamps.thr='MAJOR_ON'});
+   const edit=m=>{m.context.lamps.thr='MAJOR_ON';m.quantum.state='COOLDOWN'};
+   const first=r.next(outside,edit);
+   assert.equal(first.horizon?.kind,'arrival');assert.ok(!first.extra.ann?.major);
+   const s=r.cruise(40,outside,edit);
    assert.equal(s.horizon?.kind,'arrival');assert.equal(s.horizon.start,first.v.notice.start)
+ });
+ test(tag+'interrupted travel hides only residual THR until it clears',()=>{
+  for(const carry of [true,false]){
+   const r=replay(mobile),fault=m=>m.context.lamps.thr='MAJOR_ON';
+   r.jump((q,j,m)=>{q.remainingM+=1e6;q.etaSeconds+=6;if(carry)fault(m)});
+   const s=r.next(outside,fault);
+   assert.equal(s.v.alarms.includes('THR'),!carry);
+   if(carry){
+    assert.equal(s.horizon?.kind,'interrupt');r.next();
+    const n=r.next(outside,fault);assert.ok(n.v.alarms.includes('THR'));assert.equal(n.horizon,undefined)
+   }
+  }
+ });
+ test(tag+'ordinary calibration and flight always report THR, no fade into travel',()=>{
+  const f=liveLeg(mobile);
+  for(const state of ['IDLE','ALIGNING'])assert.ok(f(state,'MAJOR_ON').v.alarms.includes('THR'));
+  const n=f('TRAVELING','MAJOR_ON');assert.ok(!n.v.alarms.includes('THR'));assert.ok(!n.extra.ann?.keys.includes('THR'))
+ });
+ test(tag+'unnamed exit fills a new stable location without replacing the animation',()=>{
+  for(const rows of [['Nyx','Stanton Gateway'],['Nyx','Checkmate Station']]){
+   const r=replay(mobile);r.cruise(10,port);r.jump(q=>delete q.dest,port);
+   const first=r.next(outside);assert.equal(first.horizon?.kind,'arrival');
+   const second=r.cruise(4,rows);
+   assert.equal(second.horizon.target,rows.at(-1));assert.equal(second.horizon,first.horizon);
+   assert.ok(!second.v.model.quantum.dest);
+   assert.equal(r.sequence.filter(k=>k==='arrival').length,1)
+  }
+ });
+ test(tag+'stale departure, transient place, system and changed system cannot label an unnamed arrival',()=>{
+  for(const rows of [['Nyx','Start Station'],['Nyx System'],['Nyx','Unknown'],['Nyx'],['Pyro','Other Station']]){
+   const r=replay(mobile),start=['Nyx','Start Station'];r.cruise(10,start);r.jump(q=>delete q.dest,start);
+   r.next(['Nyx','One tick only']);const n=r.cruise(5,rows);
+   assert.ok(!n.v.notice?.target,rows.join('/'))
+  }
+ });
+ test(tag+'never replace the known destination or label an early exit',()=>{
+  const rows=['Nyx','Stanton Gateway'];
+  const a=replay(mobile);a.jump();assert.equal(a.cruise(5,rows).horizon.target,'Levski');
+  const b=replay(mobile);b.jump(q=>{delete q.dest;q.remainingM+=1e6;q.etaSeconds+=6});
+  const n=b.cruise(5,rows);assert.notEqual(n.horizon?.kind,'arrival');assert.ok(!n.horizon?.target)
  });
 }

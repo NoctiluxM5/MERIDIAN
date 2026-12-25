@@ -119,7 +119,7 @@ function draw(){
    const urgent=!!(view.v.proxBand||view.v.alarms?.length||view.brief?.risk||view.brief?.life||view.brief?.fc?.threat||view.overlay||['missile','quad','hull','health'].includes(scene));
    const face=SystemDisplay.resolve(ms,system,clock,suiteDemo==='full',flightScene,history,urgent);
    if(!system)advanceRoad(view,ms);
-   viewport();SystemDisplay.before(c,ms,!!system,urgent,!!face?.idle);
+   viewport();SystemDisplay.before(c,ms,!!system,urgent,!!face?.idle,history,face);
    ctx.save();
    try{
     if(face){
@@ -130,6 +130,7 @@ function draw(){
     }else{
     if(c.width!==W||c.height!==H)rect(0,0,c.width,c.height,BG);
     fitOriginal();stage(history,t);
+    if(view.v.cabin)qtCabinStrip(view,t,960);
     FlightUI.proximityBand(view,t);
     launchTitle((ms-timebase)/1000,scene);
     if(showcase&&!startedInClock){
@@ -142,15 +143,20 @@ function draw(){
      else {rect(x-34,614,68,26,BG);type('DEMO',x,632,16,SIGNAL,'center',1.6,600,'B',62)}
     }
     }
-    SystemDisplay.after(c,ms);systemMoving=SystemDisplay.animate(face)
+    SystemDisplay.after(c,ms);systemMoving=SystemDisplay.joining||SystemDisplay.animate(face)
    }finally{ctx.restore()}
    splash.hidden=true;
    count++;
    if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
-   if(scene!==lastPage){mon?.report({id:scene});lastPage=scene}
+   if(scene!==lastPage){
+     const a=window.meridianTrace?.at(-1);
+     const diag=[showcase?'demo':'live',scene,c.width,c.height,devicePixelRatio,quiet?'reduced':'motion',measured,
+       a?.leg,a?.from,a?.to,a?.reason,+!!a?.known,+!!a?.matched,+!!a?.eta,+!!a?.range,a?.age].join(',');
+     mon?.report({id:scene,diag});lastPage=scene
+   }
    if(reel)reel.rendered=reel.revision;
-   window.__monitorStats={...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
-     link:signals.status,fps:measured,system:!!system,transition:system?system.u<1:history.p<1};
+   window.__monitorStats={build:'1.6.0-dev',width:c.width,height:c.height,dpr:devicePixelRatio,reduced:quiet,visible:!document.hidden,painted:Math.round(ms),...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
+     link:signals.status,fps:measured,system:!!system,transition:SystemDisplay.joining||(system?system.u<1:history.p<1)};
  }catch(err){displayError(err)}
 }
 if(mon){

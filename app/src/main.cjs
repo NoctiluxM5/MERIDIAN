@@ -154,10 +154,17 @@ function secret(){
 }
 function localVisible(){return desktop&&!hidden&&!minimized&&alive(win)}
 function needed(){return !closing&&(localVisible()||!!bridge?.active)}
+const sensorManager=require('./sensor-manager.cjs').create({
+  log,changed:()=>{if(!closing&&tray)updateTray()}
+});
 function monitorHardware(){
  if(!hardware)return;
  const useClock=(localVisible()&&isSystemPage(scene))||(bridge?.active&&bridge.idle);
- if(!closing&&!review&&useClock&&!study)hardware.start(!demo&&suite!=='sc');
+ if(!closing&&!review&&useClock&&!study){
+    const full=!demo&&suite!=='sc';
+    hardware.start(full);
+    if(full&&process.platform==='win32')sensorManager.ensure()
+ }
  else {hardware.stop();if(lastSample){lastSample=null;updateTray()}}
 }
 function sync(){
@@ -457,7 +464,7 @@ function updateTray(){
   {label:demo?text.returnLive:text.play,click:()=>chooseMode(!demo,demo?false:windowOnly)},
   ...(lastSample?[{label:lastSample.cpuSensorOk?
     (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
-    text.cpuUnavailable,enabled:false}]:[]),
+    sensorManager.message(trayLanguage())||text.cpuUnavailable,enabled:false}]:[]),
   {label:text.log,click:()=>shell.openPath(profile)},
   {type:'separator'},
   {label:text.quit,click:()=>app.quit()}
@@ -730,6 +737,7 @@ else{
   });
   ipcMain.on('renderer-status',(e,s)=>{
     if(!alive(win)||e.sender!==win.webContents)return;
+    if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.0-dev '+s.diag);
     if(s?.viewport&&target){const text=checkViewport(target,s.viewport);if(text&&win.lastViewport!==text){win.lastViewport=text;log(text)}}
     if(s?.error){log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
     if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();if(!review)updateTray()}

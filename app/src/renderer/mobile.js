@@ -80,31 +80,31 @@
  const apple=/iP(ad|hone|od)/.test(navigator.userAgent)||
    (/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)||
    (/AppleWebKit/.test(navigator.userAgent)&&!/Android|Chrome|Chromium/.test(navigator.userAgent));
- const setting='meridian.display.keepAwake';
+ const setting=system?'meridian.display.keepAwake':'meridian.display.compatVideo.v2';
  let preferred=!!system,turn=0;
- try{const v=localStorage.getItem(setting);if(v==='1'||v==='0')preferred=v==='1'}catch{}
+ try{const v=system?localStorage.getItem(setting):null;if(v==='1'||v==='0')preferred=v==='1'}catch{}
  let badgeTimer;
  function showRetry(show){
   clearTimeout(badgeTimer);$('resume-awake').hidden=!show;
   if(show)badgeTimer=setTimeout(()=>$('resume-awake').hidden=true,4400)
  }
  const awake=createScreenAwake({
-  preferred,gestureRequired:apple,
+  preferred,gestureRequired:!system,
   request:system?()=>navigator.wakeLock.request('screen'):null,
   video:failure=>localDisplayVideo(apple,failure),
   save:enabled=>{try{localStorage.setItem(setting,enabled?'1':'0')}catch{}},
   change({enabled,state}){
    const messages=document.documentElement.lang==='zh-CN'?{
-    off:'跟随系统的自动锁屏设置。',pending:'正在请求保持常亮…',idle:'正在启动…',paused:'返回仪表后恢复。',
-    system:'仪表连接且可见时将保持屏幕常亮。',compatible:'兼容模式使用静音视频，省电模式仍可能锁屏。',
-    interrupted:'常亮已中断，请重试或调整自动锁屏时间。',tap:'轻触恢复，可能暂停其他音频。'
+    off:system?'跟随系统的自动锁屏设置。':'兼容常亮使用无音轨视频，系统可能显示播放标识。',pending:'正在请求保持常亮…',idle:'正在启动…',paused:'返回仪表后恢复。',
+    system:'仪表连接且可见时将保持屏幕常亮。',compatible:'无音轨视频常亮，可能显示播放标识，省电时仍可能锁屏。',
+    interrupted:'常亮已中断，请重试或调整自动锁屏时间。',tap:'轻触恢复兼容常亮，系统可能显示播放标识。'
    }:{
-    off:system?'Your device will use its normal screen timeout.':apple?'Uses silent video and may pause other audio.':'Uses silent video. Power saving may limit its effect.',
+    off:system?'Your device will use its normal screen timeout.':'Compatibility uses video without audio. Media controls may appear.',
     pending:'Requesting screen wake lock…',idle:'Starting…',paused:'Paused. Return to the dashboard to resume.',
     system:'Screen wake lock active while connected and visible.',
-    compatible:'Compatibility mode active. Power saving may still lock the screen.',
+    compatible:'Video only. Media controls may appear. Power saving can still lock the screen.',
     interrupted:'Wake lock interrupted. Retry or adjust your screen timeout.',
-    tap:'Tap to resume. Other audio may pause.'
+    tap:'Tap to resume. Media controls may appear.'
    };
    $('awake').setAttribute('aria-checked',String(enabled));
    $('wake-status').textContent=messages[state];$('wake-status').dataset.state=state;
@@ -318,6 +318,8 @@
  };
  document.addEventListener('click',e=>{
   if(!ready||!$('link').classList.contains('ready')||e.target.tagName!=='CANVAS')return;
+  const stats=window.__monitorStats,qt=window.meridianTrace?.at(-1);
+  $('build-info').textContent=['1.6.0-dev',stats?.mode?.toUpperCase(),stats?.reduced?'REDUCED':stats?.fps+' FPS',qt?.reason].filter(Boolean).join(' · ');
   orient();$('tip').hidden=true;showRetry(false);$('actions').hidden=false;
   $('fullscreen').textContent=document.fullscreenElement||document.webkitFullscreenElement?t('Exit full screen','退出全屏'):t('Full screen','全屏');
   keepPanel()

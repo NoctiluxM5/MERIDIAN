@@ -46,7 +46,7 @@ const Boarding=(()=>{
    // Keep the tail clear of the title in both silhouettes. The final p of
    // 315p descends below the cap line by a different amount in each face.
    const descender=lines.at(-1).includes('p')?size*themeColor(.205,.18):0;
-   const clearance=ship.model==='600i Executive-Edition'?24:themeColor(15,24);
+   const clearance=ship.model==='600i Executive-Edition'?27:themeColor(15,24);
    const ceiling=baseline+clearance*short+descender;
    const floor=(two?467:500)*short+.75*extra;
    const width=min(desired,(two?.485:.49)*h*w0/h0,(floor-ceiling)*w0/h0);

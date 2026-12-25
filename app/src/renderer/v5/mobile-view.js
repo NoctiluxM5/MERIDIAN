@@ -142,7 +142,7 @@ function flightStars(t,x,y,d,eta,fade,exposureScale=1){
 function shiftLight(eta,flash){
  const fill=lengthFor(eta),finish=soft(1.69-eta,0,.34),rise=soft(3.21-eta,0,1.8);
  if(fill<.0001)return;
- const y=6,h=13+rise*11,sl=h*.37,n=max(14,round((X-LEFT)/29)),len=X-LEFT,step=len/n;
+ const [y,h]=lampBand(6,13+rise*11),sl=h*.37,n=max(14,round((X-LEFT)/29)),len=X-LEFT,step=len/n;
  for(let side of [-1,1])at(X,0,1,()=>{
   ctx.scale(side,1);
   clip(0,0,X,31,()=>{for(let i=0;i<n;i++){
@@ -152,6 +152,7 @@ function shiftLight(eta,flash){
     const width=(step-4)*progress+(i===n-1?(sl+3.7)*finish:0);
     const peak=bell(i+.45-fill*n,1.07)*(1-finish);
     const ink=color(color(color('#E74B18',SIGNAL,rise),LINEN,peak),WHITE,flash);
+    if(i===n-1&&finish>=.999){patch([[x+sl/2,y],[x-sl/2,y+h],[0,y+h],[0,y]],ink);continue}
     patch([[x+sl/2,y],[x-sl/2,y+h],[x-sl/2-width,y+h],[x+sl/2-width,y]],ink)
   }})
  })
@@ -309,7 +310,7 @@ function quad(s,t){
  sc.l=content(sc,t);
  at(W-960*k,H-640*k,k,()=>clip(608,454,410,186,()=>lowerRight(sc,1,fc,t)));
 }
-function routeBar(s,done){
+function routeBar(s,done,t){
  const r=s.v.transit,q=s.v.model.quantum;
  const p=done?1:r?.first>0&&finite(q.remainingM)?cl(1-q.remainingM/r.first):null;
  const y=H-91;
@@ -320,6 +321,7 @@ function routeBar(s,done){
   type(value,LEFT+193,y+2,44,INK,'left',-.5,500,'B',W-2*LEFT-407)
  }
  if(p==null)return;
+ if(!done&&qtTrack(s,t,p,LEFT,RIGHT,H-58,H-18,y+2,min(1.22,W/960)))return;
  val(done?100:min(99,floor(p*100)),RIGHT,y-37,44,'%','right');
  rail(LEFT,H-49,RIGHT-LEFT,p,4,SIGNAL,0);
  dot(LEFT,H-49,5,SIGNAL);dot(RIGHT,H-49,5,done?SIGNAL:MID);
@@ -377,7 +379,9 @@ function quantum(s,t,previous){
  };
  if(lock||done){
    const k=lock?1:u;
-   const x=mix(X,home,k),y=mix(cy,baseY,k);
+   const bay=portraitBays(),b=nativeBays(s),enter=lock&&!quiet?smo(d,0,.52):1;
+   const x=lock?mix(tall?X:b.xx+718*b.scale,home,enter):mix(X,home,k);
+   const y=lock?mix(tall?bay.two+180*bay.k:b.yy+270*b.scale,baseY,enter):mix(cy,baseY,k);
    const spool=cl(q.spool||0),cal=cl(q.calibration||0);
    const z=quiet||done?1:soft(d,0,.415);
    at(x,y,zoom,()=>{ctx.translate(-x,-y);
@@ -389,7 +393,7 @@ function quantum(s,t,previous){
     isolate(1-smo(d,.02,.38),()=>{
      type(shorten(s.v.notice?.target||'ARRIVED',22).toUpperCase(),x,y-81,24,METAL,'center',2.5,600,'B',284);
      nums('00:00',x,y-43,84,INK,'center',9.8,9.5,SIGNAL);
-     label('ARRIVAL',x,y+105,SIGNAL,'center',35,2)
+     label('ARRIVAL',x,y+105,SIGNAL,'center',26,2.8)
     })
    }
    });
@@ -397,7 +401,7 @@ function quantum(s,t,previous){
    if(lock)prepRails(q);
    else routeBar(s,true)
  }else{
-  const eta=q.etaSeconds,x=mix(home,X,u),alpha=soft(d,.34,.79);
+  const eta=q.etaSeconds,x=mix(home,X,u),alpha=finite(eta)&&eta<1.35?soft(d,.015,.19):soft(d,.34,.79);
   if(d<.4&&previous?.key==='align'){
    const prev=content(previous,t),vis=1-smo(d,0,.40);
    target(prev,vis);
@@ -417,23 +421,23 @@ function quantum(s,t,previous){
     }else if(finite(eta))roll(clockLabel(n+1),clockLabel(n),quiet?1:slide,x-numw('00:00',84,9.5)/2,240,84,INK,9.8,9.5,SIGNAL,true);
     else nums('--:--',x,240,84,MID,'center');
     if(cue)arrivalText(x,388,cue.eta,cue.hot);
-    else label('ETA',x,388,SIGNAL,'center',27,3.1)
+    else etaCaption(s,t,x,388)
    })
    });
    if(cue)isolate(soft(cue.eta,0,.25),()=>approachWings(cue.eta,cue.hot))
   });
-  isolate(soft(d,.05,.52),()=>routeBar(s,false));
+  isolate(soft(d,.05,.52),()=>routeBar(s,false,t));
   if(cue)isolate(soft(cue.eta,0,.17),()=>shiftLight(cue.eta,cue.hot))
  }
  const off=cue?14*smo(4.5-cue.eta,0,.29):0;
  title('QUANTUM',LEFT,65+off,INK,t,cruise?1-u:0);
- type(l.status,RIGHT,65+off,25,INK,'right',2.5,600,'B',W*.48)
+ if(done||!qtFuelStrip(s,t,RIGHT,56+off,min(1.3,(W-LEFT*2-335)/548),LEFT))quantumStatus(s,t,RIGHT,65+off,W*.51,INK)
 }
 function cruise(s,t){
  const m=s.v.model,l=content(s,t),boost=s.boost||{},k=cl(max(boost.width||0,boost.lock||0,boost.ready||0));
  const cy=Y-20;title('FLIGHT',LEFT,65,INK,t,boost.on||0);
  const active=boost.limit||boost.lock>.12,txt=!active?l.status:boost.empty<1030?'BOOST EMPTY':boost.limit?'BOOST LIMITED':boost.regen>.1?'BOOST RECHARGING':l.status;
- type(txt,RIGHT,65,25,active?SIGNAL:INK,'right',2.4,600,'B',W*.51);
+ rollStatus(s,t,txt,RIGHT,65,W*.51,active?SIGNAL:INK);
  at(X,cy,1.07,()=>{
    ctx.translate(-718,-270);
    for(let i=0;i<96;i++)paintLine(bearingStroke(s,i));
@@ -454,10 +458,12 @@ function cruise(s,t){
    ctx.scale(1,min(1,1.29/density));
    ctx.translate(-50,-390);reserve(t,s)
  });
- const y=H-120;
- ln(LEFT,y,RIGHT,y,HAIR,2);
+ const lineY=H-120,y=lineY+10*FlightUI.coolAmount(t,s.extra?.cooldown);
+ ln(LEFT,lineY,RIGHT,lineY,HAIR,2);
+ FlightUI.coolRule(t,s.extra?.cooldown,RIGHT,lineY);
+ if(s.brief.fps)at(LEFT-50,lineY-465.75,1,()=>FlightUI.dividerCue(t,s.brief.fps));
  const a=l.base[0];
- for(const [name,tx,suffix,xx] of [[a[0],a[1],a[2],LEFT],['H-FUEL',numeric(m.resources.h2),'%',W*.48],['Q-FUEL',numeric(m.resources.qf),'%',W*.747]]){
+ for(const [name,tx,suffix,xx] of [[a[0],a[1],a[2],LEFT],['H-FUEL',numeric(m.resources.h2),'%',LEFT+(RIGHT-LEFT)*.455],['Q-FUEL',numeric(m.resources.qf),'%',LEFT+(RIGHT-LEFT)*.744]]){
   const size=name===a[0]?min(46,100*(W*.38-172)/(numw(tx,100,9)+100)):min(46,W*.033);
   label(name,xx,y+74,DIM,'left',23,2);
   const k=name===a[0]&&!quiet?smo(t*1000-s.extra.altEdge,0,340):1;
@@ -554,17 +560,19 @@ function stackedPilot(s,t){
    at(X,top+.5*dy,k,()=>{ctx.translate(-703,-535);HorizonStatus(a,t,f,z,true)});
    return
  }
- if(s.brief.fps){
-   at(LEFT-50,start-466,1,()=>{ln(50,465.75,484,465.75,HAIR,1.5);FlightUI.dividerCue(t,s.brief.fps)});
-   grid(rows,start+35,H-23)
- }else grid(rows,start,H-23,z.alert.restore?{fade:z.alert.restore,speed:numeric(s.v.model.flight.speedMps)}:null)
+ const fps=s.brief.fps,cue=s.extra?.cooldown;
+ const fpsLift=fps?(quiet?+fps.active:smo(t-fps.born*.001,0,.435)*(fps.active?1:1-smo(t-fps.exit*.001,0,.36))):0;
+ const span=RIGHT-LEFT,cueScale=min(1,span/750);
+ if(fps)at(LEFT-50*cueScale,start-465.75*cueScale,cueScale,()=>FlightUI.dividerCue(t,fps));
+ FlightUI.coolRule(t,cue,RIGHT,start,310*cueScale);
+ grid(rows,start+35*max(fpsLift,FlightUI.coolAmount(t,cue)),H-23,z.alert.restore?{fade:z.alert.restore,speed:numeric(s.v.model.flight.speedMps)}:null)
 }
 function uprightFlight(s,t){
  const l=content(s,t),b=s.boost||{},k=cl(max(b.width||0,b.lock||0,b.ready||0));
  title('FLIGHT',LEFT,69,INK,t,b.on||0);
  const active=b.limit||b.lock>.12;
  const txt=!active?l.status:b.empty<1030?'BOOST EMPTY':b.limit?'BOOST LIMITED':b.regen>.1?'BOOST RECHARGING':l.status;
- type(txt,RIGHT,69,25,active?SIGNAL:INK,'right',2.4,600,'B',W*.51);
+ rollStatus(s,t,txt,RIGHT,69,W*.51,active?SIGNAL:INK);
  const h=min(208,H*.12,(W-2*LEFT-20)*100/(numw(l.value,100,8.1)+71));
  val(l.value,X,H*.19-h*.5,h,'m/s','center',INK,METAL,h*.258,7,8.1);
  at(X,H*.448,cl(H/1000,1.14,1.86),()=>{
@@ -575,7 +583,8 @@ function uprightFlight(s,t){
  at(X,H*.673,mix(1.46,.984,k),()=>{
   ctx.translate(-mix(280,480,k),-390);reserve(t,s)
  });
- grid([l.base[0],l.base[1],l.base[2],l.base[3]],H*.73,H*.985)
+ FlightUI.coolRule(t,s.extra?.cooldown,RIGHT,H*.73,RIGHT-LEFT);
+ grid([l.base[0],l.base[1],l.base[2],l.base[3]],H*.73+32*FlightUI.coolAmount(t,s.extra?.cooldown),H*.985)
 }
 // Mobile travel uses its own full-canvas ring. Carry that exact centre
 // and radius to the new artboard before exposing any auxiliary instruments.
@@ -876,9 +885,9 @@ function draw(h,t,ms){
  const organic=welcome||s.brief?.gun;
  const carried=h.old?.transfer||layout==='interrupt'||was==='interrupt'||layout==='horizon'&&!!s.horizon?.trip||
    was==='horizon'&&layout==='adaptive'||layout==='shield'&&e.seatPhase!=null;
- if(alarm||quiet||organic||carried)fadeFrom=null;
+ if(alarm||quiet||organic||carried||SystemDisplay.joining)fadeFrom=null;
  if(was!==layout){
-   if(was&&!quiet&&!alarm&&!organic&&!carried){
+   if(was&&!quiet&&!alarm&&!organic&&!carried&&!SystemDisplay.joining){
     const a=document.createElement('canvas');a.width=c.width;a.height=c.height;
     a.getContext('2d',{alpha:false}).drawImage(c,0,0);fadeFrom=a;start=ms;
    }
@@ -909,6 +918,7 @@ function draw(h,t,ms){
    else if(layout==='upright')uprightFlight(s,t);
    else if(tall)uprightInsert(h,t,nav);
    else native(h,t,nav);
+   if(s.v.cabin)qtCabinStrip(s,t,W);
    if(showcase){
      const tx=layout==='shield'?LEFT:X;
      if(s.review)boardingReference(s.review,s.overlay,t,W,H);
@@ -932,10 +942,10 @@ function system(f){
  if(dirty)geometry();
  // If a crew page returns to idle, aim its existing layout transition
  // directly at the common clock. Never capture a standby-to-standby frame.
- if(f.entry!=null&&!quiet&&was&&was!=='clock'){
+ if(!SystemDisplay.joining&&f.entry!=null&&!quiet&&was&&was!=='clock'){
    fadeFrom=document.createElement('canvas');fadeFrom.width=c.width;fadeFrom.height=c.height;
    fadeFrom.getContext('2d',{alpha:false}).drawImage(c,0,0)
- }else if(f.entry==null||quiet)fadeFrom=null;
+ }else if(f.entry==null||quiet||SystemDisplay.joining)fadeFrom=null;
  was=f.entry==null?'':'clock';
  ctx.save();
  try{

@@ -19,7 +19,7 @@ const HorizonTransit=(()=>{
      }
    }else{
      const fuel=m.resources?.qf;
-     label(finite(fuel)?'NAV   /   Q-FUEL  '+numeric(fuel)+'%':'NAV',910,69,INK,'right',25,2.5)
+     label(s.v.cabin?'ON FOOT':finite(fuel)?'NAV   /   Q-FUEL  '+numeric(fuel)+'%':'NAV',910,69,INK,'right',25,2.5)
    }
  }
  function stars(t,amount,cx,cy,count){
@@ -123,7 +123,7 @@ const HorizonTransit=(()=>{
    // actor location can confirm the title without jumping back to frame 0.
    const neutral=a.kind==='exit';
    const target=neutral?(a.target||'TRANSIT ENDED'):a.target&&!/^NO (?:JUMP|TARGET)/i.test(a.target)?a.target:'ARRIVED';
-   let name=soft(u,neutral ? .54 : .41,1.08)*(1-soft(u,L-.79,L-.35));
+   let name=soft(u,neutral ? .54 : a.awaitPlace ? .76 : .41,a.awaitPlace?1.25:1.08)*(1-soft(u,L-.79,L-.35));
    const n=[...target].length;
    typeOn(target,480,466,832,138,n<6?18:6,name,'center',6*t);
    const sub=neutral?'TARGET   /   TRANSIT ENDED':target==='ARRIVED'?'QUANTUM TRAVEL':s.v.model.nav?.system||'QUANTUM TRAVEL';
@@ -240,14 +240,14 @@ const HorizonTransit=(()=>{
         if(n<=1&&a.kind!=='exit')roll(clock(n),'00:00',cl(u/.218),-numw('00:00',84,9.5)/2,-43,84,INK,9.8,9.5,SIGNAL,true);
         else nums(clock(n),0,-43,min(84,29600/numw(clock(n),100,9.5)),INK,'center',9.8,9.5,SIGNAL)
       }else nums('--:--',0,-43,84,MID,'center');
-      if(lit)label('ARRIVAL',0,108,SIGNAL,'center',43,1.7)
+      if(lit)label('ARRIVAL',0,105,SIGNAL,'center',26,2.8)
    })
  }
  return function transit(a,t,s,live,base){
    const L=(a.end-a.start)/1000,sys=a.kind==='system',age=t-a.start/1000;
    const waiting=a.kind==='exit'&&age<=.50;
    const u=quiet?(waiting?0:L*.62):cl(age,0,L);
-   const turn=smo(u,L-(sys?.86:.64),L);
+   const turn=smo(u,L-(sys?.86:.84),L);
    const entry=a.trip?soft(u,.042,.434):soft(u,.01,.279);
    const phase=a.trip?max(0,u-.19*(1-smo(u,.23,1.24))):u;
    if(turn>0||(!a.trip&&entry<1))live();

@@ -21,7 +21,7 @@ function gauges(){
    boarding:m.boarding?pick(m.boarding,'id style edition age'):undefined,
    flags:pick(m.flags,'hasVehicle landed shieldPowered onFoot spooled'),
    nav:m.nav?pick(m.nav,'system body city site minute phase rise set reference'):undefined,
-   context:{...pick(m.context,'vtol lock epoch game landingKnown role motion op turret kind gear menuOpen missileKnown qtThrStandby'),
+   context:{...pick(m.context,'vtol lock epoch game landingKnown role motion op turret kind gear menuOpen missileKnown'),
     lamps:pick(m.context?.lamps,'misl prox pwr thr shld cool qdrv wpn radr')},
    flight:{...pick(m.flight,'speedMps heading masterMode altitude radarAltitude vsi gForce atmosphere'),
     boost:pick(m.flight?.boost,'engaged critical output reserves'),ifcs:pick(m.flight?.ifcs,'coupled gSafe cruise')},

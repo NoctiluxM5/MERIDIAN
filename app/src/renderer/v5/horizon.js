@@ -16,14 +16,14 @@
    if(!a){
      // The old orbital insert must never peek through when a warning interrupts a reveal.
      if(s.key==='planet'&&s.v.home==='pilot'){
-       const live={...s,key:'flight',v:{...s.v,notice:null}};
+       const live={...s,key:s.v.cabin?s.key:'flight',horizon:null,v:{...s.v,notice:null}};
        return base({current:live,old:null,p:1},t,nav)
      }
      if(h.old?.key==='planet'&&s.key==='flight')return base({current:s,old:null,p:1},t,nav);
      return base(h,t,nav)
    }
    if(a.kind==='arrival'||a.kind==='exit'||a.kind==='system'){
-     const live={...s,key:'flight',v:{...s.v,notice:null}};
+     const live={...s,key:s.v.cabin?s.key:'flight',horizon:null,v:{...s.v,notice:null}};
      return HorizonTransit(a,t,s,()=>{
        base({current:live,p:1,old:null},t,null);
        if(a.nextCity&&live.adaptive){

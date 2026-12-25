@@ -13,6 +13,21 @@ This branch tracks MERIDIAN 1.6. We plan to offer two editions. **MERIDIAN** com
 - Pair a phone or tablet by QR or address and six-digit code. Remember a personal device for up to 30 days. Use a trusted private network because traffic is unencrypted.
 - Top views cover all 192 ship models, including four variants that share silhouettes.
 
+## Quantum travel
+
+Desktop and mobile share the same flight model. Current fuel comes from game telemetry. Forecasts update as the remaining distance and drive estimate change.
+
+| Phase | What to look for |
+| --- | --- |
+| Calibration | **EST. RANGE** shows how far the ship can travel on its current fuel in Gm. Target distance may still be unavailable. |
+| After launch | Once distance is available, **EST. BURN** shows the fuel needed for the rest of the leg as a percentage of tank capacity. **ARRIVAL** shows the predicted fuel level on arrival, or **LOW** if fuel may run out. |
+| In flight | The progress bar tracks **ACCELERATION → CRUISE → APPROACHING**. Short jumps may skip cruise. Leave the seat to see a thin ETA strip at the top of the cabin view. Sit back down to resume the full display. |
+| Arrival | An expired timer alone cannot trigger arrival. If the target name is blank, the display tries to use the actual location. Drive cooldown moves to a compact bar at the bottom. |
+
+**Reading the drive estimate** — The display filters 59 drive profiles by size and compares distance over time. On an M80, for example, `STOCK` means the factory configuration, `~ XL-1` is an estimate from a previous leg, and `XL-1` indicates a match on this leg. Short jumps or sparse samples may leave the model uncertain. After a refit, watch for changes in the forecast.
+
+**Offline preview** — Extract the dev source and open [launch/Quantum.html](launch/Quantum.html) in a browser for a simulated M80 flight. No game connection is required. Press Space to pause or resume, `F` to toggle 4× speed, `→` to skip five seconds, `T` to switch themes and `R` to replay.
+
 ## Run from source
 
 Quit any running instance first. Use Node.js 24 and put Electron 45.8.2 on PATH for the desktop preview.

@@ -108,21 +108,20 @@ test('a fuel page yields immediately to an incoming missile or the boost control
    assert.equal(next.extra.layer?.id,kind==='missile'?'missile':undefined)
  }
 });
-test('a QF crossing during travel survives a long jump and waits for cooldown to finish',()=>{
+test('a QF crossing during travel appears in transit and is never replayed after cooldown',()=>{
  const e=new Motion();let n=0,first=0,lastCool=0,seen=0;
  for(let i=0;i<720;i++){
    // Hold the travel state and a valid fuel reading for over ten seconds.
    const m=sampleFrame(i<64?1600+i:i<364?1708:1862+i-364);
    m.frameSeq=++n;m.resources.h2=60;m.resources.qf=i<110?77:75;
    e.step(m,n*50);const cur=e.sample(n*50).current,page=cur.extra.layer;
-   if(page?.id==='cool')lastCool=n;
-   if(page?.id==='fuel'){
-     if(!first)first=n;
-     assert.equal(page.tank,'qf');assert.equal(page.band,75);
-     assert.equal(cur.v.home,'pilot');assert.equal(cur.v.model.quantum.state,'IDLE');seen++;
+   assert.notEqual(page?.id,'cool');if(cur.extra.cooldown)lastCool=n;
+   assert.notEqual(page?.id,'fuel');
+   if(cur.extra.qFuel){
+     assert.equal(cur.extra.qFuel.band,75);assert.equal(cur.key,'tunnel');seen++;
    }
  }
- assert.ok(lastCool>364);assert.ok(first-lastCool>=12);assert.equal(seen,56)
+ assert.ok(lastCool>364);assert.equal(seen,42)
 });
 test('shield rings use real face order, group hits and cap residence at 3.2s',()=>{
  for(const [faces,ix,face] of [[[94],0,'ALL'],[[93,93],1,'REAR'],[[95,96,97,98],2,'LEFT'],[[95,96,97,98],3,'RIGHT']]){
@@ -202,9 +201,10 @@ test('220s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
   // Coupling and proximity now leave the primary instrument in place.
   assert.notEqual(q?.id,'clutch');
   assert.notEqual(q?.id,'proximity');
-  if(x.clutch?.id==='clutch')seen.add('clutch');
+  if(x.cooldown)seen.add('cool');if(x.clutch?.id==='clutch')seen.add('clutch');
   if(s.v.proxBand)seen.add('proximity');
   if(s.brief.contract?.kind==='advance'&&s.brief.contract.data.objective==='Return to hangar')seen.add('mission');
+  if(s.key==='tunnel'&&s.v.cue!=null)assert.equal(x.qFuel,null);
   if(q?.id==='fuel'&&q!==prior)bands.push([q.tank,q.band]);
   if(s.boost.ready>.75)seen.add('ready');if(s.boost.empty<100)seen.add('empty');
   if(q?.broken)seen.add('breach');if(x.chaff?.after===21)seen.add('decoy');
@@ -212,7 +212,7 @@ test('220s continuous drive, 20 Hz input and 60 Hz animation clock',()=>{
   if(x.ann?.major)seen.add('major');if(x.restore>0)seen.add('restore');
   prior=q;
  }
- assert.deepEqual(bands,[['h2',75],['h2',50],['qf',75],['h2',25]]);assert.deepEqual(modes,['NAV','SCM']);
+ assert.deepEqual(bands,[['h2',75],['h2',50],['h2',25]]);assert.deepEqual(modes,['NAV','SCM']);
  for(const id of 'clock pulse health welcome park lift flight clutch empty ready major hit breach missile decoy weapons proximity hold restore align tunnel planet cool approach land mission pressure oxygen thermal road diagnostics'.split(' '))
   assert.ok(seen.has(id),'Missing '+id);
 });

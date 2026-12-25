@@ -136,7 +136,7 @@ function coupling(s,z){
  const x=910-min(275,metricWidth(status,25,2.5,'B',600))-44;
  isolate(p,()=>{
    rect(536,36,393,47,BG);
-   type(status,910,69,25,e.to?INK:SIGNAL,'right',2.5,600,'B',275);
+   rollStatus(s,z.t,status,910,69,275,e.to?INK:SIGNAL);
    ctx.translate(x,60);ctx.scale(.66,.66);
    for(const j of [-1,1]){
      ctx.save();ctx.translate(j*(11+12*open),0);ctx.rotate((j>0?PI:0)-.60*open);
@@ -206,12 +206,17 @@ function deck(s,z){
     for(const side of [-1,1]){const xx=x+side*sep;let k=sin(PI*free);isolate(k,()=>ln(xx,465.72,xx+side*30*k,465.72,EC,2))}
  }else bottomRule();
  let a=adjustedBase(s,z);
+ const fps=s.brief?.fps;
+ ctx.save();
+ if(fps&&!quiet)ctx.translate(0,9*smo(t-fps.born*.001,0,.435)*(fps.active?1:1-smo(t-fps.exit*.001,0,.36)));
  if(deep&&calm>0)calmFuel(t,50,'Q-FUEL',s.v.model.resources.qf,calm,s.brief.calmAt/1000);
  else if(alert.u>0||alert.restore>0){
    swapDeck(a[0],meter('VELOCITY',numeric(s.v.model.flight.speedMps),'m/s'),0,max(alert.u,alert.restore),t)
  }else if(deep)swapDeck(b[0],a[0],0,smo(q,.125,.733),t);
  else swapDeck(b[0],a[0],0,smo(q,.367,.87),t);
- footSlot(s.l,1,t,0);footSlot(s.l,2,t,0);
+ footSlot(s.l,1,t,0);
+ ctx.restore();ctx.save();ctx.translate(0,12*coolAmount(t,s.extra?.cooldown));
+ footSlot(s.l,2,t,0);
  if(deep){
    const available=smo(q,.559,.956);
    if(calm>0)calmFuel(t,718,'H-FUEL',s.v.model.resources.h2,calm,s.brief.calmAt/1000);
@@ -223,7 +228,7 @@ function deck(s,z){
    const gt=1-smo(q,.096,.403),ht=smo(q,.704,.968);
    clip(696,482,245,124,()=>isolate(gt,()=>{ctx.translate((1-gt)*55,0);footSlot(s.l,3,t,0)}));
    isolate(ht,()=>label('HEADING',718+(1-ht)*24,520,DIM,'left',23,2.4))
- }else footSlot(s.l,3,t,0)
+ }else footSlot(s.l,3,t,0);ctx.restore()
 }
 // A polar split keeps every tick in its own angular sector. Cardinal letters retract;
 // the two halves of the heading index follow the opening towards the rate needles.
@@ -606,6 +611,28 @@ function quadTerrain(s,z,part){
  const v=quiet?u:smo(time,.017,.358)*(1-smo(left,.066,.607));
  if(part!=='readings')warningField(0,26,332.475,75,v,time,pulse,true)
 }
+function coolAmount(t,cue){
+ if(!cue)return 0;
+ if(quiet)return +(cue.end==null);
+ const stop=cue.end==null?t:cue.end*.001;
+ return smo(Math.min(t,stop)-cue.start*.001,0,.36)*(1-smo(t-stop,0,.32))
+}
+function coolRule(t,cue,right=910,y=465.75,room=310){
+ const u=coolAmount(t,cue);if(!u||room<100)return;
+ const k=min(1,room/310);
+ ctx.save();ctx.translate(right,y);ctx.scale(k,k);
+ clip(-310*u,-19,310*u,38,()=>{
+   rect(-310,-17,310,34,BG);
+   const dx=12*(1-u);
+   for(let i=0;i<3;i++){
+     const x=-278+i*15+dx;
+     const glow=quiet?1:.64+.36*sin((t-cue.start*.001)*5+i*1.3);
+     ln(x,-8,x-7,8,color(HAIR,SIGNAL,glow),4)
+   }
+   type('QD COOLDOWN',dx,8.5,24,SIGNAL,'right',2.25,600,'B',221)
+ });
+ ctx.restore()
+}
 function dividerCue(t,q,disableMotion=false){
  const a=t-q.born*.001,release=q.active?-99:t-q.exit*.001;
  if(a<0||!Number.isFinite(a)||!q.active&&release>=.36)return false;
@@ -770,7 +797,8 @@ function draw(h,t,legacy,nav){
    legacy(h,t);
    if(e==='quad'&&b.risk)quadTerrain(s,pilotState(s,t))
  }
- if(b.fps&&!nav&&h.p>=1)dividerCue(t,b.fps)
+ if(b.fps&&!nav&&h.p>=1)dividerCue(t,b.fps);
+ if(!nav&&!e&&!b.risk&&!s.overlay&&s.key==='flight'&&h.p>=1)coolRule(t,s.extra?.cooldown)
 }
 // Paint once, in the top margin of the final logical artboard on both screens.
 // No range, heading or ETA is inferred from the two annunciator levels.
@@ -783,7 +811,7 @@ function proximityBand(s,t,w=W){
  const still=quiet||noFlash,dt=max(0,t-b.start*.001);
  const level=b.major?1:.76,off=b.clear==null?0:t-b.clear*.001;
  const opacity=still?1:1-smo(off,.27,.45);
- const cx=w/2,scale=min(1.05,w/900),y=19;
+ const cx=w/2,scale=min(1.05,w/900),y=15;
  isolate(opacity,()=>{
    if(id==='land')rect(0,0,w,34,BG);
    ctx.translate(cx,0);ctx.scale(scale,1);
@@ -803,5 +831,5 @@ function proximityBand(s,t,w=W){
 }
 const legacy=stage;
 stage=(h,t,nav)=>draw(h,t,legacy,nav);
-return {draw,proximityBand,swapDeck,frame,pilotState,quadTerrain,dividerCue,rightPanel,tickSource,deck,normalSpeed,protectedRail,flightLabel,deckSplit,adaptiveDeck,adjustedBase};
+return {draw,coolRule,coolAmount,proximityBand,swapDeck,frame,pilotState,quadTerrain,dividerCue,rightPanel,tickSource,deck,normalSpeed,protectedRail,flightLabel,deckSplit,adaptiveDeck,adjustedBase};
 })();

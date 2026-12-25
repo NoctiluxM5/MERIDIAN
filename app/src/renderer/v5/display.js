@@ -16,6 +16,11 @@ function strokeBridge(old,s,t,p){
   }
   return
  }
+ let marks;
+ if(key==='align'&&old?.alignSource!=null){
+   const time=old.alignSource/1000,f=FlightUI.frame(old,time),z=FlightUI.pilotState(f,time);
+   if(z.q)marks=FlightUI.tickSource(f,z,1-soft(p,0,.28))
+ }
  const linear=key==='contact'&&prev==='landing'||key==='park'&&prev==='contact';
  const drift=key==='health'||prev==='health';
  for(let i=0;i<COUNT;i++){
@@ -26,7 +31,7 @@ function strokeBridge(old,s,t,p){
      const bearing=-41;
      return mod(index+round(((node.v.model.flight.heading||0)+bearing)*COUNT/360),COUNT);
    };
-   const a=form(old,t,phase(old,s,i)),b=form(s,t,phase(s,old,i));
+   const a=marks?.[i]||form(old,t,phase(old,s,i)),b=form(s,t,phase(s,old,i));
    if(a.opacity<.001&&b.opacity<.001)continue;
    const f=i/(COUNT-1);
    const lag=linear?0:drift?.13*f:.18*f;
@@ -92,16 +97,20 @@ function instrumentPanel(history,t){
     const danger=ss.v.alarms[0];
     let txt=l.status,hot=ss.key==='flight'&&ss.boost?.held||l.alarm||l.complete||l.prep||l.contact||ss.key==='eva'||ss.key==='systems'&&danger;
     if(danger&&criticalAlertsBy(ss.v.alarms)&&!['health','missile','hull'].includes(ss.key)){txt=ss.v.alarms.slice(0,2).join('   /   ');hot=true}
+    if(!danger&&['align','tunnel'].includes(ss.key)&&qtFuelStrip(ss,t,910,58,1))return;
+    if(ss.key==='tunnel'&&!danger)return quantumStatus(ss,t,910,69,453,INK);
+    if(ss.key==='flight'&&!old&&!danger)return rollStatus(ss,t,txt,910,69,416,hot?SIGNAL:INK);
     type(txt,910,69,25,color(hot?SIGNAL:INK,WHITE,white),'right',2.5,600,'B',453)
  };
- if(old&&a.status===b.status)status(s,b);else pairDraw(status,.08,34,[428,28,500,61]);
+ if(old&&s.v.estimate&&old.v.estimate&&['align','tunnel'].includes(k)&&['align','tunnel'].includes(prev))status(s,b);
+ else if(old&&a.status===b.status)status(s,b);else pairDraw(status,.08,34,[248,28,680,61]);
  if(k==='planet'&&old?.key==='tunnel')isolate(1-soft(p,0,.25),()=>dialFace({...old,key:'closing',v:{...old.v,cue:null}},t));
  strokeBridge(old,s,t,p);
  if(k==='planet')orbital(s,t,p,true);
  if(k==='tunnel')dialFace(s,t);
  if(old&&prev==='planet')isolate(1-soft(p,0,.57),()=>orbital(old,t,1,true));
  jet(s,t,old,p);
- if(old)isolate(1-soft(p,.05,.47),()=>ornament(old,t));
+ if(old&&old.alignSource==null)isolate(1-soft(p,.05,.47),()=>ornament(old,t));
  isolate(soft(p,.48,1),()=>ornament(s,t));
  const main=(ss,l)=>primary(ss,l,t,white);
  if((k==='health'&&prev==='pulse')||(k==='pulse'&&prev==='health'))main(s,b);
@@ -141,7 +150,7 @@ function instrumentPanel(history,t){
    else pairDraw(draw,.055*i,62,[30,434,906,174])
  }
  if(old&&(a.prep||a.tunnel||a.complete)||b.prep||b.tunnel||b.complete){
-   pairDraw((ss,l)=>specialFooter(ss,l,t),0,40,[36,467,892,140])
+   pairDraw((ss,l)=>specialFooter(ss,l,t),0,40,[36,467,892,156])
  }
 }
 
@@ -159,5 +168,6 @@ function stage(history,t){
    return
  }
  instrumentPanel(history,t);
+
  if(o?.kind==='welcome')welcomePlate(s,t,o);
 }

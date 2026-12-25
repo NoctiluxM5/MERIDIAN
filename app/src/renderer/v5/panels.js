@@ -45,7 +45,7 @@ function content(s,t){
   case 'park':return page('FLIGHT','LANDED','ON GROUND',0,'m/s',[headg,shield,hull,fuel],{park:true});
   case 'flight':{
     const coupled=s.extra?.coupled??f.ifcs.coupled;
-    const state=s.boost?.limit?'BOOST LIMITED':s.boost?.held?'BOOST ACTIVE':q.state==='COOLDOWN'?'COOLDOWN':v.dial==='calibration'?(ready?'CALIBRATED':'CALIBRATION '+numeric(q.calibration*100)+'%'):
+    const state=s.boost?.limit?'BOOST LIMITED':s.boost?.held?'BOOST ACTIVE':v.dial==='calibration'?(ready?'CALIBRATED':'CALIBRATION '+numeric(q.calibration*100)+'%'):
       x.gear==='DEPLOYED'?'GEAR DEPLOYED':f.ifcs.cruise?'CRUISE':coupled==null?'':coupled?'COUPLED':'DECOUPLED';
     return page('FLIGHT',mode+(state?'   /   '+state:''),'',numeric(f.speedMps),'m/s',standard,{speed:true,nav})
   }
@@ -56,7 +56,7 @@ function content(s,t){
   case 'weapons':return page('COMBAT',v.home==='gunner'?'TURRET':shorten(m.weapons.preset||('GROUP '+(finite(m.weapons.groupIndex)?m.weapons.groupIndex+1:'--')),24).toUpperCase(),'WEAPONS READY',
    m.weapons.available===false?'--':activeBank(m.weapons).filter(w=>w.ready).length,'',attack,{count:activeBank(m.weapons).length});
   case 'missile':return page('COMBAT','MISL','INCOMING','','',attack,{words:['MISSILE','INBOUND'],alarm:true});
-  case 'align':return page('QUANTUM',qf,ready?'CALIBRATED':q.spool<q.calibration?'SPOOLING':'CALIBRATING','','',[],{words:splitName(q.dest||'QUANTUM DRIVE'),prep:true});
+  case 'align':return page('QUANTUM',numeric(f.speedMps)+' m/s   /   '+numeric(d.shield)+'% SHIELD',ready?'READY':q.spool<q.calibration?'SPOOLING':'CALIBRATING','','',[],{words:splitName(q.dest||'QUANTUM DRIVE'),prep:true});
   case 'tunnel':return page('QUANTUM',qf,'','','',[],{tunnel:true});
   case 'planet':return page('QUANTUM',qf,'ARRIVED','','',[],{words:splitName(v.notice?.target||'ROUTE COMPLETE'),complete:true});
   case 'ended':return page('QUANTUM',mode,'ROUTE UNCONFIRMED','','',[velocity,headg,fuel,boost],{words:['QT','ENDED']});
@@ -71,7 +71,7 @@ function content(s,t){
   case 'mission':return page('CONTRACT','OBJECTIVE UPDATED','NEXT OBJECTIVE','','',[meter('COMPLETED',m.contract.completed),meter('TOTAL',m.contract.total),hp,oxygen],{words:splitName(m.contract.objective||'OBJECTIVE UPDATED')});
   case 'diagnostics':{
     const a=m.telemetry;
-    return page('PERFORMANCE','GAME   /   DEBUG','CLIENT FPS',numeric(a.fps),'',[meter('SERVER FPS',numeric(a.serverFps)),meter('PING',numeric(a.ping),'ms'),meter('LOSS',numeric(a.packetLoss,1),'%'),meter('GAME FRAME',numeric(a.frameTime>0?a.frameTime:a.fps>0?1000/a.fps:null,1),'ms')])
+    return page('PERFORMANCE','GAME   /   DEBUG','CLIENT FPS',numeric(a.fps),'',[meter('SERVER FPS',numeric(a.serverFps>0?a.serverFps:null)),meter('PING',numeric(a.ping),'ms'),meter('LOSS',numeric(a.packetLoss,1),'%'),meter('GAME FRAME',numeric(a.frameTime>0?a.frameTime:null,1),'ms')])
   }
  }
 }
@@ -173,6 +173,7 @@ function specialFooter(s,l,t){
     type(value,248,525,37,INK,'left',-.45,500,'B',485);
    }
    if(p!==null){
+    if(!l.complete&&qtTrack(s,t,p,50,910,562,608,525))return;
     type((l.complete?100:min(99,floor(p*100)))+'%',910,525,43,INK,'right',.3,500);
     progressLine(50,575,860,p,SIGNAL);dot(50,577,6,SIGNAL);dot(910,577,6,l.complete?SIGNAL:MID);
     dot(50+p*860,577,12,BG);dot(50+p*860,577,8,SIGNAL)
@@ -232,7 +233,7 @@ function ornament(s,t,amount=1){
    }
  }else if(k==='diagnostics'){
    label('FRAME TIME',483,158,METAL,'left',24,2.1);
-   ln(479,245,908,245,SIGNAL,2.4);rect(672,199,240,40,BG);label('TARGET 16.7 ms',902,230,SIGNAL,'right',21,1.5)
+   ln(479,245,908,245,SIGNAL,2.4);rect(615,199,297,40,BG);label('60 FPS REF · 16.7 ms',902,230,SIGNAL,'right',21,1.5)
  }else if(k==='mission'){
    const a=-3.15+2.88*soft(d,.21,1.25);
    for(const j of [-3.15,-.27,a]){

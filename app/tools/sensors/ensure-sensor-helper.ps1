@@ -1,7 +1,13 @@
 # Ensure the read-only elevated sensor bridge is alive.
 # It writes tools\sensors\runtime\sensor-live.json once per second with CPU temp / package power / CPU fan RPM.
 # The bridge only reads sensors. It does not change fan curves, clocks, voltages or any firmware setting.
-$ErrorActionPreference = 'Continue'
+param([int]$OwnerId = 0)
+$ErrorActionPreference = 'Stop'
+if ($OwnerId) {
+    $owner = Get-Process -Id $OwnerId -ErrorAction SilentlyContinue
+    if (!$owner) { exit 6 }
+    $null = $owner.Handle
+}
 $runtime = Join-Path $PSScriptRoot 'runtime'
 $exe = Join-Path $runtime 'SensorBridge.exe'
 $live = Join-Path $runtime 'sensor-live.json'
@@ -37,7 +43,15 @@ if (-not (Test-Path -LiteralPath $exe)) {
 
 try {
     # A single Windows UAC confirmation is needed after reboot / first launch.
-    Start-Process -FilePath $exe -Verb RunAs -WindowStyle Hidden | Out-Null
+    $owned = Start-Process -FilePath $exe -WorkingDirectory $runtime -Verb RunAs -WindowStyle Hidden -PassThru
+    if ($OwnerId) {
+        # Bind shutdown to this exact child. Never signal a pre-existing helper.
+        $owner.WaitForExit()
+        if (!$owned.HasExited) {
+            [IO.File]::WriteAllText((Join-Path $runtime 'sensor-stop.flag'), 'stop')
+        }
+        exit 0
+    }
 } catch {
     Write-Host 'Elevation was not confirmed. Monitor still runs; CPU temp/power/fan show -- until the sensor helper is allowed.'
     exit 4

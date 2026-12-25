@@ -89,7 +89,7 @@ class HorizonTrack {
    const layer=motion.cues.instrument.layer(now)?.id||motion.cues.page?.id;
    const ann=motion.cues.ann;
    const blocked=v.proxBand||v.arrivalBlocked||motion.adaptive?.current?.risk||
-     motion.overlay||motion.thrust.down||layer&&!['cool'].includes(layer)||m.flight?.boost?.engaged||
+     motion.overlay||motion.thrust.down||layer||m.flight?.boost?.engaged||
      (v.home==='pilot'&&!nowFlying)||v.alarms.some(a=>/^(MISSILE|HULL |HP )/.test(a));
    const unsafe=blocked||ann?.major;
    // A blocked *pending* welcome may qualify again after a fresh dwell.
@@ -107,16 +107,9 @@ class HorizonTrack {
    }
    if(HorizonTrack.port(this.active?.nav)&&!HorizonTrack.canShow(motion.adaptive?.current?.mode,this.active.nav,m))this.active=null;
    if(unsafe){
-     // With no reliable pre-jump baseline, show THR. A brief carry-over
-     // from the tunnel need not consume an as-yet unseen exit. Keep the
-     // original deadline. No other threat can defer or replay a notice.
      const n=v.notice;
-     const wait=!blocked&&n&&this.arrivalAt!==n.start&&now-n.start<1250&&
-       ann?.keys.length===1&&ann.keys[0]==='THR'&&(this.tunnel||this.trip)?.v.alarms.includes('THR');
-     if(!wait){
-       if(n?.id==='planet'||n?.showExit)this.arrivalAt=n.start;
-       this.trip=null
-     }
+     if(n?.id==='planet'||n?.showExit)this.arrivalAt=n.start;
+     this.trip=null;
      this.active=this.next=this.pending=this.cross=null
    }
    if(!fresh)return;
@@ -136,27 +129,21 @@ class HorizonTrack {
      const recent=this.trip&&now-this.trip.exit<=900;
      this.play({...this.cross,trip:recent?this.trip:null},recent?this.trip.exit:now,5050);
      this.pending=this.cross=this.next=null;
-     motion.cues.pendingCool=false;
-     if(motion.cues.page?.id==='cool')motion.cues.page=null;
    }
-   if(this.active?.kind==='system'){
-     if(motion.cues.page?.id==='cool')motion.cues.page=null;
-     motion.cues.pendingCool=false;return
-   }
+   if(this.active?.kind==='system')return;
    const n=v.notice,checking=key==='ended'&&n?.showExit;
    const confirmed=key==='planet'&&n?.id==='planet';
    if((checking||confirmed)&&this.arrivalAt!==n.start){
      this.arrivalAt=n.start;
      this.play({kind:n.interruption?'interrupt':checking?'exit':'arrival',target:n.target,
-       interruption:n.interruption,trip:this.trip},n.start,n.end-n.start-300)
+       interruption:n.interruption,awaitPlace:confirmed&&!n.target,trip:this.trip},n.start,n.end-n.start-300)
    }else if(confirmed&&n.verified&&this.active?.kind==='exit'&&this.active.start===n.start){
      // Do not reopen an exit after an alert or replay the release animation.
      this.active={...this.active,kind:'arrival',end:n.end-300,verified:true}
    }
+   if(confirmed&&n.target&&this.active?.kind==='arrival'&&this.active.start===n.start&&!this.active.target)
+     this.active.target=n.target;
    if((!confirmed&&this.active?.kind==='arrival')||(!checking&&['exit','interrupt'].includes(this.active?.kind)))this.active=null;
-   // Cooldown remains live in the heading bar. Do not immediately cover
-   // the freshly restored flight instruments with another full-screen cue.
-   if(this.active?.kind==='interrupt'&&m.quantum?.state==='COOLDOWN')motion.cues.pendingCool=false;
    this.locations(m.nav,now);
    // Reuse the existing exit wipe only when both events are already confirmed.
    // A late site, cooling drive, or unsafe approach uses normal routing.

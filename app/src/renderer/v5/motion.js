@@ -256,11 +256,11 @@ class Motion {
      key=model.context.menuOpen&&model.telemetry?.fps?'diagnostics':'pulse';
    }else if(v.home==='pilot'){
      if(v.dial==='calibration')this.armTime??=now;
-     // Real ALIGNING can outlast the insert by a few hundred milliseconds.
-     // Use a bounded grace period on the explicit state only. Do not extend
-     // the timeout for an idle, charged drive, or reopen an expired insert.
-     const explicit=this.active==='align'&&model.quantum?.state==='ALIGNING';
-     const keepPrep=v.dial==='calibration'&&now-this.armTime<(explicit?6200:5200);
+     const signal=model.quantum;
+     const named=!!signal?.dest&&!/^NO (JUMP|TARGET)/i.test(signal.dest);
+     const tracking=named&&(signal.state==='ALIGNING'||signal.spool>=.995&&signal.calibration>=.995);
+     const keepPrep=v.dial==='calibration'&&!v.arrivalBlocked&&!v.proxBand&&
+       (tracking||now-this.armTime<(signal?.state==='ALIGNING'?6200:signal?.calibration>=.995&&signal?.spool>=.995?7400:5200));
      key=v.dial==='park'?'park':v.dial==='approach'?'landing':keepPrep?'align':'flight';
 
      if(this.overlay?.kind==='welcome'&&(model.flight.boost.engaged||key==='align'||key==='landing'))this.overlay=null
@@ -303,12 +303,26 @@ class Motion {
    // The split tunnel is a single overlay on the live instrument. When it
    // finishes or is preempted there is no legacy "ended" layer to unwind.
    if(key==='ended'&&n?.interruption)key=base;
+   if(accepted&&key==='flight'&&this.active==='flight'&&!v.stale&&!v.alarms.length&&!this.overlay&&prev&&!prev.stale&&old){
+     const label=m=>[m.flight.masterMode,m.flight.ifcs?.coupled,m.flight.ifcs?.cruise,m.context.gear].join('|');
+     if(label(model)!==label(old)){
+       const prior=this.header;
+       this.header={start:now,v:prev,boost:this.lastThrust,coupled:old.flight.ifcs?.coupled,
+        offset:prior?1-EASE(0,215,now-prior.start):0}
+     }
+   }else if(key!=='flight'||v.stale||v.alarms.length||this.overlay)this.header=null;
    if(key!==this.active){
      const exiting=key===base&&['planet','ended','health','hit','mission','hull','contact','missile','weapons'].includes(this.active);
      let duration=exiting?300:key==='planet'?570:key==='hit'?265:key==='health'?288:key==='tunnel'?720:key!==base?362:704;
      if(v.stale||key==='clock')duration=360;
      this.previous=this.active&&prev?{key:this.active,v:prev,at:this.started,beats:this.beats,boost:this.lastThrust,g:this.lastG}:null;
      const prior=this.handoff(key,v,now);
+     const face=this.presented;
+     if(key==='align'&&this.active==='flight'&&face?.current.key==='flight'&&
+        face.current.adaptive&&!face.current.overlay&&!face.current.extra.layer&&
+        !face.current.horizon&&!face.current.brief.risk&&now-face.time<250){
+       this.previous={...face.current,alignSource:face.time}
+     }
      if(prior){
        this.previous=prior;
        duration={load:1140,direct:210,blend:395,pulse:820,fire:840}[prior.transfer]
@@ -338,13 +352,15 @@ class Motion {
    const current={key:this.active,v,at:this.started,beats:this.beats+(now-this.last)*.001*(v.model?.vitals?.heartRate||0)/60,
       g:this.g,boost:this.thrust.sample(now),overlay:this.overlay&&now<this.overlay.end&&!v.stale?this.overlay:null};
    const extra=this.cues.sample(now,v,current.boost);
-   current.extra=extra;current.boost=extra.boost;
+   if(this.header&&now>=this.header.start&&now-this.header.start<215)current.header={...this.header,time:now/1000};current.extra=extra;current.boost=extra.boost;
    current.adaptive=v.home==='pilot'&&!v.stale&&this.adaptive&&now-this.adaptive.last<500 ?
      this.adaptive.current:null;
    if(v.model&&!valid(v.model.flight.heading)&&valid(extra.lastHeading))
      current.v={...v,model:{...v.model,flight:{...v.model.flight,heading:extra.lastHeading}}};
    current.brief=this.brief.sample(current,now,this.adaptive,this.cues.instrument);
    current.horizon=this.horizon?.read(current,now);
+   const arrived=v.cabin?.arrival;
+   if(arrived&&arrived.end>now&&!current.horizon&&!v.stale&&!v.alarms.length&&!current.overlay&&!current.brief?.life&&!current.brief?.risk)current.horizon=arrived;
    if(!this.previous&&!current.v.stale&&current.v.model)this.presented={current,time:now};
    return {current,old:this.previous,p:this.previous?Math.min(1,Math.max(0,(now-this.started)/this.dur)):1}
  }

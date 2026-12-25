@@ -69,7 +69,7 @@ function standbyName(t){
 function frameSample(m,ms){
  signals.last=ms;signals.phase=m.context?.game;
  const stats=m.telemetry;
- const val=stats?.frameTime>0?stats.frameTime:stats?.fps>0?1000/stats.fps:null;
+ const val=stats?.frameTime>0?stats.frameTime:null;
  const a=signals.frames;
  if(a.length&&ms-a.at(-1).at>500)a.length=0;
  a.push({ms:val,at:ms});

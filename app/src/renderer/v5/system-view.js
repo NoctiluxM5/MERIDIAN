@@ -219,7 +219,7 @@ function ornament(s,t,amount=1){
  if(k==='clock'){
    const a=dialState.time*TAU/60;
    const sec=mod(dialState.time,60),n=floor(sec);
-   roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,245,47,INK,10.4,10);
+   roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,244.5,47,INK,10.4,10);
    Meridian.secondsTrail(ctx,746,268,a,SIGNAL);
    dot(...mp(746,268,a,168),7,SIGNAL);
  }}
@@ -339,10 +339,10 @@ function present(s,time){
  const server=read(s.serverFps,9999);
  const v={server:server>0?server:null,serverLow:s.serverLow===true,u:a.map(integer),loads:a,gb:fixed(used),ramCap:String(integer(cap)),free:fixed(cap&&used!=null?max(0,cap-used):null),
  vr:fixed(gUse!=null?gUse/1024:null),vrCap:String(integer(gMax?gMax/1024:null)),fps:integer(a[3]),
- low:integer(read(s.lowFps,9999)),ms:fixed(read(s.frameMs,2000)),freq,
+ low:integer(read(s.lowFps,9999)),ms:fixed((s.frameMs>0?read(s.frameMs,2000):null)),freq,
  power:[s.cpuPowerW,s.gpuPowerW].map(x=>integer(read(x,5000))),
  temp:[s.cpuTempC,s.gpuTempC].map(x=>integer(read(x,200)))};
- return {time,v,ms:read(s.frameMs,2000),a}
+ return {time,v,ms:(s.frameMs>0?read(s.frameMs,2000):null),a}
 }
 const blank=present({},-1000);
 function sample(s){
@@ -383,7 +383,7 @@ function config(e={}){
    board=e.suite; if(board==='sc')active=null
  }
  if(typeof e.pin==='boolean')pin=e.pin;
- if(e.visible===false){forgetReadings();active=null;rows.length=0;latestAt=fpsSeen=-1e5}
+ if(e.visible===false){handover=null;previousKind='';forgetReadings();active=null;rows.length=0;latestAt=fpsSeen=-1e5}
 }
 function start(t){
  if(!sharedClock)forgetReadings();
@@ -2170,38 +2170,60 @@ function clockSlot(i,capacity,curve=true){
  return true
 }
 
-function before(canvas,ms,on,urgent,standby=false){
- // A change of ownership between identical clock poses needs no snapshot.
- const continuous=standby&&sharedClock;
- sharedClock=standby;
- if(continuous&&previousKind!==on)handover=null;
- if(!continuous&&previousKind!==''&&previousKind!==on&&!urgent&&!quiet){
-  handover=document.createElement('canvas');handover.width=canvas.width;handover.height=canvas.height;
-  handover.getContext('2d').drawImage(canvas,0,0);passAt=ms
+let joinDuration=330,prevWidth=0,prevHeight=0,previousFace='';
+function before(canvas,ms,on,urgent,standby=false,history,face){
+ const s=history?.current,v=s?.v,b=s?.brief;
+ const kind=face?nameOfPose(face):s?.overlay?.kind||b?.life?.phase||b?.gun&&'gun'||b?.contract&&'mission'||
+    s?.extra?.layer?.id||s?.horizon?.kind||s?.key||(on?'systemPanel':'instrument');
+ const prior=previousKind;
+ const resized=prevWidth!==canvas.width||prevHeight!==canvas.height;
+ const recovery=kind==='RESPAWN'&&!v?.proxBand&&!v?.alarms?.length&&!b?.risk&&!b?.fc?.threat&&!s?.overlay;
+ const priority=urgent&&!recovery||v?.stale||s?.extra?.ann?.major||b?.fc?.hit?.end>ms||
+    ['pressure','thermal','oxygen','missile','health','hull','quad','DOWNED','DEAD'].includes(kind);
+ const continuous=standby&&sharedClock||on&&face?.a===previousFace&&face.u<1;
+ sharedClock=standby;previousFace=face?.b||'';previousKind=kind;prevWidth=canvas.width;prevHeight=canvas.height;
+ if(priority||quiet||resized||ms<passAt||['arrival','exit','interrupt','system'].includes(kind)){
+    handover=null;return
  }
- if(urgent||quiet)handover=null;
- previousKind=on
+ if(!prior||prior===kind)return;
+ const crew=['gun','mission','DOWNED','DEAD','RESPAWN'];
+ const monitor=['performance','combined','cpu','gpu','ram','systemPanel'];
+ const special=crew.includes(prior)||crew.includes(kind)||monitor.includes(prior)||on||
+   kind==='land'||prior==='interrupt'||kind==='align'&&prior!=='tunnel'||kind==='tunnel'&&prior!=='align'||prior==='tunnel'||
+   prior==='clock'&&kind!=='pulse'||kind==='clock'&&prior!=='pulse';
+ if(continuous||prior==='align'&&kind==='tunnel'||prior==='pulse'&&kind==='gun'||
+    !special&&(!handover||ms-passAt>=joinDuration)){handover=null;return}
+ // The source is the last composited frame, including an interrupted sweep.
+ // Never keep a chain of snapshots or pause the incoming instrument.
+ const snapshot=document.createElement('canvas');
+ snapshot.width=canvas.width;snapshot.height=canvas.height;
+ snapshot.getContext('2d').drawImage(canvas,0,0);
+ handover=snapshot;passAt=ms;joinDuration=kind==='tunnel'||kind==='land'||kind==='align'?235:crew.includes(prior)?350:310
 }
 function after(canvas,ms){
  if(!handover)return;
- const t=cl((ms-passAt)/440);
- const w=canvas.width,h=canvas.height;
+ const t=cl((ms-passAt)/joinDuration),w=canvas.width,h=canvas.height;
  if(t>=1||handover.width!==w||handover.height!==h){handover=null;return}
- // Desktop calls this as its last layer inside the saved 3:2 flight clip.
- // Pop that clip for the whole viewport, balancing the player's final restore.
- // Mobile has already restored its viewport before entering this function.
- if(typeof fitOriginal==='function'&&w*H!==h*W){
-  ctx.restore();ctx.save()
- }
+ if(typeof fitOriginal==='function'&&w*H!==h*W){ctx.restore();ctx.save()}
  ctx.save();
  try{
   ctx.resetTransform();
-  ctx.globalAlpha=1;
-  if(t<.5)ctx.drawImage(handover,0,0);
-  // One opaque face at a time. Only the midpoint is pure theme paper.
-  // Ease at the two ends without lingering on the background.
-  ctx.globalAlpha=1-sin(abs(2*t-1)*PI*.5);
-  ctx.fillStyle=BG;ctx.fillRect(0,0,w,h)
+  // Stagger the three instrument rows. Feather only the moving boundary,
+  // leaving text on either side at normal contrast.
+  const cuts=[0,Math.round(h*.16),Math.round(h*.73),h];
+  for(let i=0;i<3;i++){
+    const y=cuts[i],height=cuts[i+1]-y;
+    const u=smo(t,i*.055,.89+i*.055),span=Math.max(5,Math.round(w*.068));
+    const x=Math.round((w+span)*u)-span;
+    let left=Math.max(0,x);
+    for(let j=1;j<=8&&left<w;j++){
+      const end=cl(Math.round(x+span*j/8),0,w);
+      if(end>left){ctx.globalAlpha=(j-.5)/8;ctx.drawImage(handover,left,y,end-left,height,left,y,end-left,height)}
+      left=end
+    }
+    ctx.globalAlpha=1;
+    if(left<w)ctx.drawImage(handover,left,y,w-left,height,left,y,w-left,height)
+  }
  }finally{ctx.restore()}
 }
 // Offline rehearsal uses exactly the same pose and numeral state as this renderer.
@@ -2228,7 +2250,7 @@ function rehearsal(event,frame,preset,w,h){
  }
  lastReel=at
 }
-return {sample,config,select,draw,before,after,preview,timeline,animate,nameOfPose,resolve,clockSlot,
+return {get joining(){return !!handover},sample,config,select,draw,before,after,preview,timeline,animate,nameOfPose,resolve,clockSlot,
  rehearsal,prepareFrame,resetPreview:forgetReadings,
  demoAt:t=>liveDemo?.pose(t,'a'),
  get cues(){return liveDemo?.events.map(e=>({name:e.from+'-'+e.key,frames:round((e.duration||0)*60)}))||[]}, 
