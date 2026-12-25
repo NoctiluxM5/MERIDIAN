@@ -399,7 +399,7 @@ function updateTray(){
  if(!tray||closing)return;
  if(firstRun){
   const cn=defaultLanguage()==='zh-CN';
-  tray.setToolTip('MERIDIAN FULL 1.6.0-dev');
+  tray.setToolTip('MERIDIAN 1.6.0-dev');
   tray.setContextMenu(Menu.buildFromTemplate([{label:cn?'启动设置…':'Setup…',click:ensurePanel},{type:'separator'},{label:cn?'退出':'Quit',click:()=>app.quit()}]));
   return
  }
@@ -413,7 +413,7 @@ function updateTray(){
  const zh=trayLanguage()==='zh-CN';
  const route=(label,value,lock=false)=>({label,checked:!demo&&suite===value&&pin===lock,type:'radio',click:()=>setSuite(value,lock)});
  const entries=[
-  {label:name+'  FULL   /   '+text[state]+'   ·   '+where,enabled:false},
+  {label:name+'   /   '+text[state]+'   ·   '+where,enabled:false},
   {label:subtitle(text),enabled:false},
   {type:'separator'},
   {label:zh?'仪表设置…':'Dashboard settings…',click:ensurePanel},
@@ -431,7 +431,7 @@ function updateTray(){
     ...opts.map((d,i)=>({label:text.display+' '+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
        type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
   ]},
-  {label:zh?'仪表模式  /  FULL':'Dashboard  /  FULL',submenu:[
+  {label:zh?'仪表模式':'Dashboard',submenu:[
     route(zh?'自动 · 星际公民优先':'Auto · Star Citizen first','auto'),
     route(zh?'仅星际公民':'Star Citizen only','sc'),
     route(zh?'仅性能 · 自动待机':'System · automatic standby','system'),
@@ -580,7 +580,7 @@ function ensurePanel(){
  const w=new BrowserWindow({frame:false,width,height,useContentSize:true,show:false,minWidth:Math.min(610,width),minHeight:Math.min(450,height),
   x:area.x+Math.max(0,Math.round((area.width-width)/2)),
   y:area.y+Math.max(0,Math.round((area.height-height)/2)),
-  title:'MERIDIAN FULL 1.6.0-dev',resizable:true,maximizable:true,autoHideMenuBar:true,
+  title:'MERIDIAN 1.6.0-dev',resizable:true,maximizable:true,autoHideMenuBar:true,
   icon:path.join(root,'assets','icon.ico'),backgroundColor:windowPaper(),
   webPreferences:{...webPreferences('setup-preload.cjs'),backgroundThrottling:true}});
  panel=w;secureWindow(w);

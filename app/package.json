@@ -4,7 +4,7 @@
   "version": "1.6.0-dev",
   "private": true,
   "license": "Apache-2.0",
-  "description": "MERIDIAN FULL · Flight and performance dashboards",
+  "description": "MERIDIAN · Flight and performance dashboards",
   "main": "src/main.cjs",
   "dependencies": {
     "@grpc/grpc-js": "1.14.7",

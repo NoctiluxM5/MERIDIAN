@@ -12,7 +12,7 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "CompanyName", "MERIDIAN"
-   VALUE "FileDescription", "MERIDIAN FULL 1.6.0-dev"
+   VALUE "FileDescription", "MERIDIAN 1.6.0-dev"
    VALUE "FileVersion", "1.6.0.0"
    VALUE "InternalName", "MERIDIAN"
    VALUE "OriginalFilename", "MERIDIAN.exe"

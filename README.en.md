@@ -1,8 +1,8 @@
 [简体中文](README.md) · [dev](https://github.com/NoctiluxM5/MERIDIAN/tree/dev) · [Contributing](CONTRIBUTING.md) · [Stable downloads](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)
 
-# MERIDIAN FULL · 1.6.0-dev
+# MERIDIAN · 1.6.0-dev
 
-This development branch tracks 1.6, starting from FULL P3.6. Windows testing is in progress. For everyday use, see the [stable guide](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.en.md).
+This branch tracks MERIDIAN 1.6. Three editions are planned. One includes all features, one offers just the basic standby screen, and one focuses exclusively on performance monitoring. Windows testing is in progress. For everyday use, see the [stable guide](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.en.md).
 
 ![MERIDIAN · Origin 400i](docs/horizon/horizon.gif)
 

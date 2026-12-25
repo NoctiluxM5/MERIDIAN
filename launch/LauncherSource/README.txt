@@ -1,4 +1,4 @@
-MERIDIAN FULL 1.6.0-dev  /  Windows x64 launcher  /  Apache-2.0
+MERIDIAN 1.6.0-dev  /  Windows x64 launcher  /  Apache-2.0
 
 Source for the native bootstrap. Build from this directory with a MinGW-w64 x64 toolchain.
 The .rc provides equivalent Windows resources. Compilers and linkers can produce different binary layouts.

@@ -3,7 +3,7 @@ const form=document.getElementById('form'),input=document.getElementById('key'),
 const zh=location.hash.startsWith('#zh-CN'),tr=(en,cn)=>zh?cn:en;
 if(zh){
  document.documentElement.lang='zh-CN';
- document.title='MERIDIAN FULL 1.6.0-dev · 遥测设置';
+ document.title='MERIDIAN 1.6.0-dev · 遥测设置';
  document.querySelector('h1').textContent='星际公民遥测口令';
  document.querySelector('p').textContent='在游戏选项中打开 Comms, FOIP, VR & Head Tracking，复制游戏遥测口令。请勿输入 RSI 账号密码。';
  input.placeholder='遥测口令';input.setAttribute('aria-label',input.placeholder);

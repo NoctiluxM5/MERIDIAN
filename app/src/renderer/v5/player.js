@@ -66,7 +66,7 @@ function launchTitle(age,scene,landing){
  isolate(1-smo(age,.996,1.253),()=>{
    ctx.translate((w-W*s)/2,(h-H*s)/2);ctx.scale(s,s);
    Meridian.word(ctx,480,356,55,INK,soft(age,.09,.76),2+8*(1-smo(age,.12,.72))+8*smo(age,1,1.29));
-   isolate(soft(age,.44,.79),()=>label(showcase?'1.6.0-dev   DEMO':'FULL   /   1.6.0-dev',480,454,DIM,'center',18,4.2));
+   isolate(soft(age,.44,.79),()=>label(showcase?'1.6.0-dev   DEMO':'1.6.0-dev',480,454,DIM,'center',18,4.2));
  });
  // Cover the stationary mark while its moving instance is in flight.
  ctx.save();

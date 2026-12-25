@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-document.title='MERIDIAN FULL 1.6.0-dev · Motion';
+document.title='MERIDIAN 1.6.0-dev · Motion';
 const $=id=>document.getElementById(id),events=$('event'),pos=$('position');
 const names={stand:'待机',game:'性能',gpu:'GPU',ram:'内存',cpu:'CPU',both:'联合负载'};
 const sizes=['960×640','1920×1280','1024×768','800×480','1920×1080','2560×1080','1080×1920','462×1920'];
@@ -70,7 +70,7 @@ pos.oninput=()=>{toggle(false);paint()};
 $('copy').onclick=async()=>{
  toggle(false);
  const changed=Object.fromEntries(Object.entries(trial()).filter(([k,v])=>v!==base[k]));
- const summary=['FULL 1.6.0-dev',events.value,mode+' @ '+pos.value+'f',$('size').value,$('paper').value,JSON.stringify(changed),'保留… / 调整…'].join('  /  ');
+ const summary=['MERIDIAN 1.6.0-dev',events.value,mode+' @ '+pos.value+'f',$('size').value,$('paper').value,JSON.stringify(changed),'保留… / 调整…'].join('  /  ');
  const result=$('result');result.value=summary;result.hidden=false;result.select();
  try{await navigator.clipboard.writeText(summary);$('tip').textContent='已复制。补充一行感受，就能复现这一帧。'}
  catch{$('tip').textContent='请按 Ctrl+C 复制已选中的参数。'}

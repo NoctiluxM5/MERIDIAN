@@ -1,6 +1,6 @@
-// MERIDIAN Full preview • SYSTEM R7 • renders in the existing canvas and scheduler.
+// MERIDIAN preview • SYSTEM R7 • renders in the existing canvas and scheduler.
 'use strict';
-if(document.title&&!document.getElementById?.('preview'))document.title='MERIDIAN FULL 1.6.0-dev · '+(showcase?'DEMO':'LIVE');
+if(document.title&&!document.getElementById?.('preview'))document.title='MERIDIAN 1.6.0-dev · '+(showcase?'DEMO':'LIVE');
 const SystemDisplay=((ctx)=>{
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,pow=Math.pow,floor=Math.floor,round=Math.round,sqrt=Math.sqrt;
 const PEARL='#FFE5D8',WHITE='#FFFCF7',finite=Number.isFinite;

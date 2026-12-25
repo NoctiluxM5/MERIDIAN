@@ -223,7 +223,7 @@ function language(chinese){
  el('title').textContent=str(s.first?'welcome':'settings');
  HorizonFace.decorate(el('title'));
  el('action').textContent=str(s.first?'go':s.demo?'live':'save');
- document.title='MERIDIAN FULL 1.6.0-dev · '+el('title').textContent;
+ document.title='MERIDIAN 1.6.0-dev · '+el('title').textContent;
  playLabel();fillScreens();reflect();loginLabel();notice()
 }
 async function apply(demo){

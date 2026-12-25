@@ -1,8 +1,8 @@
 [English](README.en.md) · [dev](https://github.com/NoctiluxM5/MERIDIAN/tree/dev) · [参与开发](CONTRIBUTING.md) · [稳定版下载](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)
 
-# MERIDIAN FULL · 1.6.0-dev
+# MERIDIAN · 1.6.0-dev
 
-这里是 1.6 的开发源码，基于 FULL P3.6。Windows 实机测试正在进行。日常使用请前往 [稳定版说明](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.md)。
+这里是 MERIDIAN 1.6 的开发源码。计划提供三个版本：完整版、仅含基础待机屏幕的版本和仅含性能监控的版本。Windows 实机测试正在进行。日常使用请前往 [稳定版说明](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.md)。
 
 ![MERIDIAN · Origin 400i](docs/horizon/horizon.gif)
 

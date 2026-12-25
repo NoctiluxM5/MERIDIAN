@@ -83,7 +83,7 @@ def file_list():
 
 def assemble(base, dest):
     if VERSION.endswith('-dev'):
-        raise ValueError('Development checkout: use npm start in app/. The stable ZIP layout does not include the FULL launcher.')
+        raise ValueError('Development checkout: use npm start in app/. The stable ZIP layout does not include the Windows launcher.')
     if not base.is_file() or base.resolve()==dest.resolve():
         raise ValueError('Use a base ZIP and a distinct destination')
     dest.parent.mkdir(parents=True,exist_ok=True)
