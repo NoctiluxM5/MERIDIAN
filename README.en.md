@@ -1,32 +1,74 @@
-[简体中文](README.md) · [dev](https://github.com/NoctiluxM5/MERIDIAN/tree/dev) · [Contributing](CONTRIBUTING.md) · [Stable downloads](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)
+[简体中文](README.md)　·　[Download stable](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)　·　[Setup guide](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.en.md)　·　[Contribute](CONTRIBUTING.md)
 
-# MERIDIAN · 1.6.0-dev
+# MERIDIAN　·　1.6
 
-This branch tracks MERIDIAN 1.6. We plan to offer two editions. **MERIDIAN** combines Star Citizen flight instruments with performance monitoring. **MERIDIAN Performance** focuses on PC performance monitoring. Both include the standby clock. Windows testing is in progress. For everyday use, see the [stable guide](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.en.md).
+![HORIZON · An Origin 400i crossing the horizon at sunrise](docs/preview-16/horizon.webp)
 
-![MERIDIAN · Origin 400i](docs/horizon/horizon.gif)
+## Just fly.
 
-## What's in development
+How long until you drop out of quantum? How much ground clearance do you have? Which shield took that last hit?
 
-- Track frame times, 1% lows, CPU, GPU and memory load. Pin performance or switch automatically to flight instruments in Star Citizen.
-- Pick a display and theme in the bilingual setup window and scrub through the demo. The packaged Windows app can start at sign-in.
-- Pair a phone or tablet by QR or address and six-digit code. Remember a personal device for up to 30 days. Use a trusted private network because traffic is unencrypted.
-- Top views cover all 192 ship models, including four variants that share silhouettes.
+**By the time you glance over, the answer is already there.**
 
-## Quantum travel
+MERIDIAN is a read-only second display for Star Citizen. There are no buttons on the flight display, no keys to bind and no pages to flip through. Game telemetry tells MERIDIAN when to bring a reading into view and when to give you back your flight instruments.
 
-Desktop and mobile share the same flight model. Current fuel comes from game telemetry. Forecasts update as the remaining distance and drive estimate change.
+[Watch the HORIZON film ↗](https://www.youtube.com/watch?v=xNdNS-euIqo)　·　[Connect a phone ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
 
-| Phase | What to look for |
-| --- | --- |
-| Calibration | **EST. RANGE** shows how far the ship can travel on its current fuel in Gm. Target distance may still be unavailable. |
-| After launch | Once distance is available, **EST. BURN** shows the fuel needed for the rest of the leg as a percentage of tank capacity. **ARRIVAL** shows the predicted fuel level on arrival, or **LOW** if fuel may run out. |
-| In flight | The progress bar tracks **ACCELERATION → CRUISE → APPROACHING**. Short jumps may skip cruise. Leave the seat to see a thin ETA strip at the top of the cabin view. Sit back down to resume the full display. |
-| Arrival | An expired timer alone cannot trigger arrival. If the target name is blank, the display tries to use the actual location. Drive cooldown moves to a compact bar at the bottom. |
+> **1.6 development preview**　This branch tracks `1.6.0-dev`. Windows testing is underway. For everyday use, download the [latest stable release](https://github.com/NoctiluxM5/MERIDIAN/releases/latest).
 
-**Reading the drive estimate** — The display filters 59 drive profiles by size and compares distance over time. On an M80, for example, `STOCK` means the factory configuration, `~ XL-1` is an estimate from a previous leg, and `XL-1` indicates a match on this leg. Short jumps or sparse samples may leave the model uncertain. After a refit, watch for changes in the forecast.
+## Take your seat
+
+<p align="center"><img src="docs/preview-16/fleet.webp" width="510" alt="Boarding a Fury, Carrack, Javelin and the Executive Editions of the 600i and F8C"></p>
+
+From the Fury to the Javelin, the silhouette and lettering scale to fit the ship. The 600i and F8C Executive Editions each get a welcome of their own. The library covers 192 models, including four variants that share a silhouette with a sibling.
+
+Take a turret seat and the display changes jobs with you. Fire control brings the active weapon group, ammunition and firing mode into view.
+
+| Gunner station | Fire control |
+| :---: | :---: |
+| ![Idris-M turret station](docs/horizon/gunner.png) | ![Weapon group and ammunition](docs/horizon/fire-control.png) |
+
+## How much fuel will you have when you arrive?
+
+During calibration, see how far you can go on the fuel in your tank. Once the jump begins and distance data comes in, the same strip shows what the rest of the trip will cost and what you’ll have left. **The game reports your current fuel. MERIDIAN estimates the rest.**
+
+<p align="center"><img src="docs/preview-16/jump.webp" width="510" alt="Arrival lights converge as a simulated M80 flight reaches Crusader"></p>
+
+**ACCELERATION → CRUISE → APPROACHING**　The progress bar marks each phase of the jump. Short hops may skip cruise. Get up to walk around the cabin and the trip folds into a slim timer at the top of the screen. Sit back down and the full display picks up where you left off.
+
+<details>
+<summary>Reading the fuel forecast and drive estimate</summary>
+
+- **EST. RANGE** shows estimated range in Gm. Target distance may still be unavailable during calibration.
+- **EST. BURN** is the fuel needed to finish the leg, expressed as a percentage of a full tank. **ARRIVAL** is the projected fuel level on arrival. **LOW** flags a predicted shortfall.
+- MERIDIAN filters 59 drive profiles by size and compares how distance changes over time. On an M80, `STOCK` uses factory specs, `~ XL-1` carries over an earlier estimate and `XL-1` indicates a match on this leg. Short jumps or sparse readings can leave multiple candidates.
+- The countdown alone cannot trigger an arrival. If the target name is missing, MERIDIAN checks your current location for a name. Drive cooldown moves to a small bar at the bottom.
+
+</details>
 
 **Offline preview** — Extract the dev source and open [launch/Quantum.html](launch/Quantum.html) in a browser for a simulated M80 flight. No game connection is required. Press Space to pause or resume, `F` to toggle 4× speed, `→` to skip five seconds, `T` to switch themes and `R` to replay.
+
+## A warning you can read at a glance
+
+Fly low and a pull-up warning appears along the top edge, leaving radar altitude and descent rate in sight. Take a hit and all four shield faces come into view so you can spot the weak side.
+
+<p align="center"><img src="docs/horizon/pull-up.png" width="510" alt="Pull-up warning with radar altitude and descent rate still visible"></p>
+
+### Turn your phone sideways
+
+![Landscape mobile view with shield status, missile warning and boost](docs/mobile-defense.png)
+
+Scan a QR code on a phone or tablet, or enter the address and six-digit pairing code in a browser. You can remember a personal device for 30 days. **Traffic is unencrypted. Use a trusted private network.**
+
+## What was that stutter?
+
+<p align="center"><img src="docs/preview-16/perf.webp" width="510" alt="The frame time graph gives way to a GPU load view and returns to the overview"></p>
+
+The FPS counter has already recovered. The spike is still on the frame time graph. Read it alongside 1% lows, CPU and GPU load, and memory usage. Keep performance in view all the time or switch automatically to flight instruments when you enter Star Citizen.
+
+Two editions are planned for 1.6. **MERIDIAN** combines flight instruments and PC monitoring. **MERIDIAN Performance** focuses on PC monitoring. Both include the standby clock.
+
+Choose a screen and theme in the English or Chinese setup window, then scrub through the timeline to preview each scene. The portable Windows build can start at sign-in.
 
 ## Run from source
 
