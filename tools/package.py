@@ -46,7 +46,7 @@ PATTERNS = ('package.json','package-lock.json','assets/icon.png','assets/icon.ic
             'data/sky/bodies.csv','data/sky/locations.csv','data/sky/LICENSE','data/sky/README.md',
             'src/*.cjs','src/telemetry/*.cjs','src/telemetry/proto/sc/game/telemetry/v1/*.proto',
             'src/renderer/*.html','src/renderer/*.js','src/renderer/*.css','src/renderer/fonts/*.ttf',
-            'src/renderer/v5/*.js','tools/sensors/SensorBridge.cs','tools/sensors/ensure-sensor-helper.ps1')
+            'src/renderer/v5/*.js','tools/frames/FrameReader.cs','tools/frames/Meter.ps1','tools/sensors/SensorBridge.cs','tools/sensors/ensure-sensor-helper.ps1')
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -82,6 +82,8 @@ def file_list():
         yield SENSOR_LICENSE_DIR + src.name, src
 
 def assemble(base, dest):
+    if VERSION.endswith('-dev'):
+        raise ValueError('Development checkout: use npm start in app/. The stable ZIP layout does not include the FULL launcher.')
     if not base.is_file() or base.resolve()==dest.resolve():
         raise ValueError('Use a base ZIP and a distinct destination')
     dest.parent.mkdir(parents=True,exist_ok=True)

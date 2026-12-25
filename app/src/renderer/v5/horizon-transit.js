@@ -7,7 +7,7 @@ const HorizonTransit=(()=>{
  function header(s,sys,u,unconfirmed){
    const m=s.v.model;
    Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);
-   label(sys?'FLIGHT':'QUANTUM',101,69,INK,'left',27,3.3);
+   pageTitle(sys?'FLIGHT':'QUANTUM',101,69);
    const X=sys?239:289;
    ln(X,71,X+10,49,MID,2.2);
    slide(sys?'SYSTEM ENTRY':unconfirmed?'UNCONFIRMED':'ARRIVED',X+37,69,23.3,2.3,600,SIGNAL,u,'left',280);
@@ -36,9 +36,15 @@ const HorizonTransit=(()=>{
  function typeOn(text,x,y,maxW,base,space,k,alignment='center',drift=0){
    text=String(text||'').toUpperCase().replace(/\s+/g,' ').trim();
    if(!text||!k)return;
-   if(DisplayTheme.light&&HorizonFace(text,x+(alignment==='left'?8:0),y,base*.685,maxW-22,INK,alignment,21+drift*.77,7.4,k))return;
+   // Choose the face and cap for the widest tracking in the entire reveal.
+   // Near the fit limit the animated gap must not trigger a mid-word fallback.
+   const peak=alignment==='left'?8:6;
+   if(DisplayTheme.light){
+     const cap=HorizonFace.fit(text,base*.685,maxW-22,21+peak*.77);
+     if(cap>=min(base*.685*.47,31)&&HorizonFace(text,x+(alignment==='left'?8:0),y,cap,maxW-22,INK,alignment,21+drift*.77,7.4,k))return
+   }
    const full=metricWidth(text,base,space,'B',500)-space;
-   const factor=min(1,maxW/max(1,full));
+   const factor=min(1,maxW/max(1,full+peak*max(0,[...text].length-1)));
    const h=base*factor,g=(space+drift)*factor;
    const words=[...text];
    const widths=words.map(a=>metricWidth(a,h,0,'B',500));

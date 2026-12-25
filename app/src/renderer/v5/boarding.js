@@ -20,10 +20,13 @@ const Boarding=(()=>{
    const stops=[[432,292],[487,384],[530,461],[566,520],[639,619],[752,755],[816,837],[856,889],[862,906],[903,929]];
    const i=max(1,stops.findIndex(a=>a[0]>=ship.span)),[a,A]=stops[i-1],[z,Z]=stops[i];
    const desired=ship.span>903?929:mix(A,Z,cl((ship.span-a)/(z-a)));
-   const label=ship.maker==='Origin'?ship.model.replace(/ .+$/,s=>s.toUpperCase()):ship.model.toUpperCase();
+   const label=HorizonFace.model(ship.model);
    const track=two?-.029:-.025;
    ctx.save();ctx.font='500 100px B, sans-serif';ctx.letterSpacing='0px';
-   const units=s=>ctx.measureText(s).width/100+track*(s.length-1);
+   const outlined=DisplayTheme.light&&Number.isFinite(HorizonFace.width(label));
+   const capRatio=two?.649:.66,gap=two?15:20,room=two?665:789;
+   const units=s=>outlined?HorizonFace.width(s,capRatio,gap)*limit/room:
+     ctx.measureText(s).width/100+track*(s.length-1);
    const limit=two?705:822;
    let lines=[label],sw=units(label);
    if(sw>6.95&&label.includes(' ')){
@@ -35,21 +38,16 @@ const Boarding=(()=>{
      }
    }
    ctx.restore();
-   // Anchor each composition to the viewport. High fins can overlap
-   // the lower strokes without pushing the title up or reducing its size.
+   // Reserve a separate ink box for the name and the moving hull.
    const baseline=(DisplayTheme.light?(two?220:279):(two?239:286))*short+.52*extra;
    const top=(two?39:96)*short+.25*extra;
    const em=.735+.82*(lines.length-1);
    const size=min(limit/sw,(baseline-top)/em,284*(1+.09*min(1,extra/550)));
-   // Keep the top of the last line readable, even on tall or wide screens.
-   // Move the ship first, limiting its size only if the footer would collide.
-   const overlap=size*(lines.length>1?.235:.33);
-   // Narrow light strokes disappear under fins. Reserve a clear strip below
-   // the last line, including the descender of the Origin 315p.
-   const clearance=24*short+(lines.at(-1).includes('p')?.12*size:0);
-   // Long variant names use two lines. Clear the bottom row in both
-   // compositions, including the 600i Executive's raised turret.
-   const ceiling=baseline+((DisplayTheme.light||ship.base)?clearance:5*short-overlap);
+   // Keep the tail clear of the title in both silhouettes. The final p of
+   // 315p descends below the cap line by a different amount in each face.
+   const descender=lines.at(-1).includes('p')?size*themeColor(.205,.18):0;
+   const clearance=ship.model==='600i Executive-Edition'?24:themeColor(15,24);
+   const ceiling=baseline+clearance*short+descender;
    const floor=(two?467:500)*short+.75*extra;
    const width=min(desired,(two?.485:.49)*h*w0/h0,(floor-ceiling)*w0/h0);
    const heightShip=width*h0/w0;

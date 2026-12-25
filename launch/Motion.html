@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; font-src 'self' file:; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>MERIDIAN · Motion</title><link rel="stylesheet" href="Motion/motion.css"></head>
+<body><header><svg width="44" height="30" viewBox="-120 -76 240 152" aria-hidden="true"><path d="M-108 63L-28 -63L9 -5M-9 63L71 -63L108 -5" fill="none" stroke="#ff672e" stroke-width="11"/></svg><strong>MERIDIAN</strong> <b>MOTION &nbsp; / &nbsp; 1.6.0-dev</b><span>本地回放 &nbsp; · &nbsp; 模拟数据</span></header>
+<main><section>
+ <div id="stage"><canvas width="960" height="640" id="preview"></canvas></div>
+ <input id="position" type="range" min="-30" max="136" value="0" aria-label="相对帧">
+ <nav><button id="back">−1</button><button id="play">播放</button><button id="next">+1</button><button id="speed">1×</button><output id="count"></output></nav>
+</section>
+<aside>
+ <h1>转场预览</h1>
+ <select id="event" aria-label="转场"></select>
+ <div class="pair"><select id="size" aria-label="尺寸"></select><select id="paper" aria-label="主题"><option value="dark">深色</option><option value="light">HORIZON</option></select></div>
+ <div class="pair"><button id="A">A　原版</button><button id="B">B　调整</button></div>
+ <div class="knobs"></div>
+ <div class="pair"><button id="reset">重置 B</button><button id="copy">复制参数差异</button></div>
+ <p id="tip">空格播放或暂停，方向键逐帧，按 A 或 B 比较同一帧。拖动参数自动切到 B，修改只在本页生效。</p>
+ <textarea id="result" rows="4" hidden readonly></textarea>
+</aside></main>
+<script src="Motion/canvas.js"></script>
+<script src="../app/src/renderer/v5/meridian.js"></script>
+<script src="../app/src/renderer/v5/theme.js"></script>
+<script src="../app/src/renderer/v5/horizon-face.js"></script>
+<script src="../app/src/renderer/v5/feed.js"></script>
+<script src="../app/src/renderer/v5/system-view.js"></script>
+<script src="Motion/motion.js"></script></body></html>

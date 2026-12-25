@@ -40,6 +40,6 @@ function gauges(){
  }
 }
 function hardware(data){
- return pick(data,'cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB')
+ return pick(data,'cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB cpuMHz gpuMHz gpuMemoryUsedMB gpuMemoryTotalMB gameFps lowFps frameMs serverFps serverLow rateRevision')
 }
 module.exports={gauges,hardware};

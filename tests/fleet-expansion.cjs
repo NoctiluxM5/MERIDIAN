@@ -20,7 +20,7 @@ const variants={
  anvl_hornet_f7c_wildfire:'F7C Hornet Wildfire Mk I',anvl_hornet_f7cm_heartseeker:'F7C-M Super Hornet Heartseeker Mk I',
  anvl_lightning_f8c_exec:'F8C Lightning Executive Edition',orig_600i_executive_edition:'600i Executive-Edition'
 };
-test('every catalogue entry resolves, keeps a valid side and only four lack an overhead view',()=>{
+test('every catalogue entry resolves, keeps a valid side and has an overhead view',()=>{
  assert.equal(roster.length,192);
  assert.equal(new Set(roster.map(s=>s.model)).size,192);
  for(const {model:name,maker:manufacturer} of roster){
@@ -32,8 +32,8 @@ test('every catalogue entry resolves, keeps a valid side and only four lack an o
   if(rec.top)assert.ok(fd.paths[rec.top[0]]&&rec.top[1]>0);
  }
  assert.deepEqual(Array.from(fd.ships.filter(s=>!s.top),s=>s.model).sort(),
-   ['Carrack Expedition','F8A Lightning','MPUV Personnel','Scorpius Wikelo Sneak Special']);
- assert.equal(fd.ships.filter(s=>!s.base&&s.top).length,180);
+   []);
+ assert.equal(fd.ships.filter(s=>!s.base&&s.top).length,184);
  assert.equal(fd.ships.filter(s=>s.base&&s.top).length,8)
 });
 for(const mobile of [false,true])test((mobile?'Mobile':'Desktop')+' | localized ship names, 26 class aliases and 8 variants',()=>{

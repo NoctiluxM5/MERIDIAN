@@ -1,10 +1,10 @@
 {
   "name": "meridian-flight-instruments",
   "productName": "MERIDIAN",
-  "version": "1.5.0",
+  "version": "1.6.0-dev",
   "private": true,
   "license": "Apache-2.0",
-  "description": "MERIDIAN 1.5.0 LIVE · HORIZON · Desktop & mobile flight instruments",
+  "description": "MERIDIAN FULL · Flight and performance dashboards",
   "main": "src/main.cjs",
   "dependencies": {
     "@grpc/grpc-js": "1.14.7",
@@ -14,7 +14,7 @@
   },
   "scripts": {
     "test": "node ../tools/test.cjs",
-    "start": "electron . --live",
-    "demo": "electron . --demo --windowed"
+    "start": "electron . --meridian-launcher",
+    "demo": "electron . --demo --full-demo --windowed"
   }
 }

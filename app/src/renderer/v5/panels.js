@@ -71,7 +71,7 @@ function content(s,t){
   case 'mission':return page('CONTRACT','OBJECTIVE UPDATED','NEXT OBJECTIVE','','',[meter('COMPLETED',m.contract.completed),meter('TOTAL',m.contract.total),hp,oxygen],{words:splitName(m.contract.objective||'OBJECTIVE UPDATED')});
   case 'diagnostics':{
     const a=m.telemetry;
-    return page('PERFORMANCE','GAME   /   DEBUG','CLIENT FPS',numeric(a.fps),'',[meter('SERVER FPS',numeric(a.serverFps)),meter('PING',numeric(a.ping),'ms'),meter('LOSS',numeric(a.packetLoss,1),'%'),meter('FRAME',numeric(a.frameTime>0?a.frameTime:a.fps>0?1000/a.fps:null,1),'ms')])
+    return page('PERFORMANCE','GAME   /   DEBUG','CLIENT FPS',numeric(a.fps),'',[meter('SERVER FPS',numeric(a.serverFps)),meter('PING',numeric(a.ping),'ms'),meter('LOSS',numeric(a.packetLoss,1),'%'),meter('GAME FRAME',numeric(a.frameTime>0?a.frameTime:a.fps>0?1000/a.fps:null,1),'ms')])
   }
  }
 }
@@ -79,7 +79,8 @@ function content(s,t){
 function splitName(s){
  const text=shorten(s,58),chars=[...text];
  ctx.save();ctx.font='500 80px B, "Microsoft YaHei UI", sans-serif';ctx.letterSpacing='-3.5px';
- const width=txt=>ctx.measureText(txt).width;
+ const outlined=DisplayTheme.light&&Number.isFinite(HorizonFace.width(text.toUpperCase()));
+ const width=txt=>outlined?HorizonFace.width(txt.toUpperCase(),52,19):ctx.measureText(txt).width;
  const candidates=[];
  for(let i=1;i<chars.length;i++)if(chars[i]===' ')candidates.push(i);
  if(!candidates.length&&width(text)<500){ctx.restore();return [text,'']}
@@ -107,11 +108,11 @@ function primary(s,l,t,white){
  if(l.tunnel||l.contact)return;
  if(l.words){
   label(l.title,50,159,SIGNAL,'left',25,2.4);
-  ctx.save();ctx.font='500 100px B, "Microsoft YaHei UI", sans-serif';ctx.letterSpacing='-4.4px';
-  const size=min(104,46800/max(...l.words.map(x=>ctx.measureText(x).width),1));
-  ctx.restore();
+  const outlined=DisplayTheme.light&&l.words.every(x=>!x||Number.isFinite(HorizonFace.width(x.toUpperCase())));
+  const room=outlined?457:468;
+  const size=min(104,room*100/max(...l.words.map(x=>displayLineWidth(x||'',100,-4.4,outlined)),1));
   const step=size*1.02;
-  for(let i=0;i<2;i++)largeText(l.words[i],43,292+.35*size+(l.words[1]?(i-.5)*step:0),size,INK,475);
+  for(let i=0;i<2;i++)largeText(l.words[i],43,292+.35*size+(l.words[1]?(i-.5)*step:0),size,INK,475,'left',outlined);
   return
  }
  const yy=l.speed?154:l.landing?198:209;
@@ -132,6 +133,7 @@ function primary(s,l,t,white){
 }
 function footSlot(l,i,t,white){
  const info=l.base[i];if(!info)return;
+ if(l.time!=null&&typeof SystemDisplay!=='undefined'&&SystemDisplay.clockSlot(i))return;
  let [key,val,unit,warn]=info;
  const x=l.time!=null?50+302*i:[50,284,503,718][i];
  const y=l.time!=null?464:520;
@@ -182,7 +184,9 @@ function ornament(s,t,amount=1){
  let d=Math.max(0,t-s.at/1000),x=718,y=267;
  if(k==='clock'){
    const a=signals.time*TAU/60;
-   nums(pad(floor(mod(signals.time,60))),746,245,47,INK,'center',10.4);
+   const sec=mod(signals.time,60),n=floor(sec);
+   roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,245,47,INK,10.4,10);
+   Meridian.secondsTrail(ctx,746,268,a,SIGNAL);
    dot(...mp(746,268,a,168),7,SIGNAL);
  }else if(k==='health'){
    const u=1+.08*bell(d-.37,.14)+.05*bell(d-.81,.13);
@@ -228,7 +232,7 @@ function ornament(s,t,amount=1){
    }
  }else if(k==='diagnostics'){
    label('FRAME TIME',483,158,METAL,'left',24,2.1);
-   ln(479,245,908,245,SIGNAL,2.4);rect(765,200,147,39,BG);label('16.7 ms',902,230,SIGNAL,'right',21,1.5)
+   ln(479,245,908,245,SIGNAL,2.4);rect(672,199,240,40,BG);label('TARGET 16.7 ms',902,230,SIGNAL,'right',21,1.5)
  }else if(k==='mission'){
    const a=-3.15+2.88*soft(d,.21,1.25);
    for(const j of [-3.15,-.27,a]){

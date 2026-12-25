@@ -34,6 +34,7 @@ function form(state,t,i){
  const u=i/(COUNT-1),a=i*TAU/COUNT,odd=i%2,k=floor(i/2),w=k/47;
  const x=718,y=267,sub=i%4===0;
  if(key==='clock'){
+   t=signals.clockWall??t;
    const z=signals.time,phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
    const h=sin(a*3-t*.91),index=expBell(ang(a,phi),.22);
    const radius=149+index*7;

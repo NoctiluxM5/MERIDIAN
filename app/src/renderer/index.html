@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MERIDIAN 1.5.0 LIVE</title>
+<title>MERIDIAN 1.6.0-dev LIVE</title>
 <style>
 @font-face{font-family:B;font-weight:500;src:url(fonts/Barlow-Medium.ttf)}
 @font-face{font-family:B;font-weight:600;src:url(fonts/Barlow-SemiBold.ttf)}
@@ -15,8 +15,8 @@ canvas{width:min(100vw,150vh);height:auto;display:block;cursor:none}
 #loading{position:absolute;color:#adb4ba;letter-spacing:3px;font:600 21px B,sans-serif;text-align:center}
 html[data-theme=light],html[data-theme=light] body{background:#EFF1F5;color:#161C23}
 html[data-theme=light] #loading{color:#485460}
-</style></head><body data-mode="live">
-<div id="loading">MERIDIAN &nbsp; 1.5.0 LIVE</div>
+</style><link rel="stylesheet" href="window-frame.css"><script defer src="window-frame.js"></script></head><body data-mode="live">
+<div id="loading">MERIDIAN &nbsp; 1.6.0-dev LIVE</div>
 <script src="v5/meridian.js"></script>
 <script src="v5/theme.js"></script>
 <script src="v5/kit.js"></script>
@@ -54,5 +54,6 @@ html[data-theme=light] #loading{color:#485460}
 <script src="v5/quantum-interrupt.js"></script>
 <script src="v5/instrument-flow.js"></script>
 <script src="v5/horizon.js"></script>
+<script src="v5/system-view.js"></script>
 <script src="v5/player.js"></script>
 </body></html>

@@ -53,5 +53,17 @@ const Meridian=(()=>{
    });
    g.restore()
  }
- return Object.freeze({emblem,word,symbol,strokeWidth,letters,length})
+ // Join the outer seconds marker to the graduated ring.
+ // The path is tangent to the orbit at the head, leaving that tip free to unwind.
+ function secondsTrail(g,x,y,a,ink,amount=1){
+   if(amount<=.001)return;
+   const start=.17,off=(a0,r)=>[x+Math.sin(a0)*r,y-Math.cos(a0)*r];
+   const p=off(a-start,146),q=off(a,168);
+   const grad=g.createLinearGradient(...p,...q);
+   grad.addColorStop(0,ink+'00');grad.addColorStop(.52,ink+'A0');grad.addColorStop(1,ink);
+   g.save();g.globalAlpha*=amount;g.beginPath();g.moveTo(...p);
+   g.bezierCurveTo(...off(a-.098,148),...off(a-.065,168.35),...q);
+   g.strokeStyle=grad;g.lineWidth=3.1;g.lineCap='round';g.stroke();g.restore()
+ }
+ return Object.freeze({emblem,word,symbol,strokeWidth,letters,length,secondsTrail})
 })();

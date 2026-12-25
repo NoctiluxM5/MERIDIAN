@@ -84,7 +84,7 @@ function instrumentPanel(history,t){
  }
  // The two peaks move briefly along the climb vector, then share their baseline.
  Meridian.emblem(ctx,66,60,18,color(SIGNAL,WHITE,white),1,quiet||sameTitle?0:sin(PI*smo(p,0,.94))**2);
- const htitle=(ss,l)=>type(l.page,101,69,27,l.setup?SIGNAL:INK,'left',3.3,600,'B',327);
+ const htitle=(ss,l)=>pageTitle(l.page,101,69,l.setup?SIGNAL:INK,327);
  if(sameTitle)htitle(s,b);else pairDraw(htitle,0,34,[94,28,377,61]);
  const status=(ss,l)=>{
     if(ss.key==='flight'&&ss.boost?.lock>.19)return;

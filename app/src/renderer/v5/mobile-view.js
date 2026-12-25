@@ -70,8 +70,7 @@ function dot2(x,y,r,c,k){dot(x,y,r+4.5,k);dot(x,y,r,c)}
 function wide(t,x,y,sz,col=INK,wid=650,align='left',spacing=-.042){type(t,x,y,sz,col,align,spacing*sz,400,'I',wid)}
 function title(name,x=LEFT,y=65,col=INK,t=0,markPulse=0){
  Meridian.emblem(ctx,x+19,y-10,19,SIGNAL,1,markPulse);
- if(DisplayTheme.light&&HorizonFace(name,x+56,y,19,265,col,'left',26,10))return;
- label(name,x+55,y,col,'left',29,3.55)
+ pageTitle(name,x+55,y,col,265,true)
 }
 function val(s,x,y,h,unit='%',align='left',ink=INK,uc=METAL,size=h*.58,th=9.55,space=8.9,sep=8){
  s=String(s);
@@ -329,14 +328,16 @@ function routeBar(s,done){
 function dest(l,x,y,width){
  let words=l.words.filter(Boolean);
  const name=words.join(' ');
- const px=metricWidth(name,100,-4.2);
+ const outlined=DisplayTheme.light&&Number.isFinite(HorizonFace.width(name.toUpperCase()));
+ const measure=s=>displayLineWidth(s,100,-4.2,outlined);
+ const px=measure(name);
  if(px<width*1.19)words=[name];
- const sz=min(words.length===1?139:104,...words.map(a=>100*width/max(1,metricWidth(a,100,-4.2))));
+ const sz=min(words.length===1?139:104,...words.map(a=>100*(outlined?width-12:width)/max(1,measure(a))));
  const size=max(48,sz),top=y+size*(words.length>1?-.164:.36);
  label(l.title,x,top-size-19,SIGNAL,'left',31,2.05);
  words.forEach((w,i)=>{
   const baseline=top+i*size*1.04;
-  if(DisplayTheme.light&&HorizonFace(w.toUpperCase(),x+4,baseline-size*.08,size*.65,width-12,INK,'left',19,8.5))return;
+  if(outlined&&HorizonFace(w.toUpperCase(),x+4,baseline-size*.08,size*.65,width-12,INK,'left',19,8.5))return;
   wide(w,x,baseline,size,INK,width)
  })
 }
@@ -365,10 +366,11 @@ function quantum(s,t,previous){
    isolate(1-stack,()=>dest(block,LEFT,cy+9,limit));
    isolate(stack,()=>{
     const width=W-2*LEFT,word=block.words.filter(Boolean).join(' ');
-    const size=min(102,100*width/max(1,metricWidth(word,100,-4.2)));
+    const outlined=DisplayTheme.light&&Number.isFinite(HorizonFace.width(word.toUpperCase()));
+    const size=min(102,100*(outlined?width-12:width)/max(1,displayLineWidth(word,100,-4.2,outlined)));
     label(block.title,X,head,SIGNAL,'center',29,2.05);
     const baseline=head+28+min(84,size*.9);
-    if(DisplayTheme.light&&HorizonFace(word.toUpperCase(),X,baseline-size*.08,size*.65,width-12,INK,'center',19,8.5))return;
+    if(outlined&&HorizonFace(word.toUpperCase(),X,baseline-size*.08,size*.65,width-12,INK,'center',19,8.5))return;
     wide(word,X,baseline,max(41,size),INK,width,'center')
    })
   })
@@ -647,13 +649,13 @@ function responsiveMedical(input,t){
  isolate(showAid,()=>{
    const offset=(1-showAid)*(e<0?85:-79);
    label('MEDICAL AID REQUIRED',480,titleY-148+offset,SIGNAL,'center',32,3.95);
-   type('INCAPACITATED',480,titleY+offset,141,INK,'center',.8+(1-showAid)*2.5,600,'C',857)
+   eventTitle('INCAPACITATED',480,titleY+offset,141,INK,'center',.8+(1-showAid)*2.5,600,'C',857)
  });
  const missing=smo(e,.402,1.123)*(1-smo(r,.018,.481));
  const born=smo(r,.394,.953)*(1-smo(r,1.767,2.257));
  const mdy=mid-116-fit*80;
- isolate(missing,()=>type('DECEASED',480,mdy-105*(1-missing),143,INK,'center',1.4+6*(1-missing),500,'B',850));
- isolate(born,()=>type('REGENERATED',480,mdy+(r>1?-130:112)*(1-born),138,INK,'center',.5+4*(1-born),500,'B',846));
+ isolate(missing,()=>eventTitle('DECEASED',480,mdy-105*(1-missing),143,INK,'center',1.4+6*(1-missing),500,'B',850));
+ isolate(born,()=>eventTitle('REGENERATED',480,mdy+(r>1?-130:112)*(1-born),138,INK,'center',.5+4*(1-born),500,'B',846));
  const note=smo(e,.65,1.416)*(1-smo(r,.01,.47)),here=smo(r,.44,1.046)*(1-smo(r,1.78,2.27));
  const py=mid+159+fit*110;
  if(z.last)isolate(note,()=>{
@@ -794,9 +796,11 @@ function pane(s,t){
  const {x,y,w,h}=sep;
  const z=min(w/460,h/650);
  at(x+w/2,y+h/2,z,()=>{
-  Meridian.emblem(ctx,-170,-265,20,SIGNAL,1,0);label('MERIDIAN',-123,-254,INK,'left',28,3.8);
+  Meridian.emblem(ctx,-170,-265,20,SIGNAL,1,0);Meridian.word(ctx,-42,-264,16.5,INK,1,2.2);
   const ship=s.v.model?.ship?.name;
-  wide(ship||'TELEMETRY',-192,-133,55,INK,383);
+  const caption=ship||'TELEMETRY';
+  if(!DisplayTheme.light||!HorizonFace(HorizonFace.model(caption),-189,-133,35,377,INK,'left',15,9))
+    wide(caption,-192,-133,55,INK,383);
   ln(-190,-83,190,-83,HAIR,2);
   readings(s,t).forEach(([a,v,u],i)=>smallRead(a,v,-190+(i%2)*202,-3+123*floor(i/2),u,min(50,17100/(numw(v,100)+u.length*41))));
   ln(-190,245,190,245,HAIR,2);label(signals.date,-190,294,DIM,'left',22,2.4)
@@ -924,5 +928,27 @@ function draw(h,t,ms){
  return {...sizeInfo,layout}
 }
 function reset(){modeTracker=new MeridianMasterModes.Tracker();dirty=true;was='';fadeFrom=null;terrainWasVisible=false}
-return {draw,reset};
+function system(f){
+ if(dirty)geometry();
+ // If a crew page returns to idle, aim its existing layout transition
+ // directly at the common clock. Never capture a standby-to-standby frame.
+ if(f.entry!=null&&!quiet&&was&&was!=='clock'){
+   fadeFrom=document.createElement('canvas');fadeFrom.width=c.width;fadeFrom.height=c.height;
+   fadeFrom.getContext('2d',{alpha:false}).drawImage(c,0,0)
+ }else if(f.entry==null||quiet)fadeFrom=null;
+ was=f.entry==null?'':'clock';
+ ctx.save();
+ try{
+   ctx.resetTransform();rect(0,0,c.width,c.height,BG);
+   ctx.scale(sizeInfo.dpi,sizeInfo.dpi);ctx.translate(ox,oy);
+   if(turn===1){ctx.translate(ht,0);ctx.rotate(PI/2)}
+   else if(turn===-1){ctx.translate(0,wd);ctx.rotate(-PI/2)}
+   SystemDisplay.draw(f,wd,ht);
+   if(fadeFrom&&f.entry!=null&&fadeFrom.width===c.width&&fadeFrom.height===c.height){
+     ctx.resetTransform();ctx.globalAlpha=1-smo(f.entry,0,1);ctx.drawImage(fadeFrom,0,0)
+   }
+ }finally{ctx.restore()}
+ return {...sizeInfo,layout:portrait?'system-stacked':'system'}
+}
+return {draw,reset,system};
 })();

@@ -1,0 +1,27 @@
+1 ICON "../../app/assets/icon.ico"
+1 24 "meridian.manifest"
+1 VERSIONINFO
+FILEVERSION 1,6,0,0
+PRODUCTVERSION 1,6,0,0
+FILEFLAGS 2
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "CompanyName", "MERIDIAN"
+   VALUE "FileDescription", "MERIDIAN FULL 1.6.0-dev"
+   VALUE "FileVersion", "1.6.0.0"
+   VALUE "InternalName", "MERIDIAN"
+   VALUE "OriginalFilename", "MERIDIAN.exe"
+   VALUE "ProductName", "MERIDIAN"
+   VALUE "ProductVersion", "1.6.0-dev"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

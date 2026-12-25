@@ -44,17 +44,18 @@ DisplayTheme.watch(()=>{
  COPPER=themeColor('#763215','#EBB19C');
 });
 const ringTick=(a,r,rr,c,w=2,opacity=1,x=718,y=270)=>lineCircle(x,y,a,r,rr,c,w,opacity);
-const glyph=(s,x,y,px,col=INK,align='left',width=470)=>type(s,x,y,px,col,align,-px*.043,400,'I',width);
-function word(a,b,x,y,k,align='left',ca=INK,cb=ORA,h=25,tr=2.5,ww=520,d=42){
- if(a===b){type(a,x,y,h,color(ca,cb,k),align,tr,600,'B',ww);return}
+const glyph=(s,x,y,px,col=INK,align='left',width=470)=>eventTitle(s,x,y,px,col,align,-px*.043,400,'I',width);
+function word(a,b,x,y,k,align='left',ca=INK,cb=ORA,h=25,tr=2.5,ww=520,d=42,heading=false){
+ const paint=(text,base,ink)=>heading?pageTitle(text,x,base,ink,ww):type(text,x,base,h,ink,align,tr,600,'B',ww);
+ if(a===b){paint(a,y,color(ca,cb,k));return}
  clip(align==='left'?x-6:align==='right'?x-ww-6:x-ww/2-6,y-h*1.08,ww+12,h*1.43,()=>{
-   isolate(1-soft(k,.08,.65),()=>type(a,x,y-d*k,h,ca,align,tr,600,'B',ww));
-   isolate(soft(k,.28,.97),()=>type(b,x,y+d*(1-k),h,cb,align,tr,600,'B',ww))
+   isolate(1-soft(k,.08,.65),()=>paint(a,y-d*k,ca));
+   isolate(soft(k,.28,.97),()=>paint(b,y+d*(1-k),cb))
  })
 }
 function titleBar(s,p=0,page='FLIGHT',status='',hot=ORA,logo=ORA){
  Meridian.emblem(ctx,66,60,18,logo,1,quiet?0:sin(PI*p)**2);
- word(s.l.page,page,101,69,p,'left',INK,INK,27,3.3,348);
+ word(s.l.page,page,101,69,p,'left',INK,INK,27,3.3,348,42,true);
  word(s.l.status,status,910,69,p,'right',INK,hot,25,2.5,472)
 }
 function cutover(k,left,right,dx=0,dy=85,area=[25,103,507,349]){
@@ -149,8 +150,8 @@ function transition(ev,t,enter=.335,leave=.36){
  return min(smo(t-ev.start*.001,0,enter),smo(ev.end*.001-t,0,leave))
 }
 function headerText(str,col=INK){
- rect(422,18,529,70,BG);
- type(str,910,69,25,col,'right',2.34,600,'B',473)
+ rect(480,18,471,70,BG);
+ type(str,910,69,25,col,'right',2.34,600,'B',421)
 }
 function fault(s,t){
  const x=s.extra,a=x.ann,ms=t*1000,m=s.v.model;
@@ -179,7 +180,7 @@ function fault(s,t){
  const exit=quiet?1:soft(age,1.44,1.87);
  if(!a.major&&s.key==='tunnel'&&s.v.cue)return;
  const normal=()=>{
-   type(l.status,910,69,25,INK,'right',2.5,600,'B',459)
+   type(l.status,910,69,25,INK,'right',2.5,600,'B',421)
  };
  const small=()=>{
    type(l.status,910,69,25,INK,'right',2.35,600,'B',339);
@@ -189,17 +190,22 @@ function fault(s,t){
  };
  const name=()=>{
    const caption=full+(a.major&&a.keys.length===1?' FAULT':'');
-   const w=min(476,metricWidth(caption,25,2.4,'B',600)),xx=910-w-31;
+   const w=min(376,metricWidth(caption,25,2.4,'B',600)),xx=910-w-31;
    if(a.major){
      const flash=quiet?0:bell(age-.43,.119)+.68*bell(age-.86,.12);
      shape('M0 -13 L14 11 L-14 11 Z',xx,59,1+.14*flash,ORA,2.8);
      ln(xx,54,xx,61,ORA,2.4);dot(xx,65,1.6,ORA);
      rect(910-w*z,82,w*z,2.2,color(COPPER,ORA,.35+.56*flash))
    }else for(let j of [-1,1])ln(xx+j*7-4,70,xx+j*7+4,49,GOLD,4.3);
-   type(caption,910,69,25,a.major?ORA:GOLD,'right',2.4,600,'B',476)
+   type(caption,910,69,25,a.major?ORA:GOLD,'right',2.4,600,'B',376)
  };
- const trans=(k,o,n)=>cutover(k,o,n,0,37,[312,28,614,60]);
- rect(290,25,638,62,BG);
+ // The left subtitle starts at 277. Only the compact code actually
+ // needs this area. Reveal the underlying subtitle as that code exits.
+ const compact=!a.major&&(back?exit>=.5:exit>0);
+ const left=compact?270:480;
+ const trans=(k,o,n)=>cutover(k,o,n,0,37,[left,28,928-left,60]);
+ rect(480,25,448,62,BG);
+ if(compact)isolate(back?1-smo(back,.45,.98):smo(exit,0,.35),()=>rect(270,25,210,62,BG));
  if(back)trans(back,a.major||exit<.5?name:small,normal);
  else if(z<1)trans(z,normal,name);
  else if(!a.major)trans(exit,name,small);
@@ -241,7 +247,7 @@ function damage(s,t,e,p){
     isolate(first*last,()=>{
       ctx.translate(dx*(1-j),dy*(1-j));
       const t0=down?WARN:SIGNAL;
-      type(name,43,236,140,color(t0,PEARL,.28*held),'left',-1.45,600,'B',461)
+      eventTitle(name,43,236,140,color(t0,PEARL,.28*held),'left',-1.45,600,'B',461)
     });
     const primary=String(down?0:max(1,round(actual)));
     const step=(now-e.tick)*.001;
@@ -258,7 +264,7 @@ function damage(s,t,e,p){
       const u=quiet?1:out(age,.09,.42);
       ln(x,390,x,390-u*107,HAIR,1.8);
       if(down){
-       type('BREACH',x+30,353,54,WARN,'left',1.15,600,'B',253);
+       eventTitle('BREACH',x+30,353,54,WARN,'left',1.15,600,'B',253);
       }else{
        label('LOSS',x+30,306,METAL,'left',22,2.5);
        const v=String(loss);

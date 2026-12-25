@@ -11,12 +11,15 @@ function localClock(){
  signals.date=['SUN','MON','TUE','WED','THU','FRI','SAT'][date.getDay()]+'   /   '+pad(date.getDate())+' '+
  ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][date.getMonth()]
 }
-function sampleHardware(s){
+function sampleHardware(s,sec=performance.now()/1000){
  if(!s)return;
- const sec=performance.now()/1000;
  const entry={sec,values:[s.cpuLoadPct,s.gpuLoadPct,finite(s.mem)?s.mem*100:null],gpuTemp:s.gpuTempC,cpuTemp:s.cpuTempC,cpuPower:s.cpuPowerW,gpuPower:s.gpuPowerW,memUsed:s.memUsedGB,memTotal:s.memTotalGB};
  const a=signals.hardware;
- if(a.length&&sec-a.at(-1).sec<.45)a[a.length-1]=entry;else a.push(entry);
+ // Keep the timestamp of the last accepted point. Replacing it on each
+ // 250 ms update would keep postponing the next 450 ms slot indefinitely.
+ if(a.length&&sec<a.at(-1).sec-.001)a.length=0;
+ if(a.length&&sec-a.at(-1).sec<.45-1e-6)return;
+ a.push(entry);
  while(a.length>80)a.shift()
 }
 function hardwareValue(index,t){
@@ -31,7 +34,8 @@ function hardwareField(index,t){
   const field=z=>typeof index==='number'?z.values[index]:z[index];
   const v=field(e),n=a[i+1],age=t-e.sec;
   if(!finite(v)||age>4.5)return null;
-  if(!n||n.sec-e.sec>4.5||!finite(field(n)))return v;
+  if(!n||!finite(field(n)))return v;
+  if(n.sec-e.sec>2.5)return age<=1.25?v:null;
   return mix(v,field(n),ease(cl(age/max(.001,n.sec-e.sec))))
  }
  return null

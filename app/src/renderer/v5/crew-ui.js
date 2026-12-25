@@ -27,7 +27,7 @@ function lifeHeader(s,z){
  const a=smo(d,0,.641)*(1-smo(r,2.15,2.96));
  const vanish=smo(e,.013,.704)*(1-smo(r,1.955,2.817));
  Meridian.emblem(ctx,66,60,18,EC,1,sin(PI*a)**2);
- word('ON FOOT','MEDICAL',101,69,a,'left',INK,INK,27,3.3,348);
+ word('ON FOOT','MEDICAL',101,69,a,'left',INK,INK,27,3.3,348,42,true);
  isolate(1-vanish,()=>type(status,910,69-32*vanish,25,INK,'right',2.5,600,'B',420))
 }
 function lifeDeck(s,z){
@@ -83,7 +83,7 @@ function lifeWords(s,z){
      label('MEDICAL AID REQUIRED',50,211+(1-aid)*47,EC,'left',24,2.46)
    }));
    clip(34,223,622,153,()=>{
-     isolate(need,()=>type('INCAPACITATED',nx-4+11*(1-need),325+(1-need)*(e>0?-107:118),112,INK,'left',.24+2.75*(1-need),600,'C',602))
+     isolate(need,()=>eventTitle('INCAPACITATED',nx-4+11*(1-need),325+(1-need)*(e>0?-107:118),112,INK,'left',.24+2.75*(1-need),600,'C',602))
    })
  }
  const missing=smo(e,.402,1.123)*(1-smo(r,.018,.481));
@@ -91,10 +91,10 @@ function lifeWords(s,z){
  clip(23,118,914,186,()=>{
     isolate(missing,()=>{
        const size=129+5*smo(e,.50,4.65);
-       type('DECEASED',480,277+(e>1.223?-121:-65)*(1-missing),size,INK,'center',.7+5*(1-missing),500,'B',808)
+       eventTitle('DECEASED',480,277+(e>1.223?-121:-65)*(1-missing),size,INK,'center',.7+5*(1-missing),500,'B',808)
     });
     isolate(born,()=>{
-       type('REGENERATED',480,250+(r>1?-139:94)*(1-born),122,INK,'center',.45+5*(1-born),500,'B',833)
+       eventTitle('REGENERATED',480,250+(r>1?-139:94)*(1-born),122,INK,'center',.45+5*(1-born),500,'B',833)
     })
  });
 }
@@ -433,15 +433,18 @@ function flightToOrbit(s,z){
 // the end of very long labels, with a grapheme fallback for unbroken words.
 const cache=new Map(),segments=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en',{granularity:'grapheme'}):null;
 const glyphs=str=>segments?Array.from(segments.segment(str),p=>p.segment):Array.from(str);
-function fitCopy(str,width,cap,minimum,lines=1){
- const text=wording(str)||'--',id=JSON.stringify([text,width,cap,minimum,lines]);
+function fitCopy(str,width,cap,minimum,lines=1,headline=false){
+ const original=wording(str)||'--';
+ const outlined=headline&&DisplayTheme.light&&Number.isFinite(HorizonFace.width(original.toUpperCase()));
+ const text=outlined?original.toUpperCase():original,id=JSON.stringify([text,width,cap,minimum,lines,outlined]);
  if(cache.has(id))return cache.get(id);
  const punctuation=/^[、，。；！？：、）》】」』,.!?;:]/u,open=/[（《【「『(]$/u;
  const units=text.match(/[a-zA-Z0-9_+./'-]+|\s+|./gu)||[];
  let result;
  for(let px=cap;px>=minimum;px=max(minimum,px-3)){
    for(const tr of [0,-.024*px]){
-     const widthOf=a=>metricWidth(a,px,tr,'B',500);
+     const gap=tr===0?17:11;
+     const widthOf=a=>outlined?HorizonFace.width(a,px*.64,gap)+5:metricWidth(a,px,tr,'B',500);
      const rows=[];let line='',over=false;
      for(let j=0;j<units.length;j++){
        let bit=units[j];
@@ -466,6 +469,11 @@ function fitCopy(str,width,cap,minimum,lines=1){
        if(over)break
      }
      if(!over&&line.trim())rows.push(line.trim());
+     // Prefer the complete original copy over an unnecessarily cut call sign.
+     if(over&&outlined&&px===minimum&&tr<0){
+       result=fitCopy(original,width,cap,minimum,lines);
+       break
+     }
      if(over&&px===minimum&&tr<0){
        const tail=glyphs(text);let end='';
        while(tail.length&&widthOf(tail.at(-1)+end)<width*.49)end=tail.pop()+end;
@@ -473,7 +481,7 @@ function fitCopy(str,width,cap,minimum,lines=1){
        while(left.length&&widthOf(left.join('')+'…'+end)>width)left.pop();
        rows[rows.length-1]=left.join('').trimEnd()+'…'+end;over=false
      }
-     if(!over){result={rows,px,tr,width,step:px*1.055};break}
+     if(!over){result={rows,px,tr,width,outlined,gap,step:px*1.055};break}
    }
    if(result||px===minimum)break
  }
@@ -481,7 +489,11 @@ function fitCopy(str,width,cap,minimum,lines=1){
  cache.set(id,result);return result
 }
 function linesAt(l,x,top,col=INK){
- for(const [i,row] of l.rows.entries())type(row,x,top+l.px*.82+i*l.step,l.px,col,'left',l.tr,500,'B',l.width)
+ for(const [i,row] of l.rows.entries()){
+   const y=top+l.px*.82+i*l.step;
+   if(l.outlined&&HorizonFace(row,x+2,y,l.px*.64,l.width-5,col,'left',l.gap,8.75))continue;
+   type(row,x,y,l.px,col,'left',l.tr,500,'B',l.width)
+ }
 }
 function plan(c,kind){
  const finish=kind==='finish',adv=kind==='advance';
@@ -489,7 +501,7 @@ function plan(c,kind){
  const b=finish||adv?c.title:c.title?c.objective:'';
  const long=metricWidth(a,42,0,'B',500)>890||metricWidth(b,32,0,'B',500)>1300;
  const width=long?559:459;
- const main=fitCopy(a,width,finish?95:adv?76:97,adv?36:39,adv?3:2);
+ const main=fitCopy(a,width,finish?95:adv?76:97,adv?36:39,adv?3:2,true);
  const rest=228-main.step*main.rows.length;
  const second=b?fitCopy(b,width,round(cl(rest,29,48)),27,adv||finish?2:3):null;
  const height=main.step*main.rows.length+(second?second.step*second.rows.length+19:0);
@@ -507,7 +519,7 @@ function contract(s,t,e){
    isolate(edge,()=>{primary(s,s.l,t,0);s.l.base.slice(0,4).forEach((m,i)=>footSlot(s.l,i,t,0))})
  }
  Meridian.emblem(ctx,66,60,18,EC,1,sin(PI*k)**2);
- word(s.l.page,'CONTRACT',101,69,k,'left',INK,INK,27,3.3,342);
+ word(s.l.page,'CONTRACT',101,69,k,'left',INK,INK,27,3.3,342,42,true);
  word(s.l.status,header,910,69,k,'right',INK,EC,24,2.32,472);
  ctx.save();ctx.translate(718+53*narrow,266);ctx.scale(1-.29*narrow,1-.29*narrow);ctx.translate(-718,-266);
  flightToOrbit(s,z);receipt(z);ctx.restore();
@@ -865,9 +877,13 @@ function guns(m,w,bank,before){
 const turretNames=new Map();
 function turretName(raw){
  const name=String(raw||'').trim().replace(/\s+/g,' ')||'FIRE CONTROL';
- if(turretNames.has(name))return turretNames.get(name);
+ const key=DisplayTheme.light+'|'+name;
+ if(turretNames.has(key))return turretNames.get(key);
+ const model=HorizonFace.model(name);
+ const outlined=DisplayTheme.light&&Number.isFinite(HorizonFace.width(model));
  const cap=60,tracking=.002;
- const measure=(text,font='B')=>metricWidth(text,cap,tracking*cap,font,font==='C'?600:500);
+ const measure=(text,font='B')=>outlined?HorizonFace.width(HorizonFace.model(text),38,15)+5:
+   metricWidth(text,cap,tracking*cap,font,font==='C'?600:500);
  const full=measure(name);
  let lines=[name];
  if(full>350){
@@ -891,7 +907,7 @@ function turretName(raw){
  }
  const fit=font=>min(1,...lines.map((str,i)=>(i?318:350)/max(1,measure(str,font))));
  let size=fit('B'),font='B';
- if(size<.81){font='C';size=fit(font)}
+ if(!outlined&&size<.81){font='C';size=fit(font)}
  const px=cap*size;
  const face=(font==='C'?600:500)+' '+px+'px '+font+', "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';
  ctx.save();ctx.font=face;ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.letterSpacing=(tracking*px)+'px';
@@ -899,9 +915,10 @@ function turretName(raw){
  ctx.restore();
  const gap=lines.length===2?max(62,bounds[0].actualBoundingBoxDescent+bounds[1].actualBoundingBoxAscent+10):0;
  const rows=lines.map((str,i)=>({str,x:50+bounds[i].actualBoundingBoxLeft,y:360+i*gap}));
- const layout={rows,face,tracking:tracking*px};
+ const outlineSize=outlined?min(38,...lines.map((s,i)=>HorizonFace.fit(HorizonFace.model(s),38,i?310:342,15))):0;
+ const layout={rows,face,tracking:tracking*px,outlineSize};
  if(turretNames.size>=32)turretNames.delete(turretNames.keys().next().value);
- turretNames.set(name,layout);
+ turretNames.set(key,layout);
  return layout
 }
 function turretIntro(t,panel,ship){
@@ -922,13 +939,17 @@ function turretIntro(t,panel,ship){
    type('TURRET',47,253+22*(1-fade),104,WHITE,'left',-1.56,500,'B',425)
  });
  if(t>1.59&&t<3.39){
-   const {rows,face,tracking}=turretName(Fleet.lookup(ship)?.model||ship?.name);
+   const {rows,face,tracking,outlineSize}=turretName(Fleet.lookup(ship)?.model||ship?.name);
    ctx.font=face;ctx.letterSpacing=tracking+'px';
    ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle=WHITE;
    rows.forEach(({str,x,y},i)=>{
      const enter=smo(t,1.59+.058*i,2.012+.058*i),exit=smo(t,3.045-.043*i,3.39-.043*i);
      const alpha=enter*(1-exit);
-     isolate(alpha,()=>ctx.fillText(str,x-12*(1-alpha),y+10*(1-enter)-9*exit))
+     isolate(alpha,()=>{
+       const dx=12*(1-alpha),base=y+10*(1-enter)-9*exit;
+       if(outlineSize>=14&&HorizonFace(HorizonFace.model(str),52-dx,base,outlineSize,i?310:342,WHITE,'left',15,9))return;
+       ctx.fillText(str,x-dx,base)
+     })
    })
  }
  ctx.restore()
@@ -940,7 +961,7 @@ function departFoot(foot,now,t){
  isolate(1-lift,()=>{
    ctx.translate(0,-18*lift);
    Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);
-   type(foot.l.page,101,69,27,INK,'left',3.3,600,'B',327);
+   pageTitle(foot.l.page,101,69,INK,327);
    type(foot.l.status,910,69,25,INK,'right',2.5,600,'B',453)
  });
  const drop=smo(t,.97,1.42);
@@ -976,7 +997,7 @@ function gunner(s,now,b,old){
  const panel=edge(t,u);
  if(t>1.18&&t<3.59)turretIntro(t,panel,m.ship);
  if(k>0)isolate(k,()=>{
-   Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);label('FIRE CONTROL',101,69,INK,'left',27,3.3);
+   Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);pageTitle('FIRE CONTROL',101,69);
    if(!alert)label('GUNNER',910,69,EC,'right',25,2.5);
    guns(u,w,gun.bank,gun.previous);bottomRule();
    const settings=[['FIRE MODE',w.staggered==null?'--':w.staggered?'STAGGERED':'COMBINED'],

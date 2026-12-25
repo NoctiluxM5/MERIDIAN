@@ -1,7 +1,41 @@
 'use strict';
 // Synthetic 20 Hz showcase. Loaded only by the two DEMO entry points. No page or animation is selected here.
 const DURATION=220;
-function sampleFrame(i){
+// The last two seconds of the full flight tour return to the front end.
+// Time zero lies inside this continuous clock scene, not at a visual cut.
+let demoBucket=-1,demoEpoch=null;
+function bridgeDemoStandby(clock,ms){
+ const span=DURATION+41;
+ const t=clock.age>=span-3?clock.age-span:clock.age;
+ if(t>=48)return null;
+ const slot=Math.floor((t+.000001)/.45),origin=ms*.001-t;
+ // Rebuild from deterministic pre-roll after a seek, never on the seam.
+ if(demoEpoch===null||Math.abs(origin-demoEpoch)>.025||slot<demoBucket){
+  demoEpoch=origin;demoBucket=slot-80;signals.hardware.length=0
+ }
+ for(let i=Math.max(demoBucket+1,slot-79);i<=slot;i++){
+   const at=i*.45,v=SystemDisplay.demoAt(Math.min(at,40.999)).v;
+   sampleHardware({cpuLoadPct:v.u[0],gpuLoadPct:v.u[1],mem:v.u[2]/100,
+      cpuTempC:v.temp[0],gpuTempC:v.temp[1],cpuPowerW:v.power[0],gpuPowerW:v.power[1],
+      memUsedGB:Number(v.gb),memTotalGB:Number(v.ramCap)},demoEpoch+at)
+ }
+ demoBucket=slot;
+ if(clock.study){
+   const f=SystemDisplay.demoAt(t);
+   signals.time=f.world;signals.date=f.stamp;
+   return null
+ }
+ const wall=t<0?t:t-41;
+ const anchor=SystemDisplay.demoAt(t<0?0:41);
+ signals.time=anchor.world+wall;signals.date=anchor.stamp;
+ const f=SystemDisplay.demoAt(Math.min(slot*.45,40.999));
+ return {wall,v:f.v}
+}
+
+function sampleFrame(i,full=false){
+ if(full&&i>=(DURATION-2)*20){
+   const standby=sampleFrame(0);standby.frameSeq=i;return standby
+ }
  if(i>=3120)return instrumentCheck(i-3120);
  // Leave time for fuel after drive cooldown, without forcing a page.
  const tick=i>1959?Math.max(1959,i-96):i, t=tick/20, elapsed=i/20;
@@ -280,3 +314,96 @@ function boardingReference(q,o,t,w,h){
  type(name,910,y,18.4*z,ink,'right',1.12*z,600,'B',520);
  ctx.restore()
 }
+
+// Synthetic 41 second motion study. DEMO document only.
+window.meridianSystemReel=({director,cl,mix,smo,bell,ramp,norm,mod,round,floor,min,max,abs,sin,TAU})=>{
+const END=41,timeIn=1.45,timeOut=37.66,returnTime=1.75,HZsDemo=60;
+const valley=(x,a,b,c,d)=>smo(x,a,b)*(1-smo(x,c,d));
+const loopF=(t,m,p=0)=>sin(t*m*TAU/END+p);
+function evalData(t){
+ const game=valley(t,1.95,3.76,37.72,39.42);
+ const c=valley(t,22.03,23.02,35.65,36.74);
+ const g=valley(t,3.69,4.73,17.04,18.46)+valley(t,25.66,26.65,35.75,36.42);
+ const m=valley(t,12.94,14.37,19.32,20.82);
+ const w=(fr,p=0)=>sin(t*TAU*fr+p);
+ let cpu=mix(12+3*loopF(t,9)+2*loopF(t,18),52+5.4*w(.36)+3*w(.93,2.2)+5*w(.107,1.83),game);
+ let gpu=mix(6+2*loopF(t,7,.9)+1.3*loopF(t,19),78+4.9*w(.314,1.26)+3*w(1.11,.16),game);
+ let mem=mix(31+1.08*loopF(t,3)+.4*loopF(t,6),48+1.7*w(.126,.98)+2*w(.049),game);
+ if(t<0){
+    cpu+=18*bell(t+3.8,1.4)+41*bell(t+4.1,.38)+9*bell(t+10.44,.8)+33*bell(t+16.31,1.44)+13*bell(t+18.42,.22);
+    gpu+=31*bell(t+4.72,1.35)+8*bell(t+8,.29)+18*bell(t+15.33,1.22)+42*bell(t+16,.31);
+    mem+=11.5*valley(t,-18,-14,-11,-7)+5*bell(t+4.87,2.21)
+ }
+ // GPU stays pinned to 100% through the first return, then releases and joins a new CPU event.
+ const both=valley(t,26.46,26.82,35.56,36.34);
+ cpu=mix(cpu,97.3+.82*w(.46,1)+.92*w(.701,3.8),c);
+ cpu=mix(cpu,100,both);
+ cpu=mix(cpu,99.3,bell(t-12.02,.16));
+ gpu=mix(gpu,100,g);
+ mem=mix(mem,95.36+.97*w(.21,1.42)+.56*w(.58,-.46),m);
+ const vram=mix(12+1.34*w(.10),54+2.1*w(.134)+21*g+7.4*m,game);
+ const cpuT=39+.352*cpu+4.65*c+1.02*w(.232),gpuT=32+.366*gpu+2.3*g+.7*w(.32,1.4);
+ let watts=[22+.74*cpu+26*c+2.76*w(.26,1),10+2.97*gpu+17*g+3.1*w(.38)];
+ let freq=[3.91+1.08*game-.19*c+.042*w(.627,2)+.03*w(1.21),.675+1.92*game+.156*g+.045*w(.72,.26)];
+ const ms=7.64+.72*c+1.11*g+.42*both+.85*m+.159*w(.37)+.243*w(.62,.1)+.124*w(1.83,.53)
+    +.125*w(5.2,.74)+.091*w(8.4)+.05*w(11.48,.94)
+    +.72*bell(t-.43,.066)+1.37*bell(t-.56,.066)+2.12*bell(t-1.63,.071)
+    +.69*bell(t-1.77,.055)+1.07*bell(t-2.21,.05)+.7*bell(t-2.34,.075)+.43*bell(t-3.76,.1)
+    +2.64*bell(t-4.4,.08)+.91*bell(t-4.61,.046)+1.1*bell(t-5.47,.067)+.45*bell(t-5.85,.055)
+    +1.43*bell(t-19.62,.132)+.45*bell(t-20.66,.087)+1.24*bell(t-21.59,.056)+.6*bell(t-21.74,.056)
+    +1.93*bell(t-22.77,.082)+.72*bell(t-23.009,.06)+.72*bell(t-28.83,.149)+1.45*bell(t-30.23,.11)
+    +.73*bell(t-30.52,.082)+.86*bell(t-31.63,.094)+1.10*bell(t-10.15,.089)+1.72*bell(t-11.99,.113)+.82*bell(t-12.4,.129)+.63*bell(t-14.0,.139)+.93*bell(t-34.36,.128)+.43*bell(t-34.58,.09)+1.39*bell(t-36.5,.09);
+ return {loads:[cpu,gpu,mem,1000/ms,vram],freq,watts,thermal:[cpuT,gpuT],ms}
+}
+// Constant-rate input stream. Stage selection only sees the samples already received.
+const raw=[],HZs=60, tick0=-36*HZs;
+for(let j=tick0;j<=CEIL((END+2)*HZs);j++)raw.push(evalData(j/HZs));
+function CEIL(a){return Math.ceil(a)}
+const at=i=>raw[cl(i-tick0,0,raw.length-1)];
+const stat=t=>at(round(t*HZs));
+function demoSeries(t,channel){
+ const n=t*HZs,i=floor(n),u=n-i,a=at(i),b=at(i+1);
+ return channel===5?mix(a.ms,b.ms,u):mix(a.loads[channel],b.loads[channel],u)
+}
+// This prototype evaluates samples at 60 Hz, independent of the video frame rate.
+// A trigger is consumed once. Only a new continuous low interval arms that input again.
+const events=[{t:0,key:'stand'},{t:timeIn,key:'game',duration:1.92}];
+const directorLive=director(),traceTicks=[];
+for(let j=0;j<END*HZs;j++){
+ const t=j/HZs,now=at(j);
+ const change=directorLive.tick(j,now.loads,t>=timeIn+1.92&&t<timeOut);
+ traceTicks.push({flags:directorLive.rows.map(x=>x.active),timers:directorLive.rows.map(x=>x.under)});
+ if(change)events.push(change)
+}
+events.push({t:timeOut,key:'stand',duration:returnTime});
+const structure=events.map((e,i)=>({...e,from:events[max(i-1,0)].key}));
+const snapCache=new Map();
+function snapshot(t){
+ const q=floor(t*6+1e-5),i=floor(q/3),j=i*30;
+ if(snapCache.has(q))return snapCache.get(q);
+ let z=at(j);const cur=at(q*10);
+ if([0,1,2].some(a=>abs(z.loads[a]-cur.loads[a])>5.3))z=cur;
+ let mean=0;
+ for(let k=j-29;k<=j;k++)mean+=at(k).ms/30;
+ const low=round(1000/mean*(.741+.017*sin(i*.5*.32)));
+ let u=z.loads.map(x=>round(x));u[3]=round(1000/mean);
+ const snap={u,loads:z.loads,gb:(z.loads[2]*.64).toFixed(1),vr:(z.loads[4]*.24).toFixed(1),ramCap:'64',vrCap:'24',free:(64-z.loads[2]*.64).toFixed(1),fps:u[3],low,ms:mean.toFixed(1),freq:z.freq.map(x=>x.toFixed(2)),power:z.watts.map(round),temp:z.thermal.map(round)};
+ snapCache.set(q,snap);
+ return snap
+}
+function pose(t,scene){
+ let i=structure.length-1;while(i>0&&t<structure[i].t-1e-6)i--;
+ const e=structure[i];
+ const u=i?cl((t-e.t)/e.duration):1;
+ const a=e.from,b=e.key,mode=u===1?b:a;
+ const back=e.from==='game'&&b==='stand',sleep=a==='stand' || b==='stand';
+ const p=sleep?(back?1-u:(a===b?0:u)):1;
+ const wall=t+(60-END)*ramp(norm(t,12,36.5),.23,.23);
+ const sec=mod(49.55+wall,60);
+ const world=(20*60+48)*60+49.55+wall;
+ const v=snapshot(t),d=stat(t),heat=traceTicks[cl(floor(t*60),0,traceTicks.length-1)];
+ return {demo:true,stamp:'THU   /   24 DEC',a,b,mode,sleep,p,u,t,back,v,d,sec,world,wall:t>36?t-END:t,scene,heat,e};
+}
+
+return {pose,series:demoSeries,events:structure};
+};

@@ -1,7 +1,8 @@
 'use strict';
 // Artboard is the monitor's actual pixel grid.
 const W=960,H=640, PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,pow=Math.pow,floor=Math.floor, round=Math.round,sqrt=Math.sqrt;
-const c=document.createElement('canvas'); c.width=960;c.height=640;document.body.append(c);
+const c=document.getElementById?.('preview')||document.createElement('canvas');
+c.width=960;c.height=640;if(!c.parentNode)document.body.append(c);
 const ctx=c.getContext('2d',{alpha:false});
 const cl=(x,a=0,b=1)=>min(b,max(x,a)), mix=(a,b,p)=>a+(b-a)*p,
   norm=(x,a,b)=>cl((x-a)/(b-a)), ease=t=>t*t*(3-2*t), smoother=t=>t*t*t*(t*(6*t-15)+10),
@@ -17,23 +18,43 @@ function ln(x1,y1,x2,y2,col=INK,l=2,cap='butt'){ctx.lineWidth=l;ctx.strokeStyle=
 function arc(x,y,r,a=0,b=TAU,col=INK,l=2,cap='butt'){if(r<=0||b<=a)return;ctx.lineWidth=l;ctx.strokeStyle=col;ctx.lineCap=cap;ctx.beginPath();ctx.arc(x,y,r,a,b);ctx.stroke()}
 function polar(x,y,r,a,rr,b,col,l=2,cap='butt'){if(capture&&capture.length<144){const x1=x+r*sin(a),y1=y-r*cos(a),x2=x+rr*sin(b),y2=y-rr*cos(b);capture.push({point:u=>[mix(x1,x2,u),mix(y1,y2,u)],col,width:l})}ln(x+r*sin(a),y-r*cos(a),x+rr*sin(b),y-rr*cos(b),col,l,cap)}
 function shape(commands,x,y,scale,col,w=0,rot=0){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(rot);let path=new Path2D(commands);if(w){ctx.lineWidth=w;ctx.strokeStyle=col;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(path)}else{ctx.fillStyle=col;ctx.fill(path)}ctx.restore()}
+// Resolve both measurement and paint through the same weight, including during
+// motion. A changing size or baseline must never switch the typeface.
+function instrumentStyle(font,weight){
+  if(font==='M'||font==='I')return {font:'B',weight:500};
+  if(DisplayTheme.light&&font==='B'&&weight===600)weight=500;
+  return {font,weight}
+}
 function type(t,x,y,px=24,col=INK,align='left',track=0,weight=500,font='B',width=1500){
-  if(DisplayTheme.light){
-    if(x===101&&px===27&&align==='left'){
-      const span=t==='FLIGHT'?111:t==='QUANTUM'?165:min(304,width);
-      if(HorizonFace(t,x+1,y,17.8,span,col,'left',26,10.3))return
-    }
-    if(px<=29&&col===SIGNAL)col='#C94010';
-    if(weight===600&&px<38&&font==='B')weight=500;
-    if(px===42&&['FRONT','LEFT','REAR','RIGHT'].includes(t))weight=500
-  }
-  if(font==='M'||font==='I'){font='B';weight=500}
-  ctx.save();ctx.font=weight+' '+px+'px '+font+', "Microsoft YaHei UI", sans-serif';ctx.letterSpacing=track+'px';ctx.textBaseline='alphabetic';ctx.textAlign=align;ctx.fillStyle=col;
+  if(DisplayTheme.light&&px<=29&&col===SIGNAL)col='#C94010';
+  ({font,weight}=instrumentStyle(font,weight));
+  ctx.save();ctx.font=weight+' '+px+'px '+font+', "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';ctx.letterSpacing=track+'px';ctx.textBaseline='alphabetic';ctx.textAlign=align;ctx.fillStyle=col;
   const fit=min(1,width/max(ctx.measureText(t).width,1));
   ctx.translate(x,y);if(fit<1)ctx.scale(fit,fit);
   ctx.fillText(t,align==='right'?track:align==='center'?track/2:0,0);ctx.restore()
 }
 function label(t,x,y,col=DIM,align='left',px=24,track=2.6){type(t,x,y,px,col,align,track,600)}
+
+// Called explicitly by both title rollers and static views. Keep the slash and
+// subtitle clear in flight, and reserve the same space on either side of a cut.
+function pageTitle(text,x,y,ink=INK,limit=304,mobile=false){
+  if(!text)return;
+  const span=min(limit,mobile?265:text==='FLIGHT'?111:text==='QUANTUM'?165:340);
+  if(DisplayTheme.light){
+    const cap=mobile?19:17.8;
+    const gap=cl(26+(span-4-HorizonFace.width(text,cap,26))*100/(cap*max(1,text.length-1)),12,26);
+    if(HorizonFace(text,x+1,y,cap,span-4,ink===SIGNAL?'#C94010':ink,'left',gap,mobile?10:10.3))return
+  }
+  type(text,x,y,mobile?29:27,ink,'left',mobile?3.55:3.3,600,'B',span)
+}
+
+// Large event copy shares the Horizon outline; preserve the original type and
+// baseline for the dark scene and for text outside the supplied alphabet.
+function eventTitle(text,x,y,px,ink,align,track,weight,font,width,cap=px*.64){
+  if(DisplayTheme.light&&HorizonFace(text,x,y,cap,width-8,ink,align,16,8.5))return;
+  type(text,x,y,px,ink,align,track,weight,font,width)
+}
+
 // Drawn, tabular, monoline figures. 66 by 100, square ends and continuous corners.
 const digits=[
 'M33 4 C14 4 5.2 16.2 5.2 36.6 L5.2 63.4 C5.2 83.8 14 96 33 96 C52 96 60.8 83.8 60.8 63.4 L60.8 36.6 C60.8 16.2 52 4 33 4 Z',
@@ -49,7 +70,7 @@ const digits=[
 ].map(d=>new Path2D(d))
 const adv=k=>k===':'?15:k==='.'?14:k==='°'?29:k==='-'?44:66;
 function dig(k,x,y,h,col=INK,w=8.8){
-  ctx.save();ctx.translate(x,y);ctx.scale(h/100,h/100);ctx.lineCap='butt';ctx.lineJoin='round';ctx.lineWidth=DisplayTheme.light?w*(h>99?.70:h>55?.79:.83):w;ctx.strokeStyle=col;
+  ctx.save();ctx.translate(x,y);ctx.scale(h/100,h/100);ctx.lineCap='butt';ctx.lineJoin='round';ctx.lineWidth=DisplayTheme.light?w*(.83-.04*soft(h,54,61)-.09*soft(h,94,105)):w;ctx.strokeStyle=col;
   if(k===':'){const r=themeColor(6.7,5.35);dot(7.5,29,r,col);dot(7.5,76,r,col)}
   else if(k==='.')dot(7,92,6.6,col);
   else if(k==='°')arc(14.5,14.5,11.2,0,TAU,col,6.4);
@@ -76,7 +97,7 @@ function roll(last,next,p,x,y,h,col=INK,w=8.8,gap=10,colon=null,reverse=false) {
 function mark(x,y,r,col=SIGNAL){Meridian.emblem(ctx,x,y,r,col)}
 function head(page,right,tint=SIGNAL,rightCol=INK){
   section('header',()=>{
-if(!cut)mark(66,60,18,tint);label(page,101,69,INK,'left',27,3.3);
+if(!cut)mark(66,60,18,tint);pageTitle(page,101,69);
   if(typeof right==='function')right();else label(right,910,69,rightCol,'right',25,2.5)})
 
 }
@@ -88,7 +109,7 @@ function metric(x,y,l,v,u,opt={}){
   if(u)type(u,x+mw+(opt.sep||10),yy+h-1,opt.unitPx||31,opt.unitCol||METAL,'left',-.3,500,'M');
 }
 function headerPair(left,right,col=INK){
-  ctx.save();ctx.font='600 25px B';ctx.letterSpacing='2.5px';const w=ctx.measureText(right).width;ctx.restore();
+  const w=metricWidth(right,25,2.5,'B',600);
   label(right,910,69,col,'right',25,2.5);dot(888-w,60.5,3.5,MID);label(left,865-w,69,METAL,'right',25,2.5)
 }
 
@@ -100,8 +121,12 @@ function pulseTrain(t,interval,count,span=.55) {
   const i=floor(t/interval),p=(t-i*interval)/span;
   return (t<0||i>=count||p>1)?0:smo(p,0,.30)*(1-soft(p,.48,1))
 }
-function largeText(s,x,y,size=70,tint=INK,maxWidth=490,align='left'){
- if(DisplayTheme.light&&s&&HorizonFace(s.toUpperCase(),x+8,y-.09*size,.65*size,maxWidth-18,tint,align,19,8.5))return;
+function displayLineWidth(text,size,track,outlined){
+ return outlined?HorizonFace.width(text.toUpperCase(),size*.65,19):metricWidth(text,size,track)
+}
+function largeText(s,x,y,size=70,tint=INK,maxWidth=490,align='left',outlined=DisplayTheme.light){
+ if(!s)return;
+ if(outlined&&HorizonFace(s.toUpperCase(),x+8,y-.09*size,.65*size,maxWidth-18,tint,align,19,8.5))return;
  type(s,x,y,size,tint,align,-size*.044,400,'I',maxWidth)
 }
 function bottomRule(){rect(50,465,860,1.5,HAIR)}

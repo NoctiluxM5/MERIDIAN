@@ -6,14 +6,15 @@ function gradient(x,y,u,v,...stops){
  return g
 }
 function metricWidth(s,size,track=0,font='I',weight=400){
- if(font==='M'||font==='I'){font='B';weight=500}
+ ({font,weight}=instrumentStyle(font,weight));
  ctx.save();ctx.letterSpacing=track+'px';ctx.font=weight+' '+size+'px '+font+', "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';
  let w=ctx.measureText(s).width;ctx.restore();return w
 }
-function changeLabel(a,b,x,y,k,col='left',tint=INK,px=27,space=3.3,delta=11){
+function changeLabel(a,b,x,y,k,col='left',tint=INK,px=27,space=3.3,delta=11,heading=false){
  const fade=soft(k,0,.54),inup=soft(k,.40,1);
- isolate(1-fade,()=>label(a,x,y-delta*fade,tint,col,px,space));
- isolate(inup,()=>label(b,x,y+delta*(1-inup),tint,col,px,space))
+ const paint=(text,base)=>heading?pageTitle(text,x,base,tint):label(text,x,base,tint,col,px,space);
+ isolate(1-fade,()=>paint(a,y-delta*fade));
+ isolate(inup,()=>paint(b,y+delta*(1-inup)))
 }
 function wave(s,t,k=1){
  if(k<=0)return;
@@ -193,7 +194,7 @@ function fitMark(s,maxW,maxH,minH=22,space=-.046){
 const textMemo=new Map();
 function modelLayout(maker,ship){
  const {name, maker:make}=craftName(maker,ship);
- let id=name+'\n'+make;
+ let id=DisplayTheme.light+'|'+name+'\n'+make;
  if(textMemo.has(id))return textMemo.get(id);
  let maxW=832,one=fitMark(name,maxW,384),lines=[name],size=one.size;
  const clusters=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('en',{granularity:'grapheme'}).segment(name)].map(seg=>seg.segment):Array.from(name);
@@ -221,7 +222,9 @@ function modelLayout(maker,ship){
  };
  lines=lines.map(line=>trim(line,size,-.046*size,'I',400,maxW));
  const manufacturer=trim(make,25,4.6,'B',600,833);
- const result={lines,size,manufacturer};
+ const caps=lines.map(HorizonFace.model);
+ const height=DisplayTheme.light?min(...caps.map(s=>HorizonFace.fit(s,size*.64,810,16))):0;
+ const result={lines,size,manufacturer,caps,height};
  if(textMemo.size>96)textMemo.clear();
  textMemo.set(id,result);return result;
 }
@@ -256,7 +259,8 @@ function shipLetters(layout,e,L){
    isolate(ink,()=>{
      const base=yy+shift,scale=1-.034*(1-a);
      ctx.translate(480,base);ctx.scale(scale,scale);
-     type(text,0,0,size,tone,'center',gap,400,'I')
+     if(layout.height>=17&&HorizonFace(layout.caps[i],0,0,layout.height,810,tone,'center',16,8.5))return;
+     type(text,0,0,size,tone,'center',gap,400,'I',848)
    })
  }
  const mk=span(e,.48,.92,L-.718,L-.34);
@@ -327,7 +331,7 @@ function pressureView(current,t,o){
  const s={...current,key:'pulse'},base=content(s,t);
  const swap=span(e,0,.377,1.97,2.426);
  mark(66,60,18,SIGNAL);
- changeLabel('ON FOOT','ENVIRONMENT',101,69,swap);
+ changeLabel('ON FOOT','ENVIRONMENT',101,69,swap,'left',INK,27,3.3,11,true);
  const ext=finite(m.vitals.envTemp)?'EXTERNAL   '+numeric(m.vitals.envTemp).replace('-','−')+' °C':'ATMOSPHERE';
  const caution=valid(p)&&p<.80||!o.unsafe?'LOW PRESSURE':'UNSAFE AIR';
  if(e<1.88)changeLabel(base.status,ext,910,69,swap,'right',INK,25,2.5);
@@ -339,6 +343,7 @@ function pressureView(current,t,o){
  const rise=1-smo(e,.11,.589),lower=smo(e,1.79,2.12);
  isolate(plate,()=>{
    ctx.translate(480,256+27*rise-17*lower);
+   if(DisplayTheme.light&&HorizonFace(caution,0,-5,99,850-26*rise,SIGNAL,'center',15,9.1))return;
    let width=metricWidth(caution,162,.5,'C',600);
    ctx.scale(min(1.22,(872-26*rise)/width),1);
    type(caution,0,0,162,SIGNAL,'center',.5,600,'C')
@@ -397,7 +402,7 @@ function thermalView(current,t,o){
  const handoff=span(e,0,.25,2.018,2.31);
  const ink=SIGNAL;
  mark(66,60,18,SIGNAL);
- changeLabel('ON FOOT','EXTERNAL TEMP',101,69,swap);
+ changeLabel('ON FOOT','EXTERNAL TEMP',101,69,swap,'left',INK,27,3.3,11,true);
  changeLabel(s.v.alarms[0]||base.status,hot?'TEMP RISE':'TEMP DROP',910,69,swap,'right',color(INK,SIGNAL,swap),25,2.5);
  isolate(1-handoff,()=>{ctx.translate(-12*handoff,0);primary(s,base,t,0)});
  wave(s,t,1-span(e,0,.225,2.032,2.35));

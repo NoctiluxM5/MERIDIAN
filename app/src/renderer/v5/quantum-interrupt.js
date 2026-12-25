@@ -187,6 +187,7 @@ const QuantumInterrupt=(()=>{
    const home=tall?w/2:left;
    const width=tall?w-2*left:min(w*.494,g.mx-left-218*g.scale);
    const size=min(tall?min(137,(g.my-197*g.scale-129)/2.36):101*g.textScale,100*width/metricWidth('INTERRUPTED',100,.24,'C',600));
+   const cap=DisplayTheme.light?HorizonFace.fit('INTERRUPTED',size*.64,width-8,16):undefined;
    const y=tall?min(h*.19,g.my-197*g.scale-size*1.36):g.my-16*g.textScale;
    const rise=smo(u,.073,.560),hide=smo(u,1.461,1.768);
    const tx=home+(tall?0:155),ty=y-.99*size;
@@ -212,7 +213,7 @@ const QuantumInterrupt=(()=>{
      const text=i?'INTERRUPTED':'QT';
      const y0=base-size*.776;
      clip(0,y0,tall?w:g.mx-179*g.scale,size*1.01,()=>isolate(soft(k,0,.83)*(1-soft(out,.12,.94)),()=>{
-       type(text,home,base+((1-k)-out)*size,size,INK,align,(i?.0024:.016)*size,600,'C',width)
+       eventTitle(text,home,base+((1-k)-out)*size,size,INK,align,(i?.0024:.016)*size,600,'C',width,cap)
      }))
    }
  }
@@ -279,7 +280,7 @@ const QuantumInterrupt=(()=>{
    const out=soft(u,1.535,1.792);
    isolate(1-out,()=>{
      Meridian.emblem(ctx,g.left+(g.mobile?19:16),labelAt-(g.mobile?10:9),g.mobile?19:18,SIGNAL,1,0);
-     label('QUANTUM',g.left+(g.mobile?55:51),labelAt-19*out,INK,'left',g.mobile?29:27,g.mobile?3.55:3.3);
+     pageTitle('QUANTUM',g.left+(g.mobile?55:51),labelAt-19*out,INK,g.mobile?265:304,g.mobile);
      const old=content({...s,v:a.trip?.v||s.v,key:'tunnel'},t).status;
      changeLabel(old,liveText.status,g.w-g.left,labelAt,soft(u,.25,.638),'right',INK,25,2.5)
    });

@@ -121,13 +121,14 @@ test('selected display uses OS fullscreen at 125% scaling, window and pairing st
  assert.equal(display.top,'pop-up-menu');assert.equal(display.clickthrough,true);
  u.item('Display location').submenu[1].click();await flush();
  const normal=u.windows()[0];
- assert.equal(normal.shownFullscreen,false);assert.equal(normal.opts.frame,true);
+ assert.equal(normal.shownFullscreen,false);assert.equal(normal.opts.frame,false);
+ assert.ok(normal.opts.webPreferences.additionalArguments.includes('--meridian-windowed'));
  assert.equal(normal.opts.fullscreenable,false);
  u.item('Display location').submenu[0].click();await flush();
  assert.equal(u.windows()[0].shownFullscreen,true);
  u.screens.getAllDisplays=()=>[primary];
  u.screens.emit('display-removed');
- await wait(()=>u.windows()[0]?.opts.frame===true);
+ await wait(()=>u.windows()[0]?.opts.webPreferences.additionalArguments.includes('--meridian-windowed'));
  assert.equal(u.windows()[0].shownFullscreen,false);
  await u.second('Start-Mobile');await wait(()=>u.host()?.ticket());
  assert.ok(!u.windows()[0].full)

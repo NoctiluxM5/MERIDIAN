@@ -1,0 +1,20 @@
+[data-drag]{-webkit-app-region:drag;app-region:drag;user-select:none}
+[data-drag] :is(button,input,select,a,.lang,.frame-controls){-webkit-app-region:no-drag;app-region:no-drag}
+.frame-controls{display:flex;align-items:center;flex-shrink:0;color:var(--ink,#f5f4ef)}
+.frame-controls button{display:grid;place-items:center;width:40px;height:36px;margin:0;padding:0;border:0;background:none;color:inherit;border-radius:0;cursor:pointer;opacity:.85;transition:background-color .16s,color .16s,opacity .16s}
+.frame-controls button:is(:hover,:focus-visible){opacity:1;color:var(--ink,#f5f4ef);background:var(--wash,#292e32)}
+.frame-controls button[data-cmd=close]:is(:hover,:focus-visible){color:#100e0d;background:#ff612d}
+.frame-controls button:focus-visible{outline:1px solid #ff612d;outline-offset:-2px}
+[data-drag=setup] .frame-controls{margin-right:-11px;padding-left:16px;position:relative}
+[data-drag=setup] .frame-controls:before{position:absolute;content:'';width:1px;left:0;height:17px;background:var(--line)}
+[data-drag=pair] .frame-controls,[data-drag=settings] .frame-controls{margin-right:-10px}
+[data-drag=settings]{display:flex;align-items:center;white-space:nowrap;font-size:14px;letter-spacing:1.5px;margin-top:-8px}
+[data-drag=settings] span{margin-left:auto;margin-right:13px;font-size:12px}
+[data-drag=pair] .frame-controls button,[data-drag=settings] .frame-controls button{width:34px;height:32px}
+[data-drag=float]{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;z-index:10000;height:40px;padding:0 6px 0 22px;-webkit-app-region:no-drag;app-region:no-drag;pointer-events:none;opacity:0;transform:translateY(-110%);background:rgba(9,11,13,.98);color:#f5f4ef;border-bottom:1px solid #34393d;transition:opacity .15s,transform .2s cubic-bezier(.22,.67,.32,1)}
+[data-drag=float]:is(.shown,:focus-within){-webkit-app-region:drag;app-region:drag;opacity:1;pointer-events:auto;transform:none}
+.frame-name{font:600 12px B,sans-serif;letter-spacing:3px}
+.frame-name:before{content:'';display:inline-block;background:#ff612d;height:9px;width:2px;margin-right:10px;transform:skew(-27deg)}
+:root[data-theme=light] [data-drag=float]{background:rgba(239,241,245,.99);--ink:#161c23;color:var(--ink);--wash:#dfe4e7;border-color:#cdd3da}
+@media(max-width:730px){[data-drag=setup] .frame-controls{padding-left:8px}[data-drag=setup] .frame-controls button{width:34px}}
+@media(prefers-reduced-motion:reduce){[data-drag=float],.frame-controls button{transition:none}}

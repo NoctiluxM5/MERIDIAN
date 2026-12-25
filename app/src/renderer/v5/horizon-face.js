@@ -52,15 +52,26 @@ Z:[82,'M1 2H80V3L2 97V98H82'],
 'r':[44,'M2 29V101M2 57Q10 27 44 30'],
 'i':[5,'M2 29V101'],
 '-':[47,'M0 56H47'],
-' ':[28,'']
+' ':[28,''],
+'_':[71,'M0 104H71'],
+'…':[69,'M4 91V101M34 91V101M64 91V101'],
+'+':[74,'M0 52H74M37 15V89'],
+'(':[32,'M31 -6Q-21 49 31 107'],
+')':[32,'M1 -6Q53 49 1 107'],
+':':[9,'M4 32V42M4 91V101'],
+',':[14,'M10 91L2 113'],
+'&':[90,'M86 101L20 39Q-2 10 29 1C58 -5 68 28 45 41L15 58C-15 77 9 114 48 97Q71 86 83 49']
 }
-for(const a of Object.values(alpha))a[1]=new Path2D(a[1])
+for(const [ch,alias] of Object.entries({'’':"'",'–':'-','−':'-','‑':'-',' ':' '}))alpha[ch]=alpha[alias]
+for(const a of new Set(Object.values(alpha))){
+ a.push(a[1]);a[1]=new Path2D(a[1])
+}
 function text(s,x,y,cap,maxw,ink,align='left',gap=23,thick=8,progress=1){
  if(!s||typeof s!=='string')return false
  const glyphs=[...s].map(ch=>alpha[ch]);if(glyphs.some(b=>!b))return false
  let tot=glyphs.reduce((a,b)=>a+b[0]+gap,0)-gap
  let h=min(cap,maxw*100/tot),scale=h*.01,at=0
- // Long callsigns fall back to the condensed system face instead of vanishing.
+ // An overlong single line can use the caller's native fallback.
  if(h<min(cap*.47,31))return false
  ctx.save();ctx.translate(x-(align==='center'?.5:align==='right'?1:0)*tot*scale,y-h)
  ctx.scale(scale,scale);ctx.strokeStyle=ink;ctx.lineJoin='miter';ctx.lineCap='butt';ctx.lineWidth=thick
@@ -72,22 +83,44 @@ function text(s,x,y,cap,maxw,ink,align='left',gap=23,thick=8,progress=1){
  })
  ctx.restore();return true
 }
+// Measure with the advances used by the paths. Keep width queries independent
+// of the current transform and of a particular frame in a reveal.
+text.width=(s,cap=100,gap=19)=>{
+ let n=0
+ for(const c of s){
+   if(!alpha[c])return Infinity
+   n+=alpha[c][0]+gap
+ }
+ return Math.max(0,n-gap)*cap*.01
+}
+text.fit=(s,cap,w,gap=19)=>min(cap,w*100/max(1,text.width(s,100,gap)))
+// Origin model suffixes are case-sensitive (400i, 315p, 125a, 350r).
+text.model=s=>s.replace(/^(\d{2,3}[acipr])(?= |$)|.+/g,(part,suffix)=>suffix||part.toUpperCase())
+// A spelling can change before the renderer loads. Use the same paths in DOM
+// headings while retaining the accessible text and the native-script fallback.
+text.decorate=node=>{
+ const s=node.textContent.toUpperCase(),gap=20;
+ const w=text.width(s,100,gap);
+ node.classList.remove('hasHorizonTitle');
+ node.querySelector('.horizonHeading')?.remove();
+ if(!s||!Number.isFinite(w))return;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.classList.add('horizonHeading');
+ svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('viewBox','-7 -9 '+(w+14)+' 118');
+ svg.setAttribute('preserveAspectRatio',node.id==='hint'?'xMidYMid meet':'xMinYMid meet');
+ svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','9.7');
+ let x=0;
+ for(const ch of s){
+   const [advance,,d]=alpha[ch];
+   if(d){
+     const path=document.createElementNS(ns,'path');
+     path.setAttribute('transform','translate('+x+' 0)');path.setAttribute('d',d);
+     svg.append(path)
+   }
+   x+=advance+gap
+ }
+ node.append(svg);node.classList.add('hasHorizonTitle')
+}
 return text
 })()
-function paperTitle(age,scene){
- if(scene!=='clock'||age>1.62||quiet)return;
- const out=smo(age,1.014,1.538),k=smo(age,.018,.55);
- isolate(1-smo(age,1.24,1.604),()=>rect(0,0,W,H,BG))
- isolate(1-smo(age,1.00,1.31),()=>{
-  Meridian.word(ctx,357,169,25,INK,soft(age,.015,.65),1.2)
-  HorizonFace('HORIZON',480,364,92,690,INK,'center',26+5*(1-soft(age,.10,.84)),8.35,soft(age,.11,.68))
-  const on=smo(age,.38,.81);isolate(on,()=>{
-   ln(153,465,153+on*55,465,SIGNAL,3.9)
-   type('1.5.0',231,477,34,INK,'left',4.3,500)
-   type(showcase?'DEMO':'LIVE',337,477,34,SIGNAL,'left',4.4,600)
-  })
- })
- isolate(1-smo(age,1.43,1.605),()=>rect(88,24,362,75,BG))
- rect(44,42,44,36,BG)
- Meridian.emblem(ctx,mix(181,66,out),mix(169,60,out),mix(33,18,out),SIGNAL,k,0,9.1+2*out)
-}

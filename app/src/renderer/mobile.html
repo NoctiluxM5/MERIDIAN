@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090B0D"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
-<title>MERIDIAN 1.5.0 · Mobile</title><link rel="stylesheet" href="mobile.css">
+<title>MERIDIAN 1.6.0-dev · Mobile</title><link rel="stylesheet" href="mobile.css">
 </head><body data-device="mobile">
 <div id="limits" aria-hidden="true"></div>
 <div id="link" role="status">
@@ -11,6 +11,25 @@
  <div id="word">MERIDIAN</div><h1 id="hint">Connecting</h1>
  <div id="info">Keep both devices on the same local network.</div>
  <button id="retry" hidden>Reconnect</button>
+</div>
+<div id="join" hidden>
+ <main id="entry" aria-labelledby="pair-title">
+  <header>
+   <svg aria-hidden="true" viewBox="-128 -82 256 164"><g fill="none" stroke="#ff612d" stroke-width="10"><path d="M-108 63L-28 -63L9 -5"/><path d="M-9 63L71 -63L108 -5"/></g></svg>
+   <span>MERIDIAN</span><button id="language" type="button">中文</button>
+  </header>
+  <h1 id="pair-title">Pair display</h1>
+  <p id="pair-help"></p>
+  <label id="code-box">
+   <span id="slots" aria-hidden="true"></span>
+   <input id="manual" type="text" inputmode="numeric" enterkeyhint="go" pattern="[0-9]{6}" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="16" aria-describedby="pair-help feedback">
+  </label>
+  <div id="feedback" aria-live="polite"></div>
+  <button id="consent" class="memory" type="button" role="switch" aria-checked="false"><span></span><i aria-hidden="true"></i></button>
+  <p id="privacy"></p>
+  <button id="submit-code" type="button" disabled></button>
+  <div id="destination"><i></i><span id="local-label">LOCAL LINK</span><span id="host-name"></span></div>
+ </main>
 </div>
 <div id="actions" hidden role="dialog" aria-labelledby="display-title">
  <section id="options">
@@ -21,6 +40,10 @@
     <button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button>
     <button type="button" data-theme-choice="light" aria-pressed="false">Horizon Light</button>
    </div>
+  </div>
+  <div id="memory-row">
+   <button id="remember" class="memory" type="button" role="switch" aria-checked="false" aria-describedby="memory-note"><span></span><i aria-hidden="true"></i></button>
+   <p id="memory-note" aria-live="polite"></p>
   </div>
   <div id="wake-row">
    <button type="button" role="switch" aria-checked="false" id="awake" aria-describedby="wake-status">
@@ -49,5 +72,8 @@
 <button id="resume-awake" hidden>Tap to resume</button>
 <script src="screen-layout.js"></script>
 <script src="screen-awake.js"></script>
+<script src="v5/horizon-face.js"></script>
+<script src="pair-numerals.js"></script>
+<script src="mobile-pair.js"></script>
 <script src="mobile.js"></script>
 </body></html>
