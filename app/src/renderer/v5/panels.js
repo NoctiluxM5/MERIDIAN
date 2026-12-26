@@ -56,7 +56,7 @@ function content(s,t){
   case 'weapons':return page('COMBAT',v.home==='gunner'?'TURRET':shorten(m.weapons.preset||('GROUP '+(finite(m.weapons.groupIndex)?m.weapons.groupIndex+1:'--')),24).toUpperCase(),'WEAPONS READY',
    m.weapons.available===false?'--':activeBank(m.weapons).filter(w=>w.ready).length,'',attack,{count:activeBank(m.weapons).length});
   case 'missile':return page('COMBAT','MISL','INCOMING','','',attack,{words:['MISSILE','INBOUND'],alarm:true});
-  case 'align':return page('QUANTUM',numeric(f.speedMps)+' m/s   /   '+numeric(d.shield)+'% SHIELD',ready?'READY':q.spool<q.calibration?'SPOOLING':'CALIBRATING','','',[],{words:splitName(q.dest||'QUANTUM DRIVE'),prep:true});
+  case 'align':return page('QUANTUM',mode,ready?'READY':q.spool<q.calibration?'SPOOLING':'CALIBRATING','','',[],{words:splitName(q.dest||'QUANTUM DRIVE'),prep:true});
   case 'tunnel':return page('QUANTUM',qf,'','','',[],{tunnel:true});
   case 'planet':return page('QUANTUM',qf,'ARRIVED','','',[],{words:splitName(v.notice?.target||'ROUTE COMPLETE'),complete:true});
   case 'ended':return page('QUANTUM',mode,'ROUTE UNCONFIRMED','','',[velocity,headg,fuel,boost],{words:['QT','ENDED']});
@@ -98,6 +98,53 @@ function splitName(s){
  }
  out=out.map(fit);ctx.restore();return out
 }
+// Calibrating and ready share one live speed field. Keep the moving data separate
+// from the destination so a long route label cannot shrink the speed.
+function prepSpeed(s,l,t){
+ const m=s.v.model,number=numeric(m.flight.speedMps),target=String(m.quantum.dest||'QUANTUM').toUpperCase();
+ const h=min(147,100*305/max(1,numw(number,100,8.2)));
+ const w=nums(number,50,303-h,h,INK,'left',8.7,8.2);
+ type('m/s',50+w+24,303,48,METAL,'left',-.5,500,'B',92);
+ type(target,50,410,43,INK,'left',1.6,500,'B',181);
+ ln(244,380,244,412,HAIR,2);
+ type(l.title,262,406,23,SIGNAL,'left',1.6,600,'B',215)
+}
+function prepDial(m,t,x,y){
+ const q=m.quantum,p=cl(min(q.calibration||0,q.spool||0)),lock=soft(p,.965,.995);
+ arc(x,y,144,0,TAU,HAIR,1.6);
+ arc(x,y,144,-PI/2,-PI/2+TAU*p,SIGNAL,2.65);
+ for(let j=0;j<5;j++){
+   ctx.save();ctx.translate(x,y);ctx.rotate((quiet?0:t*.76)+j*.26);
+   ctx.scale(1,1-.28*sin(PI*p)*sin(t*1.45+j*.48)**2);
+   arc(0,0,133-7*j,0,TAU,j?HAIR:MID,1.3);ctx.restore()
+ }
+ for(let j=0;j<4;j++)polar(x,y,151,j*PI/2,178,j*PI/2,SIGNAL,3);
+ isolate(1-lock,()=>{
+   const val=finite(q.calibration)&&finite(q.spool)?String(round(p*100)):'--';
+   const w=numw(val,52,10);
+   nums(val,x-13,y-25,52,INK,'center',9,10);
+   type('%',x-7+w*.5,y+27,24,METAL,'left',0,500)
+ });
+ isolate(lock,()=>{
+   const scale=quiet?1:1+sin(t*2.45)*.05;
+   for(let j=0;j<4;j++)polar(x,y,14,j*PI/2,46*scale,j*PI/2,INK,2.3);
+   dot(x,y,8,SIGNAL);arc(x,y,67,0,TAU,HAIR,1.6)
+ })
+}
+function prepReadings(s){
+ const m=s.v.model,q=m.quantum;
+ const values=[q.spool,q.calibration,m.resources.qf,s.g??m.flight.gForce];
+ rect(50,465,860,1.6,HAIR);
+ ['SPOOL','CALIBRATION','Q-FUEL','G-FORCE'].forEach((tag,i)=>{
+  const x=[50,274,511,746][i],n=values[i],p=i<2?cl(n||0):null;
+  const value=finite(n)?numeric(i<2?p*100:n,i<2?0:1):'--';
+  label(tag,x,514,DIM,'left',20,1.98);
+  const h=min(40,13100/max(1,numw(value,100,9)));
+  const w=nums(value,x,571-h,h,INK,'left',10,9);
+  if(finite(n))type(i===3?'G':'%',x+w+9,570,26,METAL,'left',0,500,'B',28);
+  if(i<2){rect(x,594,175,3,HAIR);rect(x,594,175*p,3,SIGNAL)}
+ })
+}
 function primary(s,l,t,white){
  const k=s.key,m=s.v.model,f=m?.flight;
  let ink=color(l.ink||INK,WHITE,white),meta=color(METAL,PEARL,white);
@@ -106,6 +153,7 @@ function primary(s,l,t,white){
    roll(hm(base-1),hm(base),quiet?1:mod(z,60)/.49,45,185,165,INK,8.6,9.7,SIGNAL);return
  }
  if(l.tunnel||l.contact)return;
+ if(l.prep)return prepSpeed(s,l,t);
  if(l.words){
   label(l.title,50,159,SIGNAL,'left',25,2.4);
   const outlined=DisplayTheme.light&&l.words.every(x=>!x||Number.isFinite(HorizonFace.width(x.toUpperCase())));
@@ -158,11 +206,7 @@ function footSlot(l,i,t,white){
 }
 function specialFooter(s,l,t){
  if(l.prep){
-   for(let j=0;j<2;j++){
-      const x=50+j*456,n=s.v.model.quantum,h=j?n.calibration:n.spool;
-      label(j?'CALIBRATION':'SPOOL',x,520,DIM,'left',25,2.3);type(round(h*100)+'%',x+401,524,39,INK,'right',0,500);
-      progressLine(x,575,401,h,h>.995?INK:SIGNAL)
-   }
+   prepReadings(s)
  }else if(l.tunnel||l.complete){
    const r=s.v.transit,q=s.v.model.quantum;
    const p=l.complete?1:r?.first>0&&finite(q.remainingM)?cl(1-q.remainingM/r.first):null;
@@ -246,9 +290,7 @@ function ornament(s,t,amount=1){
    for(let j=0;j<9;j++){const b=frac(roadPos(t)/9*-1+j/9),r=b*b;const X=695+55*signals.turn*(1-r);
     ln(X,164+210*r,X,164+210*r+3+14*r,INK,2+3*r)}
  }else if(k==='align'){
-   const a=soft(m.quantum.calibration,.93,1);
-   for(let j=0;j<4;j++){const A=j*PI/2;polar(x,y,174-9*a,A,159-15*a,A,SIGNAL,3);polar(x,y,9,A,10+16*a,A,INK,2.3)}
-   dot(x,y,6,SIGNAL);isolate(1-a,()=>arc(x,y,22-6*m.quantum.spool,0,TAU,METAL,1.65))
+   prepDial(m,t,x,y)
  }
 }
 function landingGear(s,t,z){

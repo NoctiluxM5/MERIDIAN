@@ -5,6 +5,7 @@ c.setAttribute('aria-label',showcase?'MERIDIAN 1.6.0-dev DEMO':'MERIDIAN 1.6.0-d
 const suiteDemo=showcase?SystemDisplay.preview(window.mobileMode?.study||window.location.hash.slice(1)):'';
 const reel=showcase&&window.mobileMode?.random?new BoardingReel():null;
 let systemMoving=false;
+const playback=arrivalMonitor(data=>mon?.report(data));
 let engine=new Motion(),cursor=-1,timebase=null,visible=false,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='';
 let animation=0,loaded=false,reported=false,protectedView=false;
 function displayError(e){
@@ -72,6 +73,7 @@ function draw(){
    const scene=system?SystemDisplay.nameOfPose(system):flightScene;
    const urgent=!!(view.v.proxBand||view.v.alarms?.length||view.brief?.risk||view.brief?.life||view.brief?.fc?.threat||view.overlay||['missile','quad','hull','health'].includes(scene));
    const face=SystemDisplay.resolve(ms,system,clock,suiteDemo==='full',flightScene,history,urgent);
+   const arriving=playback.select(engine.router.trace,view,!face&&scene==='arrival',ms);
    if(!system)advanceRoad(view,ms);
    SystemDisplay.before(c,ms,!!system,urgent,!!face?.idle,history,face);
   const busy=!!(view.horizon||view.brief?.risk||view.brief?.life||view.brief?.gun||view.brief?.fps||view.boost?.held||
@@ -81,6 +83,7 @@ function draw(){
   }
   const geom=face?MobileView.system(face):MobileView.draw(history,t,ms);
   SystemDisplay.after(c,ms);systemMoving=SystemDisplay.joining||SystemDisplay.animate(face);
+  if(arriving)playback.draw(ms);
   count++;
   if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
   if(reel)reel.rendered=reel.revision;

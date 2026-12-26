@@ -765,7 +765,7 @@ function terrainSide(s,z){
 }
 function draw(h,t,legacy,nav){
  const s=h.current,b=s.brief||{},e=s.extra?.layer?.id;
- if(!s.v.model||s.v.stale)return legacy(h,t);
+ if(!s.v.model||s.v.stale&&!b.sync)return legacy(h,t);
  if(b.life||b.gun||b.contract&&!nav)return CrewUI.draw(s,t,h.old);
  const active=b.risk&&e!=='quad'||s.key==='flight'&&s.adaptive&&!e&&!s.overlay&&!nav&&
     h.p>=1&&s.v.dial==='compass';
@@ -798,7 +798,7 @@ function draw(h,t,legacy,nav){
    if(e==='quad'&&b.risk)quadTerrain(s,pilotState(s,t))
  }
  if(b.fps&&!nav&&h.p>=1)dividerCue(t,b.fps);
- if(!nav&&!e&&!b.risk&&!s.overlay&&s.key==='flight'&&h.p>=1)coolRule(t,s.extra?.cooldown)
+ if(!nav&&!e&&!b.risk&&!s.overlay&&s.key==='flight'&&h.p>=1&&!s.horizon)coolRule(t,s.extra?.cooldown)
 }
 // Paint once, in the top margin of the final logical artboard on both screens.
 // No range, heading or ETA is inferred from the two annunciator levels.

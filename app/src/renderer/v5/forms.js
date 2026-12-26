@@ -96,13 +96,11 @@ function form(state,t,i){
    return lineCircle(x,y,A+delta,r-16-jj*.25,r,col,hit||missile?5.2:4.1)
  }
  if(key==='align'){
-   const j=floor(i/3),u=j/31,sp=q.spool,cal=q.calibration;
-   const lock=soft(cal,.915,1),spin=d*.47+.27*sin(d*1.6);
-   const tilt=mix((u-.5)*PI*(1.22-.7*cal)+spin,PI*1.5,lock),r=150-2.12*j;
-   const rx=mix(152-30*sin(PI*u),r,lock),ry=mix(32+53*sin(PI*u)+25*sp+17*cal,r,lock);
-   const tint=j<5?SIGNAL:color(themeColor('#414649','#B2B9C1'),INK,.59+.41*cos(TAU*u+1.65*spin));
-   const keep=j%6===0||j===1;
-   return hoop(x,y,rx,ry,tilt,color(tint,j===1?SIGNAL:INK,lock),j===0||j===31?2.9:1.68,i%3===0?(keep?1:1-lock):0)
+   const v=cl(min(q.spool||0,q.calibration||0)),theta=TAU*i/COUNT;
+   const r=156+9*sin(i*.16+t*2.65)*sin(PI*v);
+   const mark=i%8===0;
+   const tint=i/COUNT<v?SIGNAL:mark?METAL:MID;
+   return lineCircle(x,y,theta,r,r+(mark?23:i%4?8:13),tint,mark?2.4:1.7)
  }
  if(key==='tunnel'){
    const theta=TAU*i/COUNT,pt=smo(d,0,.74);

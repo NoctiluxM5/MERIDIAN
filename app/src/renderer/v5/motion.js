@@ -211,8 +211,18 @@ class Motion {
  }
  step(m,now){
    const b=this.router;
+   const age=now-b.last,seat=b.page;
+   // Preserve the layout only. Epoch changes still invalidate the route, alarms,
+   // motion model and ETA. Duplicate packets never extend the hold window.
+   const resume=m&&age>=CFG.stale&&age<CFG.gunHold&&b.home==='gunner'&&this.brief.gun&&
+      m.context?.game==='IN_GAME'&&b.desired(m)==='gunner'&&qtHull(m)&&qtHull(m)===qtHull(seat)&&
+      m.context.motion===seat.context.motion&&m.context.role===seat.context.role&&
+      m.context.op===seat.context.op&&m.context.turret===seat.context.turret&&
+      m.nav?.system===seat.nav?.system&&!m.life&&!seat.life;
+   if(resume&&b.seq!=null&&(m.frameSeq??m.timestamp)===b.seq)m=null;
    if(m&&m.context?.epoch!=null&&this.epoch!==m.context.epoch){
      if(this.epoch!=null){b.reset();this.clear();this.cues.reset();this.brief.reset()}
+     if(resume){b.last=now-age;b.home='gunner';b.since=now}
      this.epoch=m.context.epoch;
    }
    const last=b.last,seq=b.seq;b.ingest(m,now);
@@ -297,6 +307,7 @@ class Motion {
      ctl.gearEvent=null;this.cues.page=this.cues.tank=null
    }
    if(accepted)this.brief.route(model,v,now,this.adaptive?.current,this.cues,this.overlay,key);
+   if(accepted&&resume&&this.brief.gun)this.brief.gun.interrupted=true;
    if((this.cues.page||this.cues.instrument.layer(now))&&this.flash?.key==='weapons'){this.flash=null;key=base}
    if(this.adaptive?.current&&(v.alarms.length||this.cues.instrument.layer(now)))this.adaptive.still=null;
    this.horizon?.step(v,now,accepted,key,this);

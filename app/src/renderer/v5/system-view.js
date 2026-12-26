@@ -344,6 +344,7 @@ function present(s,time){
  u:a.map(integer),loads:a,gb:fixed(used),ramCap:String(integer(cap)),free:fixed(cap&&used!=null?max(0,cap-used):null),
  vr:fixed(gUse!=null?gUse/1024:null),vrCap:String(integer(gMax?gMax/1024:null)),fps:integer(a[3]),
  low:integer(read(s.lowFps,9999)),ms:fixed((s.frameMs>0?read(s.frameMs,2000):null)),freq,
+ sensor:['pending','retry1','retry2','stale','failed','missing','denied','ready','shared'].includes(s.sensorState)?s.sensorState:'',
  power:[s.cpuPowerW,s.gpuPowerW].map(x=>integer(read(x,5000))),
  temp:[s.cpuTempC,s.gpuTempC].map(x=>integer(read(x,200)))};
  return {time,v,ms:(s.frameMs>0?read(s.frameMs,2000):null),a}
@@ -614,8 +615,13 @@ function chartScale(f,factor=1){
  isolate(z,()=>{
    const delta=10*(1-z);
    ctx.save();ctx.translate(X,0);ctx.scale(1/factor,1);ctx.translate(-X,0);
-   label(f.fallback?nameOf[f.chart]+' LOAD':'FRAME TIME',X,160-delta,METAL,'left',22,2.2);
+   type(f.fallback?nameOf[f.chart]+' LOAD':'GAME FRAME',X,160-delta,22,METAL,'left',2.2,600,'B',190);
    type('−4 s',X,384+delta,21,DIM,'left',.7);ctx.restore();
+   if(!f.fallback){
+     ctx.save();ctx.translate(X+GW/2,0);ctx.scale(1/factor,1);
+     type('60 FPS REF   /   16.7 ms',0,384+delta,17,DIM,'center',.55,500,'B',174);
+     ctx.restore()
+   }
    ctx.save();ctx.translate(RX,0);ctx.scale(1/factor,1);ctx.translate(-RX,0);
    reading(f.fallback?f.chart:'ms',RX-46,126-delta,34,'right',10.6,9.5,f.fallback?0:1);
    type(f.fallback?'%':'ms',RX,160-delta,24,METAL,'right',.5);
@@ -1678,6 +1684,12 @@ function footerText(f,index,channel){
  let size=channel===3?43:46+room*7.5;
  const y=526-room*18;
  label(nameOf[channel],x,460-room*30,footerInk(f,channel),'left',23+room*3,2.3);
+ if(channel===0&&v.sensor){
+   const badge={pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
+     missing:'HELPER MISSING',failed:'UNAVAILABLE'}[v.sensor]||
+     (v.power[0]!=='--'&&v.temp[0]!=='--'?'ONLINE':'PARTIAL');
+   type(badge,x+footerW,460-room*30,17,badge==='ONLINE'?METAL:SIGNAL,'right',1.6,600,'B',191)
+ }
  if(channel===3){
    const w=reading(channel,x,y-size,size,'left',10.7,9);
    type('FPS',x+w+9,y-1,23,SIGNAL)
@@ -2180,7 +2192,9 @@ function clockSlot(i,capacity,curve=true){
 }
 
 let joinDuration=330,prevWidth=0,prevHeight=0,previousFace='';
+let previousLight;
 function before(canvas,ms,on,urgent,standby=false,history,face){
+ const themeChanged=previousLight!==DisplayTheme.light;previousLight=DisplayTheme.light;
  const s=history?.current,v=s?.v,b=s?.brief;
  const kind=face?nameOfPose(face):s?.overlay?.kind||b?.life?.phase||b?.gun&&'gun'||b?.contract&&'mission'||
     s?.extra?.layer?.id||s?.horizon?.kind||s?.key||(on?'systemPanel':'instrument');
@@ -2191,7 +2205,7 @@ function before(canvas,ms,on,urgent,standby=false,history,face){
     ['pressure','thermal','oxygen','missile','health','hull','quad','DOWNED','DEAD'].includes(kind);
  const continuous=standby&&sharedClock||on&&face?.a===previousFace&&face.u<1;
  sharedClock=standby;previousFace=face?.b||'';previousKind=kind;prevWidth=canvas.width;prevHeight=canvas.height;
- if(priority||quiet||resized||ms<passAt||['arrival','exit','interrupt','system'].includes(kind)){
+ if(priority||quiet||resized||themeChanged||ms<passAt||['arrival','exit','interrupt','system'].includes(kind)){
     handover=null;return
  }
  if(!prior||prior===kind)return;

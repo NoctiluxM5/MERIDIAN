@@ -74,12 +74,20 @@ class Briefing {
  reset(){
   this.last=-Infinity;this.fps=new ServerRate();this.contract=new ContractTrack();
   this.releaseAt=null;this.risk=false;this.entry=this.clear=-Infinity;this.mode=this.prior=null;
-  this.calm=false;this.calmAt=-Infinity;this.gun=null;this.life=null;this.modeAt=-Infinity;
+  this.clock=null;this.calm=false;this.calmAt=-Infinity;this.gun=null;this.life=null;this.modeAt=-Infinity;
  }
  ingest(m,now){
   if(now-this.last>=500)this.reset();
   if(m.context?.game!=='IN_GAME'||m.source==='offline'){this.reset();return}
   this.last=now;
+  const nav=m.nav,minute=nav?.minute;
+  const site=nav?.site&&[nav.system,nav.body,nav.site,!!nav.reference].join('|');
+  if(!site||!Number.isInteger(minute)||minute<0||minute>=1440)this.clock=null;
+  else if(this.clock?.site!==site||this.clock.minute!==minute){
+    const old=this.clock;
+    this.clock={site,minute,ref:nav.reference===true,at:now,
+      prior:old?.site===site&&(old.minute+1)%1440===minute?old.minute:null}
+  }
   this.fps.step(m.telemetry?.serverFps,now);
   this.contract.step(m.contract,now);
   const l=m.life;
@@ -110,11 +118,20 @@ class Briefing {
   if(threat&&a)a.quiet=false;
   if(!!a?.quiet!==this.calm){this.calm=!!a?.quiet;this.calmAt=now}
   if(v.home==='gunner'){
-    const w=m.weapons,bank=w.list.filter(o=>o.preset);
-    const signature=[w.groupIndex,w.preset,...bank.map(o=>o.name)].join('|');
+    const w=m.weapons,bank=w.available===false?[]:w.list.filter(o=>o.preset);
+    // Stable physical order for the individual power bars, including repeated instances.
+    bank.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+    const signature=[w.groupIndex,w.preset,...bank.map(o=>WeaponNames.resolve(o.name).key)].join('|');
     if(!this.gun||this.gun.signature!==signature){
      this.gun={signature,bank,plan:this.gun?.plan||null,interrupted:!!this.gun?.interrupted,previous:this.gun?.bank,at:now,entered:this.gun?.entered??now}
     }else this.gun.bank=bank;
+    const g=this.gun,units=bank.map(o=>o.powered===false?0:o.ready?2:1);
+    const ready=units.filter(x=>x===2).length;
+    if(ready!==g.ready){g.was=g.ready;g.ready=ready;g.changed=now}
+    g.bars=units.map((level,i)=>{
+     const bar=g.bars?.[i];
+     return bar?.level===level?bar:{level,from:bar?.level??level,at:now}
+    });
     if(this.gun.night!==w.night){this.gun.nightAt=this.gun.night==null?-Infinity:now;this.gun.night=w.night}
     if(cues.instrument.threat||cues.instrument.hit||cues.instrument.quad)this.gun.interrupted=true;
     if(!this.gun.plan&&typeof Fleet!=='undefined'&&now-this.gun.entered<460)this.gun.plan=Fleet.lookup(m.ship)?.top;
@@ -127,6 +144,8 @@ class Briefing {
  }
  sample(s,now,adaptive,fc){
   const {v,extra:x,adaptive:a}=s;
+  if(v.stale&&v.home==='gunner'&&v.model&&this.gun&&now-this.last<CFG.gunHold)
+   return {gun:{...this.gun,interrupted:true},fc:{volleys:[]},sync:true};
   if(v.stale||!v.model||now-this.last>=500)return {};
   const life=this.life,gun=v.home==='gunner'?this.gun:null;
   const risk=!!a&&(this.risk||now-this.clear<690);
@@ -135,7 +154,7 @@ class Briefing {
     !v.notice&&!v.arrivalBlocked&&!v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
   const fps=this.fps.display(now,!steady);
   const releaseAt=steady&&!v.alarms.length&&a?.gearInhibit&&this.releaseAt!=null&&now-this.releaseAt<340?this.releaseAt:null;
-  return {life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
+  return {clock:this.clock,life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
     anchor:this.anchor,calmAt:this.calmAt,calm:this.calm,fps,trace:a?.mode==='DEEP'||this.prior==='DEEP'?adaptive.hist:null}
  }
 }

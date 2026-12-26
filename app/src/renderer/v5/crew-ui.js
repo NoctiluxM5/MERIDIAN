@@ -808,7 +808,7 @@ function typeBox(word,tracking) {
 // All sizes are based on visible pixels and a shared line height for mixed groups.
 function fitRows(rows){
  const n=rows.length,single=n===1;
- const room=single?416:345,step=single?0:158/n;
+ const room=single?337:345,step=single?0:158/n;
  let pref=single?133:step*.71,track=single?-.044:-.032;
  const ratio=max(...rows.map(row=>typeBox(row.name,track).w))*pref/room;
  if(ratio>1)track-=min(.005,.031*(ratio-1));
@@ -829,18 +829,24 @@ function drawName(a,b,k,offset=0,emerge=1){
     type(a.name,0,0,120,INK,'left',track*120,500,'B',9999)});
 }
 function groups(bank){
- const rows=new Map();
- for(const w of bank||[]){
-   const name=wording(w.name)==='UNNAMED WEAPON'?'WEAPON':wording(w.name)||'WEAPON';
-   rows.set(name,1+(rows.get(name)||0))
- }
- if(!rows.size)return [];
- return fitRows([...rows].map(([name,count])=>({name,count})))
+ const rows=WeaponNames.group(bank).map(row=>{
+   const text=wording(row.name);
+   return {...row,name:text==='UNNAMED WEAPON'?'WEAPON':text||'WEAPON'}
+ });
+ return rows.length?fitRows(rows):[]
 }
-function guns(m,w,bank,before){
+function designation(row){
+ if(row.size==null)return null;
+ const text=row.name.toUpperCase();
+ const laser=text.match(/^(CF-\d+) (.+?) REPEATER$/);
+ if(laser)return [laser[1],laser[2]];
+ const gatling=text.match(/^(.+?) (GT-\d+) GATLING$/);
+ return gatling?[gatling[2],gatling[1]]:null
+}
+function guns(m,w,gun){
+ const {bank,previous:before,ready}=gun;
  const a=groups(before),b=groups(bank),p=quiet?1:smo(m.groupAge,0,.65);
- const names=new Map(a.map(r=>[r.name,r]));
- const ready=bank.filter(o=>o.ready&&o.powered!==false).length;
+ const names=new Map(a.map(r=>[r.key,r]));
  const ok=bank.length&&ready===bank.length;
  label('GROUP',50,144,DIM,'left',21,2.1);
  type(finite(w.groupIndex)?pad(w.groupIndex+1):w.preset||'--',152,144,23,INK,'left',1.5,600,'B',126);
@@ -849,27 +855,43 @@ function guns(m,w,bank,before){
  clip(38,154,442,189,()=>{
    if(!b.length)type('NO ACTIVE WEAPONS',50,259,39,METAL,'left',1.2,600,'B',410);
    for(const r of b){
-    const old=names.get(r.name);
+    const old=names.get(r.key),model=b.length===1&&designation(r);
+    if(model){
+     const [id,name]=model;
+     isolate(!a.length||old?1:p,()=>{
+      if(!DisplayTheme.light||!HorizonFace(id,50,256,68,315,INK,'left',8,10))
+       type(id,47,255,97,INK,'left',-2.3,500,'B',318);
+      type('×'+r.count,468,256,63,SIGNAL,'right',0,600,'B',92);
+      type(name,50,308,34,METAL,'left',2.2,600,'B',300);
+      type('S'+r.size,468,308,30,DIM,'right',1.7,600,'B',78)
+     });
+     names.delete(r.key);continue
+    }
     drawName(old||r,r,p,old?0:34*(1-p),old||!a.length?1:p);
-    if(b.length>1)type('×'+r.count,467,r.cy+min(13,r.px*.34),min(32,113/b.length),EC,'right',.7,600,'B',52);
-    names.delete(r.name)
+    if(b.length===1)type('×'+r.count,468,r.cy+18,55,SIGNAL,'right',.7,600,'B',68);
+    else type('×'+r.count,467,r.cy+min(13,r.px*.34),min(32,113/b.length),EC,'right',.7,600,'B',52);
+    names.delete(r.key)
    }
    for(const old of names.values())drawName(old,old,0,-27*p,1-p)
  });
  ln(50,350,468,350,HAIR,1.5);
  const hot=sin(p*PI);ln(50+418*p-49*hot,350,50+418*p,350,SIGNAL,2.1);
  const h=bank.length>=10?33:49;
- nums(bank.length?String(ready):'--',79,398-h/2,h,INK,'center',9,8);
+ const age=m.now-gun.changed/1000;
+ if(!quiet&&gun.was!=null&&age<.22&&h===49)
+  roll(String(gun.was),String(ready),cl(age/.22),79-numw('0',h,8)/2,398-h/2,h,INK,9,8,INK,ready<gun.was);
+ else nums(bank.length?String(ready):'--',79,398-h/2,h,INK,'center',9,8);
  nums(bank.length?String(bank.length):'--',157,398-h/2,h,METAL,'center',9,8);
- label(ok?'READY':bank.length?'PARTIAL':'STANDBY',204,384,ok?INK:EC,'left',22,2.22);
+ label(ok?'READY':ready?'PARTIAL':'STANDBY',204,384,ok?INK:ready?EC:METAL,'left',22,2.22);
  const step=273/max(1,bank.length);
  bank.forEach((w,i)=>{
   const n=max(1,min(8,floor(step/8)));
   for(let j=0;j<n;j++){
     const x=196+i*step+j*step*.78/n;
-    const height=w.ready?21:w.powered?13:6;
+    const {level,from,at}=gun.bars[i],k=quiet?1:smo(m.now-at/1000-j*.01,0,.165);
+    const tones=[MID,SIGNAL,INK],sizes=[5,12,21],height=mix(sizes[from],sizes[level],k);
     ln(x,425,x+5,404,HAIR,2.2);
-    ln(x,425,x+height*.24,425-height,w.ready?INK:w.powered?SIGNAL:MID,min(3.8,step*.42))
+    ln(x,425,x+height*.24,425-height,color(tones[from],tones[level],k),min(3.8,step*.42))
   }
  })
 }
@@ -999,7 +1021,7 @@ function gunner(s,now,b,old){
  if(k>0)isolate(k,()=>{
    Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);pageTitle('FIRE CONTROL',101,69);
    if(!alert)label('GUNNER',910,69,EC,'right',25,2.5);
-   guns(u,w,gun.bank,gun.previous);bottomRule();
+   guns(u,w,gun);bottomRule();
    const settings=[['FIRE MODE',w.staggered==null?'--':w.staggered?'STAGGERED':'COMBINED'],
      ['LIGHT AMP',w.night==null?'--':w.night?'ON':'OFF']];
    settings.forEach(([key,val],j)=>{
@@ -1013,7 +1035,11 @@ function gunner(s,now,b,old){
     nums(n,x,585-h,h,!j&&u.inventory.elapsed<.37?SIGNAL:INK,'left',10,8.8)
    }
  });
- shield(t,u)
+ shield(t,u);
+ if(b.sync){
+   isolate(.54,()=>rect(0,94,960,546,BG));
+   type('SYNC',545,67,21,METAL,'center',2.6,600,'B',102)
+ }
 }
 function draw(s,t,old){
  rect(0,0,W,H,BG);

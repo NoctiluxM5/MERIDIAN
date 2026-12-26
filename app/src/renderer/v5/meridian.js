@@ -56,6 +56,9 @@ const Meridian=(()=>{
  // Join the outer seconds marker to the graduated ring.
  // The path is tangent to the orbit at the head, leaving that tip free to unwind.
  function secondsTrail(g,x,y,a,ink,amount=1){
+   g.save();
+   g.globalAlpha*=.2*amount;g.strokeStyle=ink;g.lineWidth=1.25;
+   g.beginPath();g.arc(x,y,168,0,Math.PI*2);g.stroke();g.restore();
    if(amount<=.001)return;
    const start=.17,off=(a0,r)=>[x+Math.sin(a0)*r,y-Math.cos(a0)*r];
    const p=off(a-start,146),q=off(a,168);

@@ -34,8 +34,13 @@ button{font:500 16px B,system-ui;color:#101113;background:#F5F4EF;cursor:pointer
 #options h2{font-size:clamp(19px,4.5vmin,23px);margin:0;font-weight:500;letter-spacing:.04em}
 #options button,#resume-awake{margin:0;min-height:44px;min-width:0;color:#f5f4ef;background:none;padding:0 6px;font-size:15px;white-space:nowrap}
 #options button:focus-visible,#resume-awake:focus-visible{outline:2px solid #ff612d;outline-offset:2px}
+#arrival-diagnostic{font-size:15px;text-align:left;border-bottom:1px solid #34393d;padding:14px 0}
+#arrival-stages{padding:0;font-size:14px}
+#arrival-stages li{display:flex;justify-content:space-between;margin-top:10px}
+#arrival-stages strong{font-weight:500;color:#ff7443}
 #wake-row,#orientation{border-bottom:1px solid #34393d;padding:8px 0 14px}
 #options #awake{width:100%;font-size:17px;padding:0}
+#awake small{margin-left:auto;color:#adb3ba;font-size:11px;letter-spacing:1.45px}
 #awake i{height:25px;width:46px;border-radius:15px;background:#474d51;display:block;transition:background .2s}
 #awake i:before{content:'';display:block;background:#f5f4ef;border-radius:50%;width:19px;height:19px;margin:3px;transition:transform .25s cubic-bezier(.23,.94,.34,1)}
 #awake[aria-checked=true] i,#options #back{background:#ff612d;color:#090b0d}

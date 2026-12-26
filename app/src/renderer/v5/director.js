@@ -11,7 +11,7 @@ const criticalAlertsBy=dangers=>dangers.some(d=>/^(MISSILE|HP|HULL|O2|KEEP HELME
 const inside=(x,a,b)=>finite(x)&&x>=a&&x<=b;
 const CFG=Object.freeze({
   stable:300, approachIn:400, approachOut:800, minAGL:0, enterAGL:250, leaveAGL:350,
-  slow:45, stale:500, offline:2500, drop:0.75, hit:2450, planet:2960, tint:1200,
+  slow:45, stale:500, gunHold:1050, offline:2500, drop:0.75, hit:2450, planet:2960, tint:1200,
   gap:3000, tintGap:10000, hp:40, hpRearm:45, hpRecovery:2000, hull:30, hullClear:35
 });
 // A completed quantum leg and a first city visit are separate events.
@@ -45,7 +45,7 @@ class AutoDirector {
   this.last=-Infinity;this.seq=null;this.clean();
  }
  clean(){
-  this.cabin=null;this.lastAlign=null;this.home='standby';this.since=0;this.candidate=null;this.count=0;
+  this.crewQt=null;this.cabin=null;this.lastAlign=null;this.home='standby';this.since=0;this.candidate=null;this.count=0;
   this.page=null;this.previous=null;this.transit=null;this.exitCandidate=null;this.notice=null;
   this.quietUntil=0;this.tintUntil=0;this.armed=true;this.healthyAt=null;
   this.low=false;this.hull=false;this.air=false;this.alarms=[];this.alarmAt=-Infinity;
@@ -303,6 +303,7 @@ class AutoDirector {
   if(this.notice&&now>=this.notice.end)this.cancel(now);
   const want=this.desired(m);
   qtCabin(this,m,want,now,gap);
+  this.crewQt=crewJourney(gap?null:this.crewQt,m,want,now);
   if(want==='standby'){this.clean();return}
   if(!want){
    if(this.stable('missing',true,now,CFG.stale))this.clean();
@@ -464,6 +465,8 @@ class AutoDirector {
   const cue=!stale&&!arrivalBlocked&&this.home==='quantum'&&
     inside(eta,0,5.1)&&!this.transit?.silenced?this.transit?.pulses:null;
   return {home:this.home,since:this.since,dial:this.dial,dialAt:this.dialAt,notice,stale,
+   crewQt:!stale&&['crew','foot','gunner'].includes(this.home)&&
+     (!this.crewQt?.est||now<this.crewQt.due)?this.crewQt:null,
    cabin:!stale&&['crew','foot'].includes(this.home)?this.cabin:null,
    estimate:stale?null:this.home==='quantum'?r?.forecast:this.dial==='calibration'?QTDrive.estimate(model,null):null,
    model,alarms:stale?['LINK HOLD']:this.alarms,alarmAt:this.alarmAt,
@@ -848,6 +851,27 @@ const rows=[
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports.QTDrive=QTDrive;
 // Leave-seat continuation is advisory only. An ETA alone never creates a landing.
+// A passenger cannot establish an arrival or trigger pilot alerts. Only a confirmed
+// loss of the seat on a continuous stream may turn the last ETA into an estimate.
+function crewJourney(prev,m,want,now){
+ const q=m.quantum||{},x=m.context||{},ship=qtHull(m),system=m.nav?.system;
+ if(m.life||m.vitals?.health<CFG.hp||x.game!=='IN_GAME'||x.motion==='EVA'||m.source==='offline'||
+    !['foot','gunner','crew'].includes(want)||q.state&&q.state!=='TRAVELING')return null;
+ const name=qtName(q.dest);
+ if(prev&&(ship&&prev.ship!==ship||system&&prev.system&&prev.system!==system||
+    name&&prev.name&&name!==prev.name||x.epoch!==prev.epoch))prev=null;
+ if(want!=='foot'&&ship&&q.state==='TRAVELING'){
+  const seconds=finite(q.etaSeconds)&&q.etaSeconds>0&&q.remainingM!==0?q.etaSeconds:null;
+  const total=seconds==null?null:Math.max(prev?.total||0,seconds);
+  return {ship,system:system||prev?.system,epoch:x.epoch,name,seen:now,born:prev?.born??now,
+    total,due:seconds==null?null:now+1000*seconds,est:false}
+ }
+ if(!prev||!prev.due||prev.total<1||now>=prev.due||ship||m.flags?.hasVehicle||want!=='foot'||
+    !['SEATED','ON_FOOT'].includes(x.motion)||!['UNSPECIFIED','NONE',undefined,''].includes(x.role))return null;
+ if(prev.est)return prev;
+ if(now-prev.seen>=CFG.stale)return null;
+ return {...prev,est:true,cut:now}
+}
 function qtCabin(d,m,want,now,gap){
  const q=m.quantum||{},r=d.transit;
  if(gap||m.life||!['foot','crew','quantum'].includes(want)){d.cabin=null;return}

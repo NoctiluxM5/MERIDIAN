@@ -34,6 +34,9 @@
   updateMemory(){if(ready&&!saving){keepPanel();changeMemory(!remembered,generation)}}
  });
  const t=pair.t;
+ // @flight
+ $('arrival-title').textContent=t('Arrival animation diagnostics','量子抵达动画诊断');
+ // @endflight
  async function request(action,grant){
   const cancel=new AbortController(),timeout=setTimeout(()=>cancel.abort(),4500);
   try{
@@ -80,7 +83,8 @@
  const apple=/iP(ad|hone|od)/.test(navigator.userAgent)||
    (/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)||
    (/AppleWebKit/.test(navigator.userAgent)&&!/Android|Chrome|Chromium/.test(navigator.userAgent));
- const setting=system?'meridian.display.keepAwake':'meridian.display.compatVideo.v2';
+ const setting='meridian.display.keepAwake';
+ $('awake').firstElementChild.textContent=system?t('Keep screen awake','保持屏幕常亮'):t('Compatibility mode','兼容常亮');
  let preferred=!!system,turn=0;
  try{const v=system?localStorage.getItem(setting):null;if(v==='1'||v==='0')preferred=v==='1'}catch{}
  let badgeTimer;
@@ -92,21 +96,22 @@
   preferred,gestureRequired:!system,
   request:system?()=>navigator.wakeLock.request('screen'):null,
   video:failure=>localDisplayVideo(apple,failure),
-  save:enabled=>{try{localStorage.setItem(setting,enabled?'1':'0')}catch{}},
+  save:enabled=>{if(system)try{localStorage.setItem(setting,enabled?'1':'0')}catch{}},
   change({enabled,state}){
    const messages=document.documentElement.lang==='zh-CN'?{
-    off:system?'跟随系统的自动锁屏设置。':'兼容常亮使用无音轨视频，系统可能显示播放标识。',pending:'正在请求保持常亮…',idle:'正在启动…',paused:'返回仪表后恢复。',
+    off:system?'跟随系统的自动锁屏设置。':'仅在屏幕自动休眠时开启。无音轨视频可能让系统显示播放标识。',pending:'正在请求保持常亮…',idle:'正在启动…',paused:'返回仪表后恢复。',
     system:'仪表连接且可见时将保持屏幕常亮。',compatible:'无音轨视频常亮，可能显示播放标识，省电时仍可能锁屏。',
     interrupted:'常亮已中断，请重试或调整自动锁屏时间。',tap:'轻触恢复兼容常亮，系统可能显示播放标识。'
    }:{
-    off:system?'Your device will use its normal screen timeout.':'Compatibility uses video without audio. Media controls may appear.',
+    off:system?'Your device will use its normal screen timeout.':'Enable only if the screen goes to sleep. Video without audio may show media controls.',
     pending:'Requesting screen wake lock…',idle:'Starting…',paused:'Paused. Return to the dashboard to resume.',
-    system:'Screen wake lock active while connected and visible.',
+    system:'System wake lock active while the dashboard is visible.',
     compatible:'Video only. Media controls may appear. Power saving can still lock the screen.',
     interrupted:'Wake lock interrupted. Retry or adjust your screen timeout.',
     tap:'Tap to resume. Media controls may appear.'
    };
    $('awake').setAttribute('aria-checked',String(enabled));
+   $('wake-kind').textContent=system?t('SYSTEM','系统'):t('VIDEO','视频');
    $('wake-status').textContent=messages[state];$('wake-status').dataset.state=state;
    const retry=state==='interrupted'||state==='tap';
    $('wake-retry').hidden=!retry;
@@ -207,6 +212,7 @@
     }
     for(const f of scripts)await script(f);
     await window.mobileReady;
+    showPlaybackRows($('arrival-stages'),'idle',document.documentElement.lang==='zh-CN'); // @flight-only
     if(!callbacks.has('control'))throw Error('Renderer')
    })();
    await loading
@@ -281,6 +287,7 @@
   onTelemetry:cb=>on('telemetry',cb),onTelemetryStatus:cb=>on('status',cb), // @flight-only
   onHardware:cb=>on('hardware',cb),onControl:cb=>on('control',cb),
    report(s){if(s?.error){loadingFailed=true;pause();present(t('Display paused','显示已暂停'),t('Tap Reconnect to reload the dashboard.','轻触重连以重新加载仪表。'),true)}
+   else if(s?.playback)showPlaybackRows($('arrival-stages'),s.playback,document.documentElement.lang==='zh-CN'); // @flight-only
    else if(s?.id)scene(s.id)},reveal};
  function background(){
   if(blocked)return;

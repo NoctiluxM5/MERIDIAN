@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>MERIDIAN · Diagnostics</title>
+<style>
+@font-face{font-family:B;src:url(fonts/Barlow-Medium.ttf)}
+body{--accent:#ff652f;--line:#3d4245;background:#090b0d;color:#f5f4ef;font:500 clamp(14px,3.3vmin,24px) B,"Microsoft YaHei UI",sans-serif;margin:7vmin}
+body.light{--accent:#c84316;--line:#bbc1c8;background:#eff1f5;color:#141719}
+header,li{display:flex;align-items:center;justify-content:space-between;gap:3vmin;border-bottom:1px solid var(--line);padding:3.7vmin 0}
+header{padding:1vmin 0 4vmin;letter-spacing:.1em}header b{flex:1}
+svg{width:4.8vmin;color:var(--accent)}h1{font-weight:500;letter-spacing:-.02em;font-size:6.2vmin;margin:6vmin 0 2vmin}
+ol{padding:0;counter-reset:item}li{position:relative;font-size:4vmin;counter-increment:item}li:before{content:'0' counter(item);color:var(--accent);font-size:.72em;letter-spacing:.09em}
+strong{margin-left:auto;letter-spacing:.09em;font-size:.68em;font-weight:500}
+li.active strong,small{color:var(--accent)}
+li.active:after{position:absolute;content:'';inset:auto 0 -1px;height:2px;background:var(--accent);transform-origin:left;animation:show .32s ease-out}
+@keyframes show{from{transform:scaleX(0)}}
+</style></head>
+<body><header><svg viewBox="-126 -84 252 168" aria-hidden="true"><path d="M-108 63L-28 -63L9 -5M-9 63L71 -63L108 -5" stroke="currentColor" stroke-width="25" fill="none"/></svg><b></b><small></small></header>
+<h1></h1><ol aria-live="polite"></ol>
+<script src="v5/playback.js"></script>
+<script src="diagnostics.js"></script></body></html>

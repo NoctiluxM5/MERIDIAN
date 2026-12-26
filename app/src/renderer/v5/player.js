@@ -5,6 +5,7 @@ c.setAttribute('aria-label',showcase?'MERIDIAN 1.6.0-dev DEMO':'MERIDIAN 1.6.0-d
 const suiteDemo=showcase?SystemDisplay.preview(window.mobileMode?.study||window.location.hash.slice(1)):'';
 const reel=showcase&&window.location.hash==='#random-boarding'?new BoardingReel():null;
 let systemMoving=false;
+const playback=arrivalMonitor(data=>mon?.report(data));
 let engine=new Motion(),cursor=-1,timebase=null,visible=true,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='',errorAt=-Infinity;
 const splash=document.getElementById('loading');
 // The opaque canvas starts black. Prime it before the font promise settles
@@ -81,6 +82,7 @@ function draw(){
    const scene=system?SystemDisplay.nameOfPose(system):flightScene;
    const urgent=!!(view.v.proxBand||view.v.alarms?.length||view.brief?.risk||view.brief?.life||view.brief?.fc?.threat||view.overlay||['missile','quad','hull','health'].includes(scene));
    const face=SystemDisplay.resolve(ms,system,clock,suiteDemo==='full',flightScene,history,urgent);
+   const arriving=playback.select(engine.router.trace,view,!face&&scene==='arrival',ms);
    if(!system)advanceRoad(view,ms);
    viewport();SystemDisplay.before(c,ms,!!system,urgent,!!face?.idle,history,face);
    ctx.save();
@@ -94,6 +96,7 @@ function draw(){
     if(c.width!==W||c.height!==H)rect(0,0,c.width,c.height,BG);
     fitOriginal();stage(history,t);
     if(view.v.cabin)qtCabinStrip(view,t,960);
+    else JourneyStrip.draw(view,t);
     FlightUI.proximityBand(view,t);
     launchTitle((ms-timebase)/1000,scene);
     if(showcase&&!startedInClock){
@@ -109,6 +112,7 @@ function draw(){
     SystemDisplay.after(c,ms);systemMoving=SystemDisplay.joining||SystemDisplay.animate(face)
    }finally{ctx.restore()}
    splash.hidden=true;
+   if(arriving)playback.draw(ms);
    count++;
    if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
    if(scene!==lastPage){

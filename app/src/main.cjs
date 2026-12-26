@@ -488,6 +488,7 @@ function updateTray(){
   {label:text.steady,type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});bridge?.send('steady',steady);pushPair();updateTray()}},
   // @flight
   {label:text.passphrase,enabled:!demo,click:configure},
+  {label:zh?'量子抵达动画诊断…':'Arrival animation diagnostics…',click:showPlayback},
   {label:text.reconnect,enabled:!demo&&needed(),click:restartLink},
   {label:text.random,click:()=>chooseMode(true,windowOnly,false,false,false,false,true)},
   ...(review?[reviewMenu(text)]:[]),
@@ -500,6 +501,7 @@ function updateTray(){
   ...(lastSample?[{label:lastSample.cpuSensorOk?
     (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
     sensorManager.message(trayLanguage())||text.cpuUnavailable,enabled:false}]:[]),
+  ...(sensorManager.canRetry?[{label:zh?'重试 CPU 传感器…':'Retry CPU sensors…',click:()=>sensorManager.retry()}]:[]),
   {label:text.log,click:()=>shell.openPath(profile)},
   {type:'separator'},
   {label:text.quit,click:()=>app.quit()}
@@ -583,6 +585,7 @@ function place(force=false){
  options=review?{hash:'random-boarding'}:demo&&study?{hash:study}:demo&&horizon?{hash:'horizon'}:
    demo&&fleet?{hash:'fleet'}:demo&&tour?{hash:'tour'}:demo&&highlights?{hash:'highlights'}:{};
  // @endflight
+ lastPlayback='idle';sendPlayback(); // @flight-only
  w.loadFile(path.join(ui,demo?'demo.html':'index.html'),options).then(()=>{
    if(closing||recovering||w!==win||!alive(w))return;
    loaded=true;
@@ -735,6 +738,24 @@ function startPortable(){
 }
 
 // @flight
+let playbackWindow,lastPlayback='idle';
+const playbackStates=new Set(['idle','travel','confirmed','selected','drawn','complete','interrupted','hold','priority','unconfirmed']);
+function sendPlayback(){
+ if(alive(playbackWindow))playbackWindow.webContents.send('control',{
+  playback:lastPlayback,light:desktopTheme()==='light',zh:trayLanguage()==='zh-CN'
+ })
+}
+function showPlayback(){
+ if(alive(playbackWindow)){sendPlayback();playbackWindow.show();playbackWindow.focus();return}
+ const w=new BrowserWindow({width:716,height:534,minWidth:485,minHeight:388,show:false,
+   title:name+' / Diagnostics',backgroundColor:'#101214',icon:path.join(root,'assets','icon.ico'),
+   webPreferences:webPreferences('preload.cjs')});
+ playbackWindow=w;secureWindow(w);
+ w.on('closed',()=>{if(playbackWindow===w)playbackWindow=null});
+ w.loadFile(path.join(ui,'diagnostics.html')).then(()=>{
+   if(alive(w)){sendPlayback();w.show()}
+ }).catch(()=>{if(alive(w))w.destroy();log('diagnostics unavailable')})
+}
 function configure(language){
  const lang=language==='zh-CN'||language==='en'?language:trayLanguage();
  if(alive(settings)){if(settings.isMinimized())settings.restore();settings.show();settings.focus();return}
@@ -786,6 +807,9 @@ else{
   });
   ipcMain.on('renderer-status',(e,s)=>{
     if(!alive(win)||e.sender!==win.webContents)return;
+    // @flight
+    if(playbackStates.has(s?.playback)){lastPlayback=s.playback;sendPlayback()}
+    // @endflight
     if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.0-dev '+s.diag);
     if(s?.viewport&&target){const text=checkViewport(target,s.viewport);if(text&&win.lastViewport!==text){win.lastViewport=text;log(text)}}
     if(s?.error){log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
@@ -821,6 +845,10 @@ else{
   hardware=new HardwareSampler(s=>{
    if(study||!needed()||!((localVisible()&&isSystemPage(scene))||(bridge?.active&&bridge.idle)))return;
    s=rates.merge(s,!demo&&suite==='auto'&&link?latest:null);
+   if(!demo&&process.platform==='win32'){
+    sensorManager.observe(!!s.cpuSensorOk);
+    s={...s,sensorState:sensorManager.state}
+   }
    const state=x=>x&&[x.cpuSensorOk,Number.isFinite(x.cpuTempC),Number.isFinite(x.cpuPowerW)].join('/');
    const changed=state(s)!==state(lastSample)||s.canTrace!==lastSample?.canTrace||s.frameSource!==lastSample?.frameSource||s.frameState!==lastSample?.frameState;
    lastSample=s;if(isSystemPage(scene))send('hardware',s);bridge?.sample(s);

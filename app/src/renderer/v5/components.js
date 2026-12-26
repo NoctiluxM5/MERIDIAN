@@ -162,6 +162,7 @@ function rollStatus(s,t,txt,x,y,w,ink=INK){
 function arrivalBar(eta,hot){
  let p=lengthFor(eta);
  if(p<.0002)return;
+ let join;
  let level=soft(2.9-eta,0,1.58),locked=soft(1.67-eta,0,.32);
  const [y0,h]=lampBand(8-5*level,14+11*level),shift=5+5*level;
  for(const direction of [1,-1]){
@@ -179,6 +180,7 @@ function arrivalBar(eta,hot){
        if(locked>.001&&!noFlash&&!quiet)col=color(col,'#A4320B',.36*locked*(1-hot));
        col=color(col,themeColor('#FFFCF2','#1E2936'),hot);
        if(i===n-1&&locked>=.999){
+         join=col;
          patch([[x+shift*.5,y0],[x-shift*.5,y0+h],[0,y0+h],[0,y0]],col);continue
        }
        if(i===n-1)w+=locked*(shift+4.3);
@@ -187,6 +189,8 @@ function arrivalBar(eta,hot){
     });
     ctx.restore()
  }
+ // One continuous centre strip avoids opposing half-pixel clip edges.
+ if(join)rect(477,y0,6,h,join)
 }
 function wings(eta,q){
  let age=2.13-eta;
@@ -495,7 +499,7 @@ function qtFuelStrip(s,t,right,y,scale,origin=50){
   const lock=s.v.transit?.fit?.lockedAt;
   const marker=f.from==='stock'?'STOCK':(f.from==='history'?'~ ':'')+f.name.toUpperCase();
   const appear=quiet||lock==null?1:soft(t-s.v.transit.at/1000-lock,0,.35);
-  isolate(appear,()=>type(marker,tagX,y+9+7*(1-appear),min(21,18*scale),METAL,'left',1,600,'B',min(164,space)))
+  isolate(appear,()=>type(marker,tagX,y+9+7*(1-appear),min(21,18*scale),METAL,'left',1,600,'B',min(164,space-(s.extra?.qFuel?.band===25?25:0))))
  }
  const age=t-s.at/1000,u=travel?(quiet?1:smo(age,.03,.68)):0;
  const blend=!quiet&&f.adjust&&!f.low?soft(t*1000-f.adjust.at,0,500):1;
@@ -506,7 +510,16 @@ function qtFuelStrip(s,t,right,y,scale,origin=50){
  const text=(str,xx,width,col=METAL,number=false)=>type(str,xx,5,number?26:18,col,number?'right':'left',0,600,'B',width);
  const unit=v=>v>0&&v<.05?'<0.1%':v.toFixed(1)+'%';
  const cue=s.extra?.qFuel,flash=cue?min(soft(t*1000-cue.start,0,225),soft(cue.end-t*1000,0,325)):0;
- if(flash)isolate(flash,()=>rect(x-5,-18,152,29,SIGNAL));
+ if(flash)isolate(flash,()=>{
+   const low=cue.band===25;
+   rect(x-6,low?-22:-18,154,low?35:29,SIGNAL);
+   if(low){
+     // Use the spare space beside Q-FUEL, leaving the burn and arrival numbers unobstructed.
+     const cx=x-24;
+     for(let j=0;j<4;j++)polar(cx,-4,3,j*PI/2,14,j*PI/2,SIGNAL,3.4);
+     dot(cx,-4,2.5,SIGNAL)
+   }
+ });
  const hot=flash>.52?ON_SIGNAL:null;
  text('Q-FUEL',x,60,hot||METAL);text(unit(fuel),x+143,79,hot||INK,true);
  isolate(1-(travel?(quiet?1:soft(age,0,.31)):0),()=>{

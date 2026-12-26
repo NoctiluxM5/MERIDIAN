@@ -159,6 +159,7 @@ function shiftLight(eta,flash){
     patch([[x+sl/2,y],[x-sl/2,y+h],[x-sl/2-width,y+h],[x+sl/2-width,y]],ink)
   }})
  })
+ if(finish>=.999)rect(X-3,y,6,h,color(color('#E74B18',SIGNAL,rise),WHITE,flash))
 }
 function approachWings(eta,fl){
  for(const sign of [-1,1]) at(X,283,1,()=>{
@@ -346,14 +347,9 @@ function dest(l,x,y,width){
   wide(w,x,baseline,size,INK,width)
  })
 }
-function prepRails(q){
- const width=(W-2*LEFT-58)*.5;
- for(let j=0;j<2;j++){
-  const x=LEFT+j*(width+58),v=j?q.calibration:q.spool;
-  label(j?'CALIBRATION':'SPOOL',x,H-91,DIM,'left',25,2.3);
-  val(finite(v)?round(v*100):'--',x+width,H-128,44,'%','right');
-  rail(x,H-49,width,v||0,4,v>.995?INK:SIGNAL,0)
- }
+function prepBays(s){
+ const k=min(1.1,(W-2*LEFT)/860);
+ at(X,H-30,k,()=>{ctx.translate(-480,-598);prepReadings(s)})
 }
 function quantum(s,t,previous){
  const l=content(s,t),q=s.v.model.quantum,r=s.v.transit;
@@ -361,12 +357,22 @@ function quantum(s,t,previous){
  const cue=cruise?ignitionLights(s,t):null;
  const cy=Y-17;
  const stack=H>=845?1:0;
- const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+(tall?H*.079:103)*stack;
+ const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+(tall?H*.079:103)*stack-(lock&&!stack?min(21,max(0,650-H)*.42):0);
  const zoom=tall?cl(H/970,1.18,1.55):1,head=tall?cy-H*.278:cy-234;
  const u=smo(d,0,.885),angle=quiet?0:t;
  const target=(block,progress)=>{
   if(progress<=0)return;
   const limit=min(.75*W,RIGHT-193)-LEFT-241;
+  if(block.prep){
+    const frame=lock?s:previous;
+    const room=stack?W-2*LEFT:limit+30;
+    const k=min(room/445,stack?min(1.46,(baseY-190*zoom-105)/265):1.16);
+    const y=stack?mix(115,baseY-190*zoom-264*k,.46):cy-k*155;
+    shift(progress,-24*(1-progress),0,()=>at(stack?X-215*k:LEFT,y,k,()=>{
+     ctx.translate(-50,-153);prepSpeed(frame,block,t)
+    }));
+    return
+  }
   shift(progress,-28*(1-progress),0,()=>{
    isolate(1-stack,()=>dest(block,LEFT,cy+9,limit));
    isolate(stack,()=>{
@@ -387,9 +393,14 @@ function quantum(s,t,previous){
    const y=lock?mix(tall?bay.two+180*bay.k:b.yy+270*b.scale,baseY,enter):mix(cy,baseY,k);
    const spool=cl(q.spool||0),cal=cl(q.calibration||0);
    const z=quiet||done?1:soft(d,0,.415);
-   at(x,y,zoom,()=>{ctx.translate(-x,-y);
+   const dialScale=lock&&!stack?min(zoom,(H-188-y)/183,(y-82)/183):zoom;
+   at(x,y,dialScale,()=>{ctx.translate(-x,-y);
    isolate(z,()=>{
-    if(lock)hoops(angle,x,y,-1,spool,cal,0);
+    if(lock){
+      ctx.save();ctx.translate(x-718,y-267);
+      for(let i=0;i<COUNT;i++)paintLine(form(s,angle,i));
+      ctx.restore();prepDial(s.v.model,angle,x,y)
+    }
     else orbitalPlanet(x,y,k,d)
    });
    if(done&&d<.45){
@@ -401,14 +412,14 @@ function quantum(s,t,previous){
    }
    });
    target(l,lock?z:smo(d,.39,.887));
-   if(lock)prepRails(q);
+   if(lock)prepBays(s);
    else routeBar(s,true)
  }else{
   const eta=q.etaSeconds,x=mix(home,X,u),alpha=finite(eta)&&eta<1.35?soft(d,.015,.19):soft(d,.34,.79);
   if(d<.4&&previous?.key==='align'){
    const prev=content(previous,t),vis=1-smo(d,0,.40);
    target(prev,vis);
-   shift(1-smo(d,0,.21),0,14*(1-vis),()=>prepRails(previous.v.model.quantum))
+   shift(1-smo(d,0,.21),0,14*(1-vis),()=>prepBays(previous))
   }
   at(0,Y-300,1,()=>{
    if(!quiet)flightStars(t,x,283+(baseY-cy)*(1-u),d,cue?.eta??999,soft(d,0,.69)*(cue?soft(cue.eta,-.09,.55):1));
@@ -922,6 +933,12 @@ function draw(h,t,ms){
    else if(tall)uprightInsert(h,t,nav);
    else native(h,t,nav);
    if(s.v.cabin)qtCabinStrip(s,t,W);
+   else if(['wide','upright','quantum'].includes(layout))JourneyStrip.draw(s,t,W,LEFT,layout==='upright'?58:55,false);
+   else if(layout==='stacked')JourneyStrip.draw(s,t);
+   else {
+     const b=nativeBays(s);
+     at(tall?0:b.xx,tall?(H-640)*.39:b.yy,tall?1:b.scale,()=>JourneyStrip.draw(s,t))
+   }
    if(showcase){
      const tx=layout==='shield'?LEFT:X;
      if(s.review)boardingReference(s.review,s.overlay,t,W,H);
