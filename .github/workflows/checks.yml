@@ -29,4 +29,6 @@ jobs:
       - name: Check package layout
         run: python tools/check_repo.py
       - name: Start Electron and exercise setup, telemetry settings and full demo
+        env:
+          MERIDIAN_RUNNER: ${{ runner.environment }}
         run: python tools/check-startup.py

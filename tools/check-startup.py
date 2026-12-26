@@ -3,7 +3,6 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
-import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -30,20 +29,17 @@ with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     exe = folder / ('electron' if linux else 'electron.exe')
     if linux:
         subprocess.run(['unzip', '-q', archive, '-d', folder], check=True)
-        # Hosted Ubuntu can restrict unprivileged user namespaces. A ZIP
-        # cannot supply a configured SUID helper. Reuse an existing system
-        # helper in the temporary test copy without modifying the host.
-        for candidate in ('/opt/google/chrome/chrome-sandbox', '/usr/lib/chromium/chrome-sandbox'):
-            helper = Path(candidate)
-            if not helper.is_file() or helper.is_symlink():
-                continue
-            info = helper.stat()
-            if info.st_uid == 0 and stat.S_IMODE(info.st_mode) == 0o4755:
-                bundled = folder/'chrome-sandbox'
-                bundled.unlink(missing_ok=True)
-                bundled.symlink_to(helper)
-                print('Using installed Chromium sandbox helper', flush=True)
-                break
+        # The disposable GitHub VM restricts unprivileged user namespaces.
+        # Configure ONLY Electron's checksum-pinned sandbox in this private
+        # temporary directory. Never elevate Electron or change host policy.
+        if os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('MERIDIAN_RUNNER') == 'github-hosted':
+            bundled = folder/'chrome-sandbox'
+            data = bundled.read_bytes()
+            if hashlib.sha256(data).hexdigest() != 'f16e2562837856845cfc8ebf4aa7f78b57fdadc6b69130509b1db87ce5d2f869':
+                raise SystemExit('Unexpected sandbox helper checksum')
+            original = bundled.rename(folder/'sandbox-from-archive')
+            subprocess.run(['sudo', '-n', '/usr/bin/install', '-o', 'root', '-g', 'root',
+                            '-m', '4755', original, bundled], check=True)
     else:
         with ZipFile(archive) as z:
             z.extractall(folder)
