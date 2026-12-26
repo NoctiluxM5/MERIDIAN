@@ -2,7 +2,7 @@
 from pathlib import PurePosixPath
 import json
 import subprocess
-from package import ROOT, APP, file_list, PIN, EXTRAS
+from package import ROOT, APP, file_list, PIN, EXTRAS, LAUNCHERS
 files=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().rstrip('\0').split('\0'))
 if not files or '' in files:
     raise SystemExit('Run in a checkout with tracked source files')
@@ -12,6 +12,12 @@ for f in files:
         p.name.startswith(('.env','sensor-live','telemetry-auth')) or p.name in ('attributes.xml','display.json') or
         p.suffix in ('.log','.bin','.zip','.exe','.dll','.pdb','.mp4','.dmp','.bak','.pem','.key')):
         raise SystemExit('Private or generated file in index: '+f)
+if set(LAUNCHERS) != {p.name for p in (ROOT/'launch').glob('*.cmd')}:
+    raise SystemExit('Windows launcher list differs from launch/*.cmd')
+for cmd in LAUNCHERS:
+    data=(ROOT/'launch'/cmd).read_bytes()
+    if b'\r\n' not in data or b'\n' in data.replace(b'\r\n',b''):
+        raise SystemExit('Expected CRLF in '+cmd)
 for _,p in file_list():
     if p.is_relative_to(APP) and p.relative_to(APP).as_posix() in EXTRAS:
         continue

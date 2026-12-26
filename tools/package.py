@@ -4,13 +4,16 @@ No installer, network, signing key, game installation or local profile is used.
 import argparse
 import hashlib
 import json
+import subprocess
+import tempfile
+import sys
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'app'
 VERSION = json.loads((APP/'package.json').read_text(encoding='utf8'))['version']
-LABEL = 'MERIDIAN-' + VERSION + '-LIVE-win-x64'
+LABEL = 'MERIDIAN-' + VERSION + ('-PREVIEW-win-x64' if VERSION.endswith('-dev') else '-LIVE-win-x64')
 APP_DIR = 'runtime/resources/app/'
 PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
 EXTRAS = json.loads((ROOT/'tools/mobile-runtime.json').read_text(encoding='utf8'))
@@ -25,6 +28,12 @@ LAUNCHERS = (
     'Start-Fleet-Demo.cmd',
     'Start-Horizon-Demo.cmd',
     'Start-Horizon-Screen.cmd',
+    'Start-FPS.cmd',
+    'Start-Full-Demo.cmd',
+    'Start-Full.cmd',
+    'Start-SC.cmd',
+    'Start-System-Demo.cmd',
+    'Start-System.cmd',
     'Start-Live.cmd',
     'Start-Mobile-Demo.cmd',
     'Start-Mobile-Fleet-Demo.cmd',
@@ -58,7 +67,7 @@ def portable_package(data):
     return (json.dumps(package, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
 
 def file_list():
-    yield from ((f,ROOT/'launch'/f) for f in LAUNCHERS)
+    yield from (('Tools/'+f,ROOT/'launch'/f) for f in LAUNCHERS)
     yield from ((target,ROOT/src) for src,target in DOCS.items())
     for name,h in sorted(EXTRAS.items()):
         item=APP/name
@@ -81,9 +90,22 @@ def file_list():
             raise ValueError(f'Not a local sensor notice file {src}')
         yield SENSOR_LICENSE_DIR + src.name, src
 
-def assemble(base, dest):
-    if VERSION.endswith('-dev'):
-        raise ValueError('Development checkout: use npm start in app/. The stable ZIP layout does not include the Windows launcher.')
+def build_launcher():
+    """Compile only the tracked Win64 bootstrap, never an existing local executable."""
+    folder = ROOT/'launch/LauncherSource'
+    prefix = '' if sys.platform == 'win32' else 'x86_64-w64-mingw32-'
+    with tempfile.TemporaryDirectory() as tmp:
+        obj, exe = Path(tmp)/'metadata.o', Path(tmp)/'MERIDIAN.exe'
+        subprocess.run([prefix+'windres', 'meridian.rc', '-O', 'coff', '-o', obj], cwd=folder, check=True)
+        subprocess.run([prefix+'gcc', '-Os', '-std=c11', '-ffreestanding', '-fno-builtin',
+                        '-fno-stack-protector', '-nostdlib', '-mwindows', '-Wl,--no-insert-timestamp',
+                        '-Wl,--entry,MeridianStart', '-o', exe, 'meridian.c', obj, '-lkernel32', '-luser32'],
+                       cwd=folder, check=True)
+        return exe.read_bytes()
+
+def assemble(base, dest, preview=False):
+    if VERSION.endswith('-dev') != preview:
+        raise ValueError('Development builds require --preview. Release builds must omit it.')
     if not base.is_file() or base.resolve()==dest.resolve():
         raise ValueError('Use a base ZIP and a distinct destination')
     dest.parent.mkdir(parents=True,exist_ok=True)
@@ -107,6 +129,7 @@ def assemble(base, dest):
                 continue
             if name and old['packages'].get(name,{}).get('version')!=record.get('version'):
                 raise ValueError(f'Runtime dependencies changed, refresh the runtime first: {name}')
+        bootstrap=build_launcher()
         with ZipFile(dest,'x',compression=ZIP_DEFLATED,compresslevel=6) as z:
             def add(name,data):
                 if name.lower() in checks or '\\' in name or ':' in name or name.startswith('/') or '..' in PurePosixPath(name).parts:
@@ -116,6 +139,7 @@ def assemble(base, dest):
                 entry.external_attr=0o100644<<16
                 z.writestr(entry,data,compress_type=ZIP_DEFLATED,compresslevel=6)
                 checks[name.lower()]=f'{digest(data)}  {name}\n'
+            add('MERIDIAN.exe',bootstrap)
             for name,expected in sorted(PIN.items()):
                 if not name.startswith('runtime/'):
                     raise ValueError('Invalid runtime pin')
@@ -140,8 +164,9 @@ if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('base',type=Path,help='Compatible MERIDIAN LIVE Windows x64 ZIP')
     p.add_argument('--out',type=Path,default=ROOT/'dist'/(LABEL+'.zip'))
+    p.add_argument('--preview',action='store_true',help='Local test archive for a development checkout only')
     args=p.parse_args()
     try:
-        assemble(args.base,args.out)
+        assemble(args.base,args.out,args.preview)
     except FileExistsError:
         raise SystemExit('Output already exists. Choose a new --out filename.')
