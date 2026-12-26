@@ -12,7 +12,7 @@ def require(condition, message):
         raise ValueError(message)
 
 def verify(archive):
-    expected=set(PIN)|{name for name,_ in file_list()}|{'INTEGRITY-SHA256.txt'}
+    expected=set(PIN)|{name for name,_ in file_list()}|{'MERIDIAN.exe','INTEGRITY-SHA256.txt'}
     with ZipFile(archive) as z:
         paths=z.namelist()
         require(len(paths)==len(set(k.lower() for k in paths)), 'Duplicate entries')
@@ -41,8 +41,12 @@ def verify(archive):
                 b=b.replace(b'\r\n',b'\n')
             require(read(name)==b,'Does not match source: '+name)
         require(read('runtime/MERIDIAN.exe')[:2]==b'MZ','Missing Windows runtime')
+        launcher=read('MERIDIAN.exe')
+        require(launcher.startswith(b'MZ') and b'PE\0\0\x64\x86' in launcher and
+                '--meridian-launcher'.encode('utf-16le') in launcher, 'Missing Win64 bootstrap')
         for name in LAUNCHERS:
-            require(b'\r\n' in read(name),f'Bad line endings {name}')
+            cmd=read('Tools/'+name)
+            require(b'\r\n' in cmd and b'%~dp0..' in cmd, f'Bad Tools launcher {name}')
         app=json.loads(read(APP_DIR+'package.json'))
         require('scripts' not in app, 'Portable app must not advertise developer commands')
         source = json.loads((Path(__file__).resolve().parents[1]/'app/package.json').read_text(encoding='utf8'))
@@ -52,12 +56,12 @@ def verify(archive):
         require(app.get('license')=='Apache-2.0','Unexpected app license')
         for required in ('LICENSE','NOTICE','TRADEMARK.md',SENSOR_LICENSE_DIR+'README.md',SENSOR_LICENSE_DIR+'MPL-2.0.txt'):
             require(required in names,f'Missing legal notice {required}')
-        for entry in ('index','demo','settings','mobile','pair'):
+        for entry in ('index','demo','settings','mobile','pair','setup'):
             base=APP_DIR+'src/renderer/'
             html=read(base+entry+'.html').decode()
-            for script in re.findall(r'script src="([^"]+)"',html):
+            for script in re.findall(r'script[^>]* src="([^"]+)"',html):
                 require(base+script in names,f'Missing script {script}')
-            require(('v5/feed.js' in html)==(entry=='demo'),'Mixed entry points')
+            require(('v5/feed.js' in html)==(entry in ('demo','setup')),'Mixed entry points')
         print(f'OK {len(names)} files, {len(PIN)+len(EXTRAS)} pinned dependencies, version {app["version"]}')
 
 if __name__=='__main__':
