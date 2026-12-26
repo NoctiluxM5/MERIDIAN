@@ -12,7 +12,7 @@ How long until you drop out of quantum? How much ground clearance do you have? W
 
 MERIDIAN is a read-only second display for Star Citizen. There are no buttons on the flight display, no keys to bind and no pages to flip through. Game telemetry tells MERIDIAN when to bring a reading into view and when to give you back your flight instruments.
 
-[Watch the HORIZON film ↗](https://www.youtube.com/watch?v=xNdNS-euIqo)　·　[Connect a phone ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
+[▶ 1.6 trailer (Dev Only) ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[Connect a phone ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
 
 > **1.6 development preview**　This branch tracks `1.6.0-dev`. Windows testing is underway. For everyday use, download the [latest stable release](https://github.com/NoctiluxM5/MERIDIAN/releases/latest).
 

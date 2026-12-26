@@ -12,7 +12,7 @@
 
 MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上没有按钮，不用绑键，也不用手动翻页。它从游戏遥测中判断你正在做什么，让最要紧的信息先出现，等这一刻过去，再把画面还给飞行仪表。
 
-[观看 HORIZON 宣传片 ↗](https://www.youtube.com/watch?v=xNdNS-euIqo)　·　[手机连接演示 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
+[▶ 1.6 预告片（Dev Only） ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[手机连接演示 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
 
 > **1.6 开发预览**　当前分支为 `1.6.0-dev`，Windows 实机测试仍在进行。1.6 尚未正式发布，日常使用请前往 [Releases](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)。
 
