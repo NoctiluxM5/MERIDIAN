@@ -28,3 +28,5 @@ jobs:
         run: npm test
       - name: Check package layout
         run: python tools/check_repo.py
+      - name: Start Electron and exercise setup, telemetry settings and full demo
+        run: python tools/check-startup.py
