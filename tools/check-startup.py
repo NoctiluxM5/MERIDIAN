@@ -3,6 +3,7 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -29,6 +30,20 @@ with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     exe = folder / ('electron' if linux else 'electron.exe')
     if linux:
         subprocess.run(['unzip', '-q', archive, '-d', folder], check=True)
+        # Hosted Ubuntu can restrict unprivileged user namespaces. A ZIP
+        # cannot supply a configured SUID helper. Reuse an existing system
+        # helper in the temporary test copy without modifying the host.
+        for candidate in ('/opt/google/chrome/chrome-sandbox', '/usr/lib/chromium/chrome-sandbox'):
+            helper = Path(candidate)
+            if not helper.is_file() or helper.is_symlink():
+                continue
+            info = helper.stat()
+            if info.st_uid == 0 and stat.S_IMODE(info.st_mode) == 0o4755:
+                bundled = folder/'chrome-sandbox'
+                bundled.unlink(missing_ok=True)
+                bundled.symlink_to(helper)
+                print('Using installed Chromium sandbox helper', flush=True)
+                break
     else:
         with ZipFile(archive) as z:
             z.extractall(folder)
