@@ -965,7 +965,8 @@ function turretIntro(t,panel,ship){
    type('TURRET',47,253+22*(1-fade),104,WHITE,'left',-1.56,500,'B',425)
  });
  if(t>1.59&&t<3.39){
-   const {rows,face,tracking,outlineSize}=turretName(Fleet.lookup(ship)?.model||ship?.name);
+   const entry=Fleet.lookup(ship);
+   const {rows,face,tracking,outlineSize}=turretName(entry?.displayName||entry?.model||ship?.name);
    ctx.font=face;ctx.letterSpacing=tracking+'px';
    ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle=WHITE;
    rows.forEach(({str,x,y},i)=>{

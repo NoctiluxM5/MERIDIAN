@@ -18,7 +18,7 @@
 
 ### 在演示中查看舰船和城市
 
-登舰现支持 192 个型号。600i 和 F8C 行政版共用五套专属构图，其余 190 个型号沿用两套常规构图。可在托盘中按厂商选择并定格。原名单补入 78 款俯视图，加上八款新变体，炮手与四面盾现支持 188 个型号。Carrack Expedition、F8A Lightning、MPUV Personnel 和 Scorpius Wikelo Sneak Special 暂用通用俯视图。
+登舰现支持 192 个型号。600i 和 F8C 行政版共用五套专属构图，其余 190 个型号沿用两套常规构图。可在托盘中按厂商选择并定格。炮手与四面护盾均可显示这 192 个型号的俯视图。Carrack Expedition、F8A Lightning、MPUV Personnel 和 Scorpius Wikelo Sneak Special 分别沿用 Carrack、F8C Lightning、MPUV Cargo 和 Scorpius 的俯视轮廓。另有 61 个特别版船名（66 条型号代码）按对应舰体显示，登舰和炮手入座保留特别版全名。
 
 - **行政版登舰**　运行 `Start-Random-Boarding.cmd`，在电脑托盘的「登舰演示控制 → 选择舰船并定格」里选择 Origin 的 600i Executive-Edition 或 Anvil 的 F8C Lightning Executive Edition。按 V 依次切换 A Horizon、B Section、C1 Shadow、C2 Ribbon、C3 Fineline，按 R 播放当前版本。实机每次登舰独立随机抽取，两端同步，可能连续抽中同一版。紧急提醒优先。
 

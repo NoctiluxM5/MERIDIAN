@@ -55,7 +55,7 @@ In the full demo, contract progress needs an initial baseline. A cancelled objec
 
 Run `Start-Random-Boarding.cmd` or `Start-Mobile-Random-Boarding.cmd`. Use the tray to select and hold a ship. In the desktop demo press **V** to change layouts and **R** to replay. Ordinary ships use A and 02. The 600i Executive-Edition and F8C Lightning Executive Edition use A Horizon, B Section, C1 Shadow, C2 Ribbon and C3 Fineline. Each live boarding draws one of five with equal probability. Repeats are possible. Both outputs share that draw.
 
-Overhead shapes cover 188 models. Carrack Expedition, F8A Lightning, MPUV Personnel and Scorpius Wikelo Sneak Special use the generic plan view. The 315p, 125a and 325a are useful for checking lowercase lettering in Horizon Light.
+All 192 catalogue models have overhead views. Carrack Expedition, F8A Lightning, MPUV Personnel and Scorpius Wikelo Sneak Special share their plan views with Carrack, F8C Lightning, MPUV Cargo and Scorpius respectively. Boarding and gunner introductions also retain the full names of 61 additional special editions (66 class IDs) while using the corresponding hulls. The 315p, 125a and 325a are useful for checking lowercase lettering in Horizon Light.
 
 Both outputs start in Dark. Change **Desktop theme** from the tray or **Display options → Theme** from the browser. Rotation keeps the current event. Narrow screens stack readings. Wide screens use the sides for supporting data. Foldables can separate the main display and supporting data if the browser exposes a physical hinge. Mobile rendering targets up to 60 fps in flight and 24 fps in live standby, depending on the device.
 

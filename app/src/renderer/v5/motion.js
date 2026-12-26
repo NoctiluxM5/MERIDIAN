@@ -131,7 +131,7 @@ class Motion {
    }
    const ship=typeof Fleet!=='undefined'?Fleet.lookup(m.ship):null;
    const exclusive=BoardingStyles.special(ship);
-   const name=m.ship?.name?.trim()||(exclusive?ship.model:'');
+   const name=ship?.displayName||m.ship?.name?.trim()||ship?.model||'';
    if(!name)return;
    this.boarded=true;
    // With a new host-confirmed Executive visit, avoid imposing a second
