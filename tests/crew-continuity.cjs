@@ -41,10 +41,52 @@ test('weapon classes accept instance suffixes only after exact lookup',()=>{
  assert.notEqual(WeaponNames.resolve(barrel+'_123').key,cls.key);
  assert.notEqual(WeaponNames.resolve(barrel+'_A_10000000001').key,cls.key);
  const a=['Unknown_10000000001','Unknown_10000000002',barrel+'_10000000001',barrel+'_10000000002','KLWE_LaserRepeater_S5'];
- assert.deepEqual(WeaponNames.group(a.map(name=>({name}))).map(r=>r.count),[1,1,2,1])
+ assert.deepEqual(WeaponNames.group(a.map(name=>({name}))).map(r=>r.count),[1,1,3])
+});
+test('verified mount aliases share rows without merging paint, calibre or unrelated classes',()=>{
+ const group=(...names)=>WeaponNames.group(names.map(name=>({name})));
+ const bank=group('HRST_LaserRepeater_S3','HRST_LaserRepeater_S3_Turret_10000000001',
+                  'KLWE_LaserRepeater_S3','KLWE_LaserRepeater_S3_mr01');
+ assert.deepEqual(bank.map(x=>x.count),[2,1,1]);
+ assert.deepEqual(group('BEHR_LaserCannon_S7','BEHR_LaserCannon_S7_Turret','BEHR_LaserCannon_S8')
+    .map(x=>[x.name,x.count]),[['M9A Cannon / S7',2],['M9A Cannon / S8',1]]);
+ assert.equal(group('BEHR_LaserCannon_S7','BEHR_JavelinBallisticCannon_S7').length,2);
+ assert.equal(group('CF-557 Galdereen Laser Repeater',barrel)[0].count,2);
+ assert.equal(WeaponNames.resolve('M7A').name,'M7A')
+});
+test('unknown weapons show only a safe label and never merge by generic size',()=>{
+ const ids=['TEST_Cannon_S5_10000000001','EntityClassDefinition.TEST_Cannon_S5_10000000002',
+  'TEST_Cannon_S5_Mk2_10000000003','OTHER_Cannon_S5_10000000004'];
+ const rows=WeaponNames.group(ids.map(name=>({name})));
+ assert.deepEqual(rows.map(x=>x.count),[2,1,1]);
+ for(const item of rows)assert.match(item.name,/^WEAPON\s+\/\s+S5$/);
+ for(const name of ['','UNNAMED WEAPON','EntityClassDefinition.Fake','@loc_gun','Unmapped_10000000003','123456789'])
+   assert.equal(WeaponNames.resolve(name).name,'UNKNOWN WEAPON');
+ assert.equal(WeaponNames.resolve('New Repeater Mk II').name,'New Repeater Mk II')
 });
 for(const mobile of [false,true]){
  const id=mobile?'mobile':'desktop';
+ test(id+' | same-seat swaps, aliases, mixed mounts, missing membership and recovery',()=>{
+   const next=seat(mobile);
+   const load=(names,flags=[true,true])=>next(m=>{
+     m.weapons.list=names.map((name,i)=>({name,preset:flags[i],powered:i!==1,ready:true}))
+   }).brief.gun;
+   const pair=[barrel+'_10000000001','KLWE_LaserRepeater_S5'];
+   const first=load(pair);
+   assert.equal(WeaponNames.group(first.bank)[0].count,2);
+   assert.equal(first.ready,1);
+   const mix=['BEHR_LaserCannon_S5','BEHR_BallisticGatling_S5',barrel];
+   const current=load(mix,[true,true,false]);
+   assert.notEqual(current.signature,first.signature);
+   assert.deepEqual(Array.from(current.bars,x=>x.level),[0,2]);
+   assert.deepEqual(WeaponNames.group(current.bank).map(x=>x.name),['AD5B Ballistic Gatling','M7A Cannon']);
+   for(const mask of [[],[false,false]]){
+     const none=load(pair,mask);
+     assert.equal(none.bank.length,0);assert.equal(none.bars.length,0);
+     assert.equal(none.ready,0)
+   }
+   assert.equal(load(pair).signature,first.signature)
+ });
  test(id+' | grouped guns preserve per-barrel power and readiness',()=>{
    const next=seat(mobile),g=next().brief.gun;
    assert.equal(g.ready,1);assert.equal(g.bank.length,2);

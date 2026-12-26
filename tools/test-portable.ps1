@@ -42,6 +42,9 @@ function Test-PortableWindow([string] $TitlePattern, [string] $Mode) {
     if ($Mode -eq 'demo') {
         & (Join-Path $Root $demoScript)
         if ($LASTEXITCODE -ne 0) { throw 'Demo shortcut failed' }
+    } elseif ($Mode -eq 'monitor') {
+        # Use the real Windows login arguments without registering a login item.
+        Start-Process -FilePath $runtime -ArgumentList '--meridian-launcher','--meridian-login' -WorkingDirectory (Split-Path $runtime)
     } else {
         $bootstrap = Start-Process -FilePath $launcher -WorkingDirectory $Root -PassThru
         if (!$bootstrap.WaitForExit(15000) -or $bootstrap.ExitCode -ne 0) { throw 'Native launcher failed' }
@@ -66,10 +69,16 @@ function Test-PortableWindow([string] $TitlePattern, [string] $Mode) {
         if ($events -match 'preload failed|renderer (error|stopped)|startup (Error|TypeError)') {
             throw "Renderer or startup error in $Mode"
         }
-        if ($Mode -ne 'setup' -and $events -notmatch "display window / $Mode") {
+        if ($Mode -in @('monitor','demo') -and $events -notmatch "display window / $Mode") {
             throw "Missing dashboard load event for $Mode"
         }
         Write-Host "Windows launch OK ($Mode) $($window.MainWindowTitle)"
+        if ($Mode -eq 'settings') {
+            if (!$window.CloseMainWindow() -or $window.WaitForExit(2000)) { throw 'Closing settings quit the tray app' }
+            $window.Refresh()
+            if ($window.MainWindowHandle -ne 0) { throw 'Unexpected window after closing settings' }
+            return
+        }
         if (!$window.CloseMainWindow() -or !$window.WaitForExit(15000)) { throw "Failed to quit $Mode" }
         return
     }
@@ -83,6 +92,11 @@ try {
         ConvertTo-Json | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $settingsDir 'display.json')
     Test-PortableWindow '\bLIVE$' 'monitor'
     Test-PortableWindow '\bDEMO$' 'demo'
+    # Mobile only, no trust record. A manual launch must still open settings,
+    # without a QR window on top. Closing it must leave the tray app alive.
+    @{launcherSetup=1;desktop=$false;mobile=$true;fullMode=$liveMode;trayLanguage='en'} |
+        ConvertTo-Json | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $settingsDir 'display.json')
+    Test-PortableWindow 'Dashboard settings' 'settings'
 } finally {
     Get-PortableProcess | Stop-Process -Force -ErrorAction SilentlyContinue
 }

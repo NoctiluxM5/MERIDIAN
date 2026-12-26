@@ -118,10 +118,12 @@ class Briefing {
   if(threat&&a)a.quiet=false;
   if(!!a?.quiet!==this.calm){this.calm=!!a?.quiet;this.calmAt=now}
   if(v.home==='gunner'){
-    const w=m.weapons,bank=w.available===false?[]:w.list.filter(o=>o.preset);
-    // Stable physical order for the individual power bars, including repeated instances.
-    bank.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
-    const signature=[w.groupIndex,w.preset,...bank.map(o=>WeaponNames.resolve(o.name).key)].join('|');
+    const w=m.weapons,items=activeBank(w).map(o=>({o,key:WeaponNames.resolve(o.name).key}));
+    // Keep the bars for a shared label together. The instance name only breaks
+    // ties, so a reordered frame cannot replay the group-change animation.
+    items.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:a.o.name<b.o.name?-1:a.o.name>b.o.name?1:0);
+    const bank=items.map(i=>i.o);
+    const signature=[w.groupIndex,w.preset,...items.map(i=>i.key)].join('|');
     if(!this.gun||this.gun.signature!==signature){
      this.gun={signature,bank,plan:this.gun?.plan||null,interrupted:!!this.gun?.interrupted,previous:this.gun?.bank,at:now,entered:this.gun?.entered??now}
     }else this.gun.bank=bank;

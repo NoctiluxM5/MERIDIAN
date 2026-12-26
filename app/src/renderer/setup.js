@@ -21,15 +21,15 @@ const copy={
  detect:['Automatic','自动选择'],unplug:['Offline · using a window','未连接 · 暂用窗口'],screen:['Display','副屏'],
  sc:['Star Citizen telemetry','星际公民遥测'],edit:['Configure','设置'], // @flight-only
  mobile:['Phone or tablet','手机与平板'],
- off:['QR or six-digit code','扫码或六位码配对'],on:['Pair or reconnect on start','启动时配对或重连'],paired:['Connected','设备已连接'],
+ off:['QR or six-digit code','扫码或六位码配对'],on:['Pair or reconnect on save','保存时配对或重连'],paired:['Connected','设备已连接'],
  login:['Start with Windows','开机自启动'],
  loginBlocked:['Startup disabled in Windows','开机自启动 · Windows 已禁用'],
  loginOff:['Startup unavailable','开机自启动 · 不可用'],
- loginTip:['Open the saved live dashboard when you sign in to Windows.','登录 Windows 后自动打开上次保存的实时仪表。'],
+ loginTip:['Restore saved displays at sign-in without opening settings or pairing.','登录 Windows 时恢复已保存的仪表，不弹出设置或配对窗口。'],
  startup:['Could not update startup.','开机自启动设置失败。'],
  steady:['Steady warning lights','警示灯常亮'],
  saved:['Encrypted passphrase saved','已保存加密口令'],scan:['Automatic detection','自动检测'],disabled:['Paused in this mode','当前模式暂停游戏遥测'], // @flight-only
- tools:['Tools','高级工具'],hint:['Right-click the tray icon to reopen settings.','右键托盘图标可随时打开设置'],
+ tools:['Tools','高级工具'],hint:['Double-click MERIDIAN.exe to reopen settings.','双击 MERIDIAN.exe 可随时打开设置'],
  demo:['Save & demo','保存并演示'],go:['Start dashboard','启动仪表'],save:['Save settings','保存设置'],live:['Return to live','返回实时仪表'],
  wait:['Applying…','正在应用…'],invalid:['Display unavailable. Select a display again.','屏幕已断开，请重新选择。'],
  storage:['Could not save. Check access to your profile.','保存失败，请检查个人配置目录的写入权限。'],

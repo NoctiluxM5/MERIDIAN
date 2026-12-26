@@ -74,8 +74,12 @@ def portable_guide(data):
     text = text.replace('1.5.0 LIVE', VERSION + (' PREVIEW' if VERSION.endswith('-dev') else ' LIVE'))
     text = re.sub(r'(?<!/)(?:Start-|Check-|Configure-)[A-Za-z0-9.-]+\.cmd',
                   lambda m: 'Tools/' + m.group(), text)
-    zh = '双击根目录的 MERIDIAN.exe，首次启动时选择显示方式。保留同级的 runtime 和 Tools 文件夹。'
-    en = 'Double-click MERIDIAN.exe in the top folder and choose your displays on first launch. Keep runtime and Tools beside it.'
+    zh = ('双击根目录的 MERIDIAN.exe 打开设置，首次启动时选择显示方式。保留同级的 runtime 和 Tools 文件夹。'
+          '再次双击可唤出设置，关闭设置不会停止正在运行的仪表。开机自启动会静默恢复输出。'
+          '手机需要重新配对时，请打开设置，启用手机并保存。')
+    en = ('Double-click MERIDIAN.exe in the top folder to open settings and choose your displays. Keep runtime and Tools beside it. '
+          'Double-click again to reopen settings. Closing settings keeps active displays running. '
+          'Windows sign-in restores outputs silently. To pair again, enable the phone in settings and save.')
     text = text.replace('便携版已经包含运行环境和依赖。', '便携版已经包含运行环境和依赖。' + zh)
     return text.replace('Run the launchers on your gaming PC.', en).encode('utf8')
 

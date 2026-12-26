@@ -68,7 +68,7 @@ The FPS counter has already recovered. The spike is still on the frame time grap
 
 Two editions are planned for 1.6. **MERIDIAN** combines flight instruments and PC monitoring. **MERIDIAN Performance** focuses on PC monitoring. Both include the standby clock.
 
-Choose a screen and theme in the English or Chinese setup window, then scrub through the timeline to preview each scene. The portable Windows build can start at sign-in.
+Choose a screen and theme in the English or Chinese setup window, then scrub through the timeline to preview each scene. Double-click `MERIDIAN.exe` in the top folder to open or focus settings. Closing settings leaves active displays running. Windows sign-in restores saved displays without opening settings or a pairing window. To pair again, enable the phone in settings and save.
 
 ## Run from source
 
@@ -81,7 +81,7 @@ npm test
 npm run demo
 ```
 
-On Windows, `npm start` opens setup or uses saved preferences. The source app shares local preferences with the portable build. See the [Windows launcher](launch/LauncherSource) and [frame reader](app/tools/frames). The stable ZIP builder is disabled for this development version.
+On Windows, `npm start` opens settings and restores configured displays. The source app shares local preferences with the portable build. See the [Windows launcher](launch/LauncherSource) and [frame reader](app/tools/frames). The stable ZIP builder is disabled for this development version.
 
 ## Linux
 

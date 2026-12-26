@@ -1,7 +1,7 @@
 'use strict';
 // Class, display label and size only. WeaponGun/Gun, 5.0.205.51942.
 // https://github.com/voidput/sc-gamedata-dumps/blob/15f81b2634bdf4fd569d350606f4dbe0f7654110/data/game-weapons.json
-// Identity is the full class, never the label (paints and turret variants can share labels).
+// Identify the complete class before resolving display aliases.
 const WeaponNames=(()=>{
  const entries=[
   ["AMRS_AAgun_CC_S3", "PyroBurst Scattergun", 3],
@@ -199,11 +199,40 @@ const WeaponNames=(()=>{
   ["VNCL_PlasmaCannon_S5", "'WRATH' Cannon", 5],
   ["Vanduul_LaserBeam_S12_TSG", "Exodus-10 Laser Beam", 10]
  ];
- const classes=new Map(entries.map(([key,name,size])=>[key.toLowerCase(),{key,name:name||'WEAPON  /  S'+size,size}]));
+ const classes=new Map(),labels=new Map();
+ for(const [key,name,size] of entries){
+  classes.set(key.toLowerCase(),{key,name:name||'WEAPON  /  S'+size,size})
+ }
+ // A shared product name alone is insufficient (e.g. several sizes of M9A).
+ // Fold only verified mount/render aliases with a matching base class.
+ for(const [id,entry] of classes){
+  const base=id.replace(/_(?:turret|lowpoly|idris_m)$/,'').replace('_pdc_s','_s');
+  const candidate=classes.get(base);
+  if(base!==id&&candidate&&candidate.name===entry.name&&candidate.size===entry.size)
+   classes.set(id,candidate)
+ }
+ for(const entry of classes.values()){
+  if(entry.name.startsWith('WEAPON  /'))continue;
+  const label=entry.name.toLowerCase();
+  if(!labels.has(label))labels.set(label,entry);
+  else if(labels.get(label)!==entry)labels.set(label,null)
+ }
  function resolve(name){
   const raw=String(name||'').trim().replace(/\s+/g,' '),id=raw.toLowerCase();
-  const key=id.replace(/^entityclassdefinition\./,'');
-  return classes.get(key)||classes.get(key.replace(/_[0-9]{8,}$/, ''))||{key:'raw|'+id,name:raw}
+  const key=id.replace(/^entityclassdefinition\./,''),stem=key.replace(/_[0-9]{8,}$/, '');
+  const known=classes.get(key)||classes.get(stem)||labels.get(id)||
+    (/^cf-\d+ .+ laser repeater$/.test(id)&&labels.get(id.replace(/ laser repeater$/,' repeater')));
+  if(known)return known;
+  // Preserve actual display strings. Never paint an unknown class path, instance
+  // number or localization key, and never infer a model from the ship.
+  const internal=!id||id==='unnamed weapon'||id!==key||/[_@/\\:$]|\d{8,}|^[a-f0-9]{8}-[a-f0-9-]{27,}$/i.test(raw);
+  if(!internal)return {key:'label|'+id,name:raw};
+  const token=stem.match(/(?:^|_)s([1-9]\d?)(?:_|$)/);
+  const size=token?Number(token[1]):undefined;
+  // An instance suffix only identifies duplicates of a structured class. Do
+  // not merge unrelated identifiers just because the fallback looks alike.
+  const identity=/^[a-z][a-z0-9]*_[a-z][a-z0-9_]*$/.test(stem)?stem:key;
+  return {key:'unknown|'+identity,name:size?'WEAPON  /  S'+size:'UNKNOWN WEAPON',size}
  }
  function group(bank){
   const rows=new Map();
@@ -212,7 +241,9 @@ const WeaponNames=(()=>{
    if(!rows.has(entry.key))rows.set(entry.key,{...entry,count:0});
    rows.get(entry.key).count++
   }
-  return [...rows.values()]
+  const result=[...rows.values()];
+  return result.map(row=>row.size&&result.some(other=>other.name===row.name&&other.size!==row.size)?
+    {...row,name:row.name+' / S'+row.size}:row)
  }
  return {resolve,group};
 })();

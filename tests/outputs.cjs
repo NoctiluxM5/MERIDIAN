@@ -14,35 +14,45 @@ async function wait(check){
  for(let i=0;i<150;i++){if(check())return;await new Promise(ok=>setTimeout(ok,10))}
  assert.ok(check(),'timeout waiting for local event')
 }
-async function fixture(t,name,clock=performance){
+async function fixture(t,name,clock=performance,{saved,single,trust}={}){
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'meridian-test-'));
+ if(saved){
+  const profile=path.join(home,'MERIDIAN Flight Instruments');
+  fs.mkdirSync(profile);fs.writeFileSync(path.join(profile,'display.json'),JSON.stringify(saved))
+ }
+ let stopped=false,port=0;
+ const handlers=new Map(),argv=value=>Array.isArray(value)?value:cmd(value);
  let menu=[],host,sampler,running=0,total=0,sampling=false;
  const windows=[],fail=[],app=Object.assign(new EventEmitter(),{
   getPath:()=>home,setName:noop,setAppUserModelId:noop,requestSingleInstanceLock:()=>true,
-  whenReady:()=>Promise.resolve(),setPath:noop,exit:v=>fail.push(v),quit:noop
+  whenReady:()=>Promise.resolve(),setPath:noop,exit:v=>fail.push(v),quit:()=>{stopped=true}
  });
- const ipcMain=Object.assign(new EventEmitter(),{handle:noop});
+ const ipcMain=Object.assign(new EventEmitter(),{handle:(k,f)=>handlers.set(k,f)});
  class Window extends EventEmitter{
   constructor(opts){super();this.opts=opts;this.webContents=Object.assign(new EventEmitter(),{isDestroyed:()=>!!this.dead,send:noop,setWindowOpenHandler:noop});windows.push(this)}
   isDestroyed(){return !!this.dead}
   close(){this.destroy()}
   destroy(){this.dead=true;this.emit('closed')}
-  setMenu(){} show(){} focus(){} setBounds(b){this.bounds=b}
+  setMenu(){} show(){this.shown=true} focus(){this.focused=true} setBounds(b){this.bounds=b}
   setFullScreen(v){assert.ok(this.bounds);assert.equal(this.opts.fullscreenable,true);this.full=v}
   setAlwaysOnTop(value,level){this.top=value&&level}
   setIgnoreMouseEvents(v){this.clickthrough=v}
   showInactive(){this.shownFullscreen=!!this.full}
-  isMinimized(){return false} restore(){} hide(){} isVisible(){return true}
+  isMinimized(){return !!this.minimized} restore(){this.minimized=false} hide(){} isVisible(){return true}
   loadFile(file,extra){
    assert.ok(fs.existsSync(file)&&fs.existsSync(this.opts.webPreferences.preload));this.file=path.basename(file);this.hash=extra?.hash;return Promise.resolve()
   }
  }
- class Tray extends EventEmitter{setToolTip(){}setContextMenu(v){menu=v}destroy(){}}
+ class Tray extends EventEmitter{setToolTip(){}displayBalloon(){fail.push("unexpected tray notification")}setContextMenu(v){menu=v}destroy(){}}
  const electron={app,BrowserWindow:Window,Tray,Menu:{buildFromTemplate:x=>x},ipcMain,
   nativeImage:{createFromPath:()=>({isEmpty:()=>false,resize:noop})},
-  screen:Object.assign(new EventEmitter(),{getPrimaryDisplay:()=>primary,getAllDisplays:()=>[primary,aux]}),dialog:{showErrorBox:(...a)=>fail.push(a)}};
+  screen:Object.assign(new EventEmitter(),{getPrimaryDisplay:()=>primary,getAllDisplays:()=>single?[primary]:[primary,aux]}),dialog:{showErrorBox:(...a)=>fail.push(a)}};
  const shim=id=>{
   if(id==='electron')return electron;
+  if(trust&&id==='./remembered-display.cjs')return {RememberedDisplay:class{
+   get saved(){return {address:'127.0.0.1',adapter:trust==='offline'?'Offline':'Loopback',until:Date.now()+60000,
+     get port(){return trust==='moved'?1:port}}}
+  }};
   if(id==='./hardware.cjs')return {HardwareSampler:class{constructor(cb){sampler=cb}start(){sampling=true}stop(){sampling=false}}};
   if(id==='./telemetry/live-service.cjs')return {LiveService:class{
     constructor(x){assert.equal(x.address,'127.0.0.1:2942')}
@@ -50,16 +60,20 @@ async function fixture(t,name,clock=performance){
     stop(){running--;assert.equal(running,0)}
   }};
   if(id==='./mobile-host.cjs')return {networks:()=>[{name:'Loopback',address:'127.0.0.1',netmask:'255.0.0.0'}],
-   MobileHost:class extends load(id).MobileHost{constructor(o){super(o);host=this}open(row){return super.open(row,0)}}};
+   MobileHost:class extends load(id).MobileHost{constructor(o){super(o);host=this}async open(row){
+    if(trust==='failed')throw Error('simulated');
+    const ok=await super.open(row,0);port=this.port;this.complete=true;return ok
+   }}};
   return load(id)
  };
  t.after(()=>{app.emit('before-quit');fs.rmSync(home,{recursive:true,force:true});assert.equal(sampling,false);assert.equal(running,0);assert.ok(!host?.listening);assert.deepEqual(fail,[])});
- new Function('require','process','__dirname','performance',fs.readFileSync(source,'utf8'))(shim,{argv:cmd(name)},path.dirname(source),clock);
+ new Function('require','process','__dirname','performance',fs.readFileSync(source,'utf8'))(shim,{argv:argv(name)},path.dirname(source),clock);
  await flush();
  const windowsActive=()=>windows.filter(w=>!w.dead);
  const item=n=>menu.find(m=>m.label?.startsWith(n));
  return {home,ipcMain,fail,windows:windowsActive,sample:s=>sampler(s),screens:electron.screen,click:s=>{const entry=item(s);assert.ok(entry&&entry.enabled!==false,s);entry.click()},item,
-  second:async name=>{app.emit('second-instance',{},cmd(name));await flush()},
+  second:async name=>{app.emit('second-instance',{},argv(name));await flush()},
+  quit:()=>stopped,panel:(w,...args)=>handlers.get('meridian-setup')({sender:w.webContents,senderFrame:{parent:null}},...args),
   data:()=>({running,sampling,total}),host:()=>host}
 }
 test('default desktop: hide, restore, minimise, stop, remember both off',async t=>{
@@ -182,4 +196,75 @@ test('Recovery | disabling the display cancels a pending retry',async t=>{
  await new Promise(resolve=>setTimeout(resolve,900));
  assert.equal(u.windows().length,0);
  assert.equal(u.data().running,0)
+});
+
+const manual=['MERIDIAN.exe','--meridian-launcher'],login=[...manual,'--meridian-login'];
+const configured={launcherSetup:1,desktop:true,mobile:false,target:'auto'};
+const onlyPhone={...configured,desktop:false,mobile:true};
+const disabled={...configured,desktop:false};
+const summary=u=>u.windows().map(w=>w.file+(w.full?':aux':''));
+for(const [label,saved,options,output] of [
+ ['first run',undefined,{},[]],
+ ['automatic secondary',configured,{},['index.html:aux']],
+ ['window',{...configured,target:'window',desktopTheme:'light'},{},['index.html']],
+ ['no matching secondary',configured,{single:true},['index.html']],
+ ['all off',disabled,{},[]],
+ ['unpaired mobile',onlyPhone,{},[]],
+ ['trusted mobile',onlyPhone,{trust:'same'},[]],
+ ['trusted dual',{...configured,mobile:true},{trust:'same'},['index.html:aux']],
+ ['network missing',onlyPhone,{trust:'offline'},[]],
+ ['port changed',onlyPhone,{trust:'moved'},[]],
+ ['bind failure',onlyPhone,{trust:'failed'},[]]
+]){
+ for(const atLogin of [false,true])test('portable | '+label+' | '+(atLogin?'silent login':'manual'),async t=>{
+   const u=await fixture(t,atLogin?login:manual,performance,{saved,...options});
+   if(['same','moved'].includes(options.trust))await wait(()=>u.host()?.complete);
+   await flush();
+   assert.deepEqual(summary(u),atLogin?output:[...output,'setup.html']);
+   assert.equal(u.data().running,Number(output.length>0));
+   assert.equal(!!u.host()?.listening,options.trust==='same');
+   assert.ok(!u.host()?.ticket());
+   const before=u.data();
+   await u.second(login);
+   assert.deepEqual(summary(u),atLogin?output:[...output,'setup.html']);
+   if(atLogin)await u.second(manual);
+   const pane=u.windows().at(-1);
+   assert.ok(pane.shown&&pane.focused&&pane.opts.x>=0&&pane.opts.x<primary.workArea.width);
+   assert.equal((await u.panel(pane,'read')).first,!saved);
+   pane.minimized=true;pane.focused=false;
+   await u.second(manual);
+   assert.ok(!pane.minimized&&pane.focused);
+   assert.deepEqual(summary(u),[...output,'setup.html']);
+   assert.deepEqual(u.data(),before);
+   pane.close();
+   assert.deepEqual(summary(u),output);
+   assert.equal(u.quit(),!saved);assert.deepEqual(u.data(),before);
+   assert.equal(!!u.host()?.listening,options.trust==='same')
+ })
+}
+test('portable | reopen settings over a hidden dashboard without changing its state',async t=>{
+ const u=await fixture(t,manual,performance,{saved:configured});
+ const [screen,settings]=u.windows();
+ settings.close();u.click('Hide to tray');
+ await u.second(manual);assert.equal(u.windows()[0],screen);
+ assert.deepEqual(summary(u),['index.html:aux','setup.html']);
+ assert.equal(u.data().running,0)
+});
+test('portable | saving a mobile-only setup opens pairing, reopening settings keeps the session',async t=>{
+ const u=await fixture(t,login,performance,{saved:onlyPhone});
+ assert.deepEqual(summary(u),[]);await u.second(manual);
+ const request={language:'en',theme:'dark',mode:'auto',desktop:false,mobile:true,target:'auto',steady:false};
+ assert.equal(await u.panel(u.windows()[0],'save',request),'ok');
+ await wait(()=>u.host()?.ticket());await flush();
+ const host=u.host();assert.deepEqual(summary(u),['pair.html']);
+ const socket=new WS(host.origin.replace('http:','ws:')+'/display',{origin:host.origin});
+ t.after(()=>socket.terminate());
+ await once(socket,'open');socket.send(JSON.stringify({pair:host.ticket().key}));await once(socket,'message');
+ u.windows()[0].close();
+ await u.second(manual);await u.second(manual);
+ assert.deepEqual(summary(u),['setup.html']);
+ assert.equal((await u.panel(u.windows()[0],'read')).paired,true);
+ u.windows()[0].close();assert.equal(u.host(),host);assert.ok(host.active);
+ assert.deepEqual(u.data(),{running:1,total:1,sampling:true});assert.equal(u.quit(),false);
+ socket.close();await wait(()=>!host.active)
 });

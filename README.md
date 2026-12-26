@@ -68,7 +68,7 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 
 1.6 计划提供两个版本。**MERIDIAN** 包含飞行仪表与电脑性能监控，**MERIDIAN Performance** 专注电脑性能监控。两版都保留待机时钟。
 
-在中英文设置窗口中选好显示器和主题，拖动时间轴就能预览各个场景。Windows 便携版可选择登录时自动启动。
+在中英文设置窗口中选好显示器和主题，拖动时间轴就能预览各个场景。手动双击根目录的 `MERIDIAN.exe` 会打开或唤回设置窗口。关闭设置后，已有仪表继续运行。开机自启动只恢复已保存的输出，不弹出设置或配对窗口。需要配对时，请在设置中启用手机并保存。
 
 ## 从源码运行
 
@@ -81,7 +81,7 @@ npm test
 npm run demo
 ```
 
-在 Windows 上运行 `npm start` 可进入启动设置或按已保存的偏好启动。源码运行与便携版共用本机偏好。原生入口源码在 [LauncherSource](launch/LauncherSource)，帧率采集在 [frames](app/tools/frames)。开发分支暂不生成正式便携包。
+在 Windows 上运行 `npm start` 会打开设置并恢复已配置的输出。源码运行与便携版共用本机偏好。原生入口源码在 [LauncherSource](launch/LauncherSource)，帧率采集在 [frames](app/tools/frames)。开发分支暂不生成正式便携包。
 
 ## Linux
 

@@ -845,15 +845,19 @@ function designation(row){
 }
 function guns(m,w,gun){
  const {bank,previous:before,ready}=gun;
- const a=groups(before),b=groups(bank),p=quiet?1:smo(m.groupAge,0,.65);
+ const a=bank.length?groups(before):[],b=groups(bank),p=quiet?1:smo(m.groupAge,0,.65);
+ const unavailable=w.available===false,unconfirmed=!unavailable&&!bank.length&&w.list?.length;
  const names=new Map(a.map(r=>[r.key,r]));
  const ok=bank.length&&ready===bank.length;
  label('GROUP',50,144,DIM,'left',21,2.1);
- type(finite(w.groupIndex)?pad(w.groupIndex+1):w.preset||'--',152,144,23,INK,'left',1.5,600,'B',126);
+ type(unavailable||unconfirmed?'--':finite(w.groupIndex)?pad(w.groupIndex+1):w.preset||'--',152,144,23,INK,'left',1.5,600,'B',126);
  const pip=w.lag==null?'--':w.lag?'LAG':'LEAD';
  type((w.single?'SINGLE ':'')+'PIP  /  '+pip,468,144,21,METAL,'right',1.37,600,'B',179);
  clip(38,154,442,189,()=>{
-   if(!b.length)type('NO ACTIVE WEAPONS',50,259,39,METAL,'left',1.2,600,'B',410);
+   if(unconfirmed){
+    type('GROUP UNCONFIRMED',50,232,39,INK,'left',1.2,600,'B',410);
+    type(w.list.length+(w.list.length===1?' WEAPON':' WEAPONS')+' DETECTED',50,284,25,METAL,'left',1.5,600,'B',410)
+   }else if(!b.length)type(unavailable?'NO WEAPON DATA':'NO ACTIVE WEAPONS',50,259,39,METAL,'left',1.2,600,'B',410);
    for(const r of b){
     const old=names.get(r.key),model=b.length===1&&designation(r);
     if(model){
@@ -878,11 +882,11 @@ function guns(m,w,gun){
  const hot=sin(p*PI);ln(50+418*p-49*hot,350,50+418*p,350,SIGNAL,2.1);
  const h=bank.length>=10?33:49;
  const age=m.now-gun.changed/1000;
- if(!quiet&&gun.was!=null&&age<.22&&h===49)
+ if(bank.length&&!quiet&&gun.was!=null&&age<.22&&h===49)
   roll(String(gun.was),String(ready),cl(age/.22),79-numw('0',h,8)/2,398-h/2,h,INK,9,8,INK,ready<gun.was);
  else nums(bank.length?String(ready):'--',79,398-h/2,h,INK,'center',9,8);
  nums(bank.length?String(bank.length):'--',157,398-h/2,h,METAL,'center',9,8);
- label(ok?'READY':ready?'PARTIAL':'STANDBY',204,384,ok?INK:ready?EC:METAL,'left',22,2.22);
+ label(unavailable||unconfirmed?'NO DATA':ok?'READY':ready?'PARTIAL':'STANDBY',204,384,ok?INK:ready?EC:METAL,'left',22,2.22);
  const step=273/max(1,bank.length);
  bank.forEach((w,i)=>{
   const n=max(1,min(8,floor(step/8)));

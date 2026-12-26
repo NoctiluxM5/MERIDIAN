@@ -1,10 +1,9 @@
 const numeric=(n,prec=0)=>finite(n)?n.toFixed(prec):'--';
 const meter=(name,v,unit='',hot=false)=>[name,v==null?'--':String(v),unit,hot];
 function activeBank(w){
- const list=w.list;
- if(!w.available&&w.available!==undefined)return [];
- if(!list.some(z=>z.preset))return list;
- return list.filter(z=>z.preset);
+ // Proto3 also supplies false for an omitted membership flag. An inventory
+ // alone does not establish which barrels belong to the selected preset.
+ return w.available===false?[]:(w.list||[]).filter(z=>z.preset===true);
 }
 function content(s,t){
  const {key:k,v}=s,m=v.model;
@@ -53,8 +52,12 @@ function content(s,t){
    const side=v.notice?.face||'ALL',ix=['FRONT','REAR','LEFT','RIGHT'].indexOf(side);
    return page('DEFENSE','SHIELD HIT',side==='ALL'?'SHIELD':side+' SHIELD',numeric(ix<0?d.faces[0]??d.shield:d.faces[ix]),'%',defense,{ink:SIGNAL})
   }
-  case 'weapons':return page('COMBAT',v.home==='gunner'?'TURRET':shorten(m.weapons.preset||('GROUP '+(finite(m.weapons.groupIndex)?m.weapons.groupIndex+1:'--')),24).toUpperCase(),'WEAPONS READY',
-   m.weapons.available===false?'--':activeBank(m.weapons).filter(w=>w.ready).length,'',attack,{count:activeBank(m.weapons).length});
+  case 'weapons':{
+   const w=m.weapons,bank=activeBank(w),unconfirmed=w.available!==false&&!bank.length&&w.list?.length;
+   return page('COMBAT',v.home==='gunner'?'TURRET':shorten(w.preset||('GROUP '+(finite(w.groupIndex)?w.groupIndex+1:'--')),24).toUpperCase(),
+    unconfirmed?'GROUP UNCONFIRMED':'WEAPONS READY',
+    w.available===false||unconfirmed?'--':bank.filter(o=>o.powered!==false&&o.ready).length,'',attack,{count:bank.length})
+  }
   case 'missile':return page('COMBAT','MISL','INCOMING','','',attack,{words:['MISSILE','INBOUND'],alarm:true});
   case 'align':return page('QUANTUM',mode,ready?'READY':q.spool<q.calibration?'SPOOLING':'CALIBRATING','','',[],{words:splitName(q.dest||'QUANTUM DRIVE'),prep:true});
   case 'tunnel':return page('QUANTUM',qf,'','','',[],{tunnel:true});

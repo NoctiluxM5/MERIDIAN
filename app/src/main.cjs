@@ -29,6 +29,9 @@ function log(text){
  }catch{}
 }
 const arg=(argv,k)=>argv.includes('--'+k);
+// The Windows login entry uses BOTH flags. Only a manual request opens setup.
+const atLogin=arg(process.argv,'meridian-login');
+const manualLaunch=!atLogin&&arg(process.argv,'meridian-launcher');
 let preferred='auto',steady=false,desktop=true,mobile=false;
 let adapter='',choices=[],pairWindow,bridge,lanError='',epoch=0,closeTimer,expiryTimer,standbyTimer,minimized=false;
 let fleet=!performanceOnly&&arg(process.argv,'fleet'),horizon=!performanceOnly&&arg(process.argv,'horizon');
@@ -282,11 +285,11 @@ function issueCode(){
 }
 // A login with a previously trusted display does not create a fresh invitation.
 // Give Wi-Fi time to come up and never silently move the listener to another adapter.
-function startPhone(){
- if(remembered.saved)bindPhone('',false,1);
- else pair()
+function startPhone(quiet){
+ if(remembered.saved)bindPhone('',false,1,quiet);
+ else if(!quiet)pair()
 }
-async function bindPhone(value,force=false,restore=0){
+async function bindPhone(value,force=false,restore=0,quiet=false){
  const {MobileHost,networks}=require('./mobile-host.cjs');
  const id=++epoch;lanError='';clearTimeout(restoreTimer);
  choices=networks();
@@ -295,9 +298,9 @@ async function bindPhone(value,force=false,restore=0){
  const current=choices.find(x=>x.address===value)||previous||choices.find(x=>x.name===adapter)||choices[0];
  if(restore&&!previous){
   if(restore<9&&row){
-   restoreTimer=setTimeout(()=>{if(id===epoch&&mobile&&!closing)bindPhone('',false,restore+1)},4000);
+   restoreTimer=setTimeout(()=>{if(id===epoch&&mobile&&!closing)bindPhone('',false,restore+1,quiet)},4000);
    restoreTimer.unref()
-  }else pair();
+  }else if(!quiet)pair();
   return
  }
  clearTimeout(expiryTimer);clearTimeout(standbyTimer);clearTimeout(closeTimer);
@@ -306,11 +309,15 @@ async function bindPhone(value,force=false,restore=0){
  if(!bridge.listening||bridge.net.address!==current.address||bridge.net.netmask!==current.netmask){
   const promise=bridge.open(current,current===previous?row.port:42880);sync();
   try{if(!await promise||id!==epoch)return}
-  catch{if(id===epoch){lanError='bind';sync();if(restore)pair();else pushPair()}return}
+  catch{if(id===epoch){lanError='bind';sync();if(restore&&!quiet)pair();else pushPair()}return}
  }
  if(!mobile||id!==epoch||closing)return;
  const same=!!previous&&previous===current&&bridge.port===row.port;
- if(restore&&!same){pair();return}
+ if(restore&&!same){
+  // Never leave a listener on an unexpected port or offer a new code at login.
+  if(quiet){bridge.stop();sync()}else pair();
+  return
+ }
  if(!restore&&alive(pairWindow)&&(force||(!bridge.active&&!same)))issueCode();
  else{bridge.pin=null;expiredInvite=false}
  waitForResume();waitForExpiry();
@@ -731,11 +738,6 @@ async function panelRequest(event,action,value){
  }catch{log('Setup could not apply display preferences');return 'failed'}
  finally{applying=false}
 }
-function startPortable(){
- if(firstRun||alive(panel)||!desktop&&!mobile){ensurePanel();return}
- if(desktop&&(hidden||minimized||!alive(win))){show();return}
- ensurePanel()
-}
 
 // @flight
 let playbackWindow,lastPlayback='idle';
@@ -768,7 +770,7 @@ function configure(language){
 // @endflight
 function handleSecond(args){
  if(arg(args,'meridian-login'))return;
- if(arg(args,'meridian-launcher')){startPortable();return}
+ if(arg(args,'meridian-launcher')){ensurePanel();return}
  if(firstRun){firstRun=false;if(alive(panel))panel.close();updateTray()}
  if(arg(args,'configure')){if(demo)chooseMode(false,false);configure();return} // @flight-only
  temporary(args);selectOutputs(args);
@@ -854,13 +856,19 @@ else{
    lastSample=s;if(isSystemPage(scene))send('hardware',s);bridge?.sample(s);
    if(changed)updateTray()
   });
-  if(arg(process.argv,'meridian-launcher')&&(saved.launcherSetup!==1||(!desktop&&!mobile))){
-    firstRun=true;updateTray();ensurePanel();return
+  if((manualLaunch||atLogin)&&saved.launcherSetup!==1&&
+     (manualLaunch||!('desktop' in saved||'mobile' in saved))){
+    firstRun=true;updateTray();
+    if(manualLaunch)ensurePanel();
+    return
   }
   if(desktop)place(true);
-  if(mobile)startPhone();
+  // Restore trusted phones without opening a second window over setup. New
+  // pairing remains available on Save, via the tray and from the CLI scripts.
+  if(mobile)startPhone(atLogin||manualLaunch);
   sync();
-  if(!desktop&&!mobile&&!arg(process.argv,'configure'))tray.displayBalloon?.({title:name,content:'Both outputs are off. Right-click the tray icon to enable a display.',noSound:true});
+  if(manualLaunch)ensurePanel();
+  else if(!atLogin&&!desktop&&!mobile&&!arg(process.argv,'configure'))tray.displayBalloon?.({title:name,content:'Both outputs are off. Right-click the tray icon to enable a display.',noSound:true});
   if(arg(process.argv,'configure'))configure() // @flight-only
  }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,'Startup failed. Extract the full ZIP and check the local log.\n'+String(err.message).slice(0,200));app.exit(1)})
 }
