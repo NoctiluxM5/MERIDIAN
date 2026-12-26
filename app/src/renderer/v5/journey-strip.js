@@ -75,24 +75,56 @@ const JourneyStrip=(()=>{
  })
 }
 
- // The completion mark is the lowest-priority header item. Never change
- // the position, timing or visibility of the clock to make room for it.
+ // Use the same tabular paths as the clock. Only changed columns move,
+ // including a blank leading position on the 9→10 and 99→100 carries.
+ function rollLevel(value,edge,h,gap){
+  const k=floor(value),frac=value-k,a=String(k);
+  if(!frac){nums(a,edge,-h/2,h,SIGNAL,'right',11,gap);return}
+  const b=String(k+1),p=frac*.8+.2*smo(frac,0,1);
+  for(let i=0;i<b.length;i++){
+   const old=a[a.length-1-i],fresh=b[b.length-1-i],x=edge-h*.66-i*h*(.66+gap/100);
+   if(old===fresh)dig(old,x,-h/2,h,SIGNAL,11);
+   else clip(x-1,-h*.54,h*.66+2,h*1.08,()=>{
+    if(old!=null)isolate(1-p**2,()=>dig(old,x,-h/2-h*1.13*p,h,SIGNAL,11));
+    isolate(1-(1-p)**2,()=>dig(fresh,x,-h/2+h*1.13*(1-p),h,SIGNAL,11))
+   })
+  }
+ }
  function refillMark(cue,t,lo,hi,y,center){
-  const age=t-cue.at*.001;
-  if(age<0||age>=2)return;
-  const name=cue.label,measure=str=>metricWidth(str,25,2.45,'B',600);
-  const left=measure(name),right=measure('FULL'),span=30+left+12+right;
-  const scale=min(1,(hi-lo)/span);
-  if(scale<.76)return;
-  const half=span*scale/2,x=cl(center,lo+half,hi-half);
-  const enter=quiet?1:smo(age,0,.22),leave=quiet?0:smo(age,1.64,2);
+  const now=t*1000,age=now-cue.at,left=cue.end-now;
+  if(age<0||left<=0)return;
+  // Fit once for the widest outcome, even if this packet only says 99.
+  // Keep label, unit and digit weights tied to the live instrument theme.
+  const room=hi-lo,tight=room<230,px=tight?22:24,track=tight?1:1.9;
+  const name=cue.label,n=metricWidth(name,px,track,'B',600);
+  const old=String(cue.from),h=tight?24:26,gap=tight?10:12;
+  const start=n+(tight?8:14),arrow=start+numw(old,22,gap)+(tight?6:11);
+  const base=arrow+(tight?22:29)+numw('00',h,gap),cell=h*(.66+gap/100);
+  const unit=tight?22:26,tick=tight?22:28;
+  const zoom=min(1,room/(base+cell+unit+tick));
+  if(zoom<.69)return;
+  const third=cue.to===100?(quiet?1:smo(now-cue.start,0,min(180,cue.duration))):0;
+  const check=cue.full?(quiet?1:smo(now-cue.start-cue.duration,0,220)):0;
+  const edge=base+cell*third,span=edge+unit+check*tick;
+  const half=span*zoom/2,x=cl(center,lo+half,hi-half);
+  const enter=quiet?1:smo(age,0,184),leave=quiet?0:smo(350-left,0,350);
+  const number=quiet?cue.to:RefillTrack.value(cue,now);
   isolate(enter*(1-leave),()=>{
-   ctx.translate(x-half,y+6*(1-enter)-7*leave);ctx.scale(scale,scale);
-   ln(1,0,7,6,SIGNAL,2.8,'round');ln(7,6,18,-6,SIGNAL,2.8,'round');
-   type(name,30,9,25,INK,'left',2.45,600,'B',left);
-   type('FULL',42+left,9,25,SIGNAL,'left',2.45,600,'B',right);
-   const extent=quiet?1:smo(age,0,.30)*(1-smo(age,1.36,2));
-   rect(0,17,span*extent,1.8,SIGNAL)
+   ctx.translate(x-half,y+6*(1-enter)-7*leave);ctx.scale(zoom,zoom);
+   type(name,0,9,px,INK,'left',track,600,'B',n);
+   nums(old,start,-11,22,METAL,'left',11,gap);
+   ln(arrow,0,arrow+15,0,SIGNAL,2.3,'round');
+   ln(arrow+9,-6,arrow+15,0,SIGNAL,2.3,'round');
+   ln(arrow+9,6,arrow+15,0,SIGNAL,2.3,'round');
+   rollLevel(number,edge,h,gap);
+   type('%',edge+4,11,20,SIGNAL,'left',0,400,'M',19);
+   if(check>0)isolate(check,()=>{
+    const xx=edge+unit+(tight?3:5);
+    ln(xx,0,xx+5,5,SIGNAL,2.8,'round');ln(xx+5,5,xx+16,-6,SIGNAL,2.8,'round')
+   });
+   const extent=quiet?1:smo(age,0,300)*(1-smo(450-left,0,450));
+   rect(0,20,span*extent,1.8,HAIR);
+   rect(0,20,span*extent*number/100,2,SIGNAL)
   })
  }
  function draw(s,t,width=960,margin=50,y=58,adaptive=s.key==='flight'&&!!s.adaptive){
@@ -107,6 +139,10 @@ const JourneyStrip=(()=>{
     (quiet||t-ann.since*.001>=1.87)&&v.alarms.length&&v.alarms.every(k=>ann.keys.includes(k));
   const deck=layer?.id==='approach'&&t-layer.start*.001>=1.66||
     layer?.id==='land'&&t-layer.start*.001>=1.31;
+  // The oxygen artwork stays up to 92% even after the alarm clears at
+  // 90%. Only narrow the refill slot, leaving the clock and ETA untouched.
+  const oxygenEdge=b?.refill&&(e?.lowO2||s.key==='eva'&&t-e?.o2Clear*.001<.66)?
+    width-margin-metricWidth('LOW BLOOD O2',25,2.5,'B',600)-36:width;
   if(!v.model||v.stale||v.cabin||v.notice||s.overlay||s.horizon||b?.risk||b?.life||b?.contract||
      v.proxBand||criticalAlertsBy(v.alarms)||v.alarms.length&&!b?.gun&&!v.crewQt&&!compact||
      ann?.major||ann&&['align','tunnel'].includes(s.key)||ann?.until!=null&&!v.crewQt||
@@ -115,6 +151,12 @@ const JourneyStrip=(()=>{
      e?.flight?.faces?.some(f=>f.broken||f.regen!=null)||
      v.cue!=null||['clock','planet','ended','health','hull','hit','missile','contact','mission'].includes(s.key)||
      b?.gun&&!b.gun.interrupted&&!quiet&&t-b.gun.entered/1000<3.4){
+   // Leave the clock blocked as usual. Reserve the actual oxygen warning width.
+   if(s.key==='pulse'&&b?.refill&&v.alarms.length===1&&/^O2 [0-9]+%$/.test(v.alarms[0])&&
+      !e?.layer&&!ann&&!s.horizon&&!e?.rim&&!e?.qFuel&&!s.overlay&&!v.stale){
+     const [l,r]=bounds(s,t,width,margin,adaptive,false);
+     refillMark(b.refill,t,l,min(r,oxygenEdge),y,width/2)
+   }
    blocked=t;position=null;return
   }
   const a=v.crewQt,clock=b?.clock;
@@ -128,7 +170,7 @@ const JourneyStrip=(()=>{
   }
   if(!clock){
    position=null;
-   refillMark(refill,t,lo,hi,y,width*.5);return
+   refillMark(refill,t,lo,min(hi,oxygenEdge),y,width*.5);return
   }
   const {minute,ref,prior,at}=clock;
   const h=24,gap=10,w=numw('00:00',h,gap),total=w+(ref?46:0);
@@ -137,8 +179,8 @@ const JourneyStrip=(()=>{
   const target=cl(b.gun?550:adaptive?(lo+hi)*.5:width*.5,lo+total*zoom/2,hi-total*zoom/2),side=total*zoom/2;
   position=cl(position==null||quiet?target:mix(position,target,.28),lo+side,hi-side);
   if(refill){
-   const left=position-side-20,right=position+side+20;
-   if(hi-right>=left-lo)refillMark(refill,t,right,hi,y,(right+hi)/2);
+   const left=position-side-20,right=position+side+20,end=min(hi,oxygenEdge);
+   if(end-right>=left-lo)refillMark(refill,t,right,end,y,(right+end)/2);
    else refillMark(refill,t,lo,left,y,(lo+left)/2)
   }
   const opacity=quiet?1:smo(t-blocked,.4,.67);

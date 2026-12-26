@@ -36,6 +36,7 @@ function recorder(r,mobile){
  const {ctx,c}=vm.runInContext('({ctx,c})',env);
  const gradient=()=>({addColorStop:noop});
  const log=[];
+ r.fonts=new Map();let header=false;
  c.style={};
  Object.assign(ctx,{globalAlpha:1,createLinearGradient:gradient,createRadialGradient:gradient,
    save(){stack.push({alpha:this.globalAlpha,font:this.font})},
@@ -43,7 +44,11 @@ function recorder(r,mobile){
    getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),
    measureText(t){const size=Number(this.font?.match(/([\d.]+)px/)?.[1]||24),width=String(t).length*size*.55;
     return {width,actualBoundingBoxLeft:0,actualBoundingBoxRight:width,actualBoundingBoxAscent:size*.72,actualBoundingBoxDescent:size*.15}},
-   fillText(s){if(this.globalAlpha>.01)log.push(String(s))}
+   fillText(s){
+    if(this.globalAlpha<=.01)return;
+    log.push(String(s));
+    if(header)r.fonts.set(String(s),this.font.split(',')[0])
+   }
  });
  for(const k of 'translate scale stroke fill moveTo lineTo fillRect beginPath closePath arc rect clip ellipse rotate resetTransform setTransform bezierCurveTo quadraticCurveTo drawImage setLineDash'.split(' '))ctx[k]=noop;
  env.document.createElement=()=>({getContext:()=>({getTransform:ctx.getTransform,setTransform:noop,translate:noop,scale:noop,fill:noop,stroke:noop,clearRect:noop,drawImage:noop,getImageData:()=>({data:[0,0,0,255]})})});
@@ -55,13 +60,19 @@ function recorder(r,mobile){
    vm.runInContext(fs.readFileSync(path.join(app,'src/renderer',f),'utf8'),env,{filename:f});
   }
  }
+ env.headerActive=on=>{header=on};
  env.captureString=s=>{if(ctx.globalAlpha>.01)log.push(String(s))};
  vm.runInContext(`{
+  const draw=JourneyStrip.draw;
+  JourneyStrip.draw=function(...args){
+   headerActive(true);
+   try{return draw(...args)}finally{headerActive(false)}
+  };
   const original=nums;
   nums=function(s,...args){captureString(s);return original(s,...args)};
  }`,env);
  return (theme='dark')=>{
-  log.length=0;
+  log.length=0;r.fonts.clear();
   Object.assign(env,{testState:r.state,testTime:r.now,testTheme:theme});
   vm.runInContext('DisplayTheme.set(testTheme);'+(mobile?
    'MobileView.draw({current:testState,p:1,old:null},testTime/1000,testTime)':
@@ -136,15 +147,35 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
    Object.assign(m.flight,{speedMps:0,vsi:0,radarAltitude:0})};
   go(planet,seated,135);
   assert.equal(go(planet),'09:51 REF');assert.equal(r.state.v.home,'foot');
-  // The time remains visible throughout the two-second refill cue.
+  // The time remains visible throughout the entire rolling refill cue.
   go(planet,m=>m.vitals.health=85,24);
   assert.equal(go(planet,undefined,23),'09:51 REF');
   assert.equal(r.state.brief.refill?.label,'HEALTH');
-  assert.ok(paint(theme).includes('FULL'));
+  const c=r.state.brief.refill;
+  assert.deepEqual([c.from,c.to,c.full],[85,100,true]);
+  assert.ok(paint(theme).includes('85'));
+  assert.ok(!paint(theme).includes('FULL'));
+  assert.match(r.fonts.get('HEALTH'),theme==='dark'?/^600 (22|24)px B$/:/^500 (22|24)px B$/);
+  assert.equal(r.fonts.get('%'),'500 20px B');
+  assert.equal(go(planet,undefined,9),'09:51 REF');
+  assert.ok(paint(theme).includes('85'));
   assert.equal(go(planet,m=>m.vitals.oxygen=70,7),'');
-  assert.ok(!paint(theme).includes('FULL'));
+  assert.equal(r.state.brief.refill,null);
+  assert.ok(!paint(theme).includes('85'));
   go(planet,undefined,65);
-  assert.ok(!paint(theme).includes('FULL'));
+  assert.equal(r.state.brief.refill,null);
+  assert.ok(!paint(theme).includes('85'));
+  // A single oxygen status leaves room for the water reading but
+  // keeps the clock suppressed. A second alarm suppresses both.
+  const water=(oxygen,thirst,hunger=85)=>m=>Object.assign(m.vitals,{oxygen,thirst,hunger});
+  go(planet,water(87,39),24);
+  assert.equal(go(planet,water(87,83),14),'');
+  assert.equal(r.state.brief.refill?.label,'WATER');
+  assert.ok(paint(theme).includes('LOW BLOOD O2'));
+  assert.ok(r.fonts.has('WATER'));
+  assert.equal(go(planet,water(87,83,12),4),'');
+  assert.ok(!r.fonts.has('WATER'));
+  go(planet,water(100,83),80);
   assert.equal(go(ground),'09:07');
   assert.equal(go(ground,m=>m.vitals.oxygen=70),'');
   go(ground);assert.equal(go(ground),'09:07');

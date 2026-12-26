@@ -69,75 +69,109 @@ class ContractTrack {
   this.prev=next
  }
 }
-// A full gauge is not itself an event. Only new packets can arm, confirm or
-// re-arm a gauge. All durations below use the renderer's monotonic clock.
+// Only accepted packets update gauge history. Painting the same sample at
+// another refresh rate must never advance a target or confirm a full tank.
 class RefillTrack {
- constructor(){
-  this.levels=new Map();this.identity=null;this.active=null;this.queue=[]
+ constructor(){this.levels=new Map();this.identity=null;this.active=null;this.queue=[]}
+ static identity(m){
+  if(m.flags?.onFoot)return 'foot';
+  const ship=m.flags?.hasVehicle&&(m.ship?.code||m.ship?.name);
+  return ship?'ship:'+ship:null
+ }
+ static shown(value){return value>=99.9?100:Math.min(99,Math.round(value))}
+ static value(c,now){
+  if(now<=c.start)return c.origin;
+  if(now>=c.start+c.duration)return c.to;
+  // Integrate a trapezoidal velocity curve. Re-target from the currently
+  // visible fraction, skipping the run-up during continuous updates.
+  const p=(now-c.start)/c.duration,a=c.follow?0:.15,b=.66;
+  const area=(1+b-a)/2;
+  const u=p<a?p*p/(2*a):p<b?p-a/2:area-(1-p)**2/(2*(1-b));
+  return c.origin+(c.to-c.origin)*u/area
+ }
+ aim(c,to,now){
+  c.origin=c.start==null?c.from:RefillTrack.value(c,now);
+  c.follow=c.start!=null&&now-c.start<240&&now>c.at+215;
+  c.start=Math.max(c.at+215,now);
+  const delta=to-c.origin;
+  c.duration=c.follow?Math.max(200,Math.min(1850,26*delta)):Math.min(2700,280+28*delta);
+  c.to=to;c.end=Math.max(now+1750,c.start+c.duration+1430)
+ }
+ remove(key){
+  if(this.active?.label===key)this.active=null;
+  const i=this.queue.findIndex(c=>c.label===key);
+  if(i>=0)this.queue.splice(i,1);
+  this.levels.delete(key)
  }
  level(key,value,now){
-  if(!Number.isFinite(value)||value<0||value>100){
-   this.levels.delete(key);return false
+  if(!Number.isFinite(value)||value<0||value>100){this.remove(key);return}
+  const g=this.levels.get(key);
+  const active=this.active?.label===key?this.active:null;
+  const cue=active||this.queue.find(c=>c.label===key);
+  // A real drop invalidates both the visible result and a pending one.
+  // Require a second packet at the lower level before counting a rebound.
+  if(!g||value<=g.peak-.5||cue?.full&&value<99.9){
+   this.remove(key);
+   this.levels.set(key,{base:value,peak:value,rise:now,ready:false});
+   return
   }
-  let g=this.levels.get(key);
-  if(!g){g={last:value,armed:false};this.levels.set(key,g)}
-  if(value<98){
-   g.low??=now;
-   if(now-g.low>=500)g.armed=true
-  }else g.low=null;
-  // Merge a staircase of small gains into one refill. Discard partial
-  // gains that have stopped, and restart from a lower reading after damage.
-  if(now-g.rise>1500||value<g.base)g.base=null;
-  if(g.armed&&value>g.last){
-   g.base??=g.last;g.rise=now
+  if(!g.ready){
+   g.ready=true;
+   if(value-g.base>=.5){g.base=g.peak=value;return}
   }
-  g.last=value;
-  if(value<99.9||g.base==null||value-g.base<1){g.full=null;return false}
-  g.full??=now;
-  if(now-g.full<750)return false;
-  g.armed=false;g.full=g.base=null;
-  return true
+  if(!cue&&now-g.rise>1550)g.base=g.peak;
+  if(value>g.peak){g.peak=value;g.rise=now}
+  if(value>=99.9)g.since??=now;else g.since=null;
+  const full=g.since!=null&&now-g.since>=750;
+  const from=RefillTrack.shown(g.base),to=full?100:Math.min(99,Math.round(value));
+  if(cue){
+   // Retain one fixed origin for a run of small or stepped increases.
+   if(value-cue.progress>=.16){
+    cue.progress=value;cue.updated=now;
+    if(active)cue.end=Math.max(cue.end,now+1750)
+   }
+   if(to>cue.to){
+    if(active)this.aim(cue,to,now);else cue.to=to;
+    cue.updated=now
+   }
+   cue.full=full;
+  }else if(value-g.base>=.5&&to>from){
+   this.queue.push({label:key,from,to,updated:now,progress:value,full})
+  }
  }
  ingest(m,now){
   const f=m.flags||{},v=m.vitals||{},r=m.resources||{};
-  const ship=f.hasVehicle&&(m.ship?.code||m.ship?.name);
-  const identity=f.onFoot?'foot':ship?'ship:'+ship:null;
+  const identity=RefillTrack.identity(m);
   const unavailable=!identity||m.life||v.health===0||m.source!=='live';
   if(identity!==this.identity||unavailable){
    this.identity=identity;this.levels.clear();this.active=null;this.queue.length=0;
    if(unavailable)return
   }
-  // A powered-down craft can report H2=0 with no quantum reading. Never
-  // compare that placeholder with the first valid sample after power-up.
-  const parked=ship&&f.landed&&!f.onFoot&&(r.qf>0||r.h2>0);
-  const q=this.level('Q-FUEL',parked?r.qf:null,now);
-  const h=this.level('H-FUEL',parked?r.h2:null,now);
-  const health=this.level('HEALTH',v.health,now);
-  const water=this.level('WATER',v.thirst,now);
-  const food=this.level('FOOD',v.hunger,now);
-  const stillValid=label=>label==='FUEL'?stillValid('Q-FUEL')&&stillValid('H-FUEL'):
-    this.levels.get(label)?.last>=99;
-  if(this.active&&(now-this.active.at>=2000||!stillValid(this.active.label)))this.active=null;
-  if(this.queue.length)this.queue=this.queue.filter(item=>stillValid(item.label)&&now-item.born<4500);
-  if(health)this.queue.push({label:'HEALTH',born:now});
-  if(water)this.queue.push({label:'WATER',born:now});
-  if(food)this.queue.push({label:'FOOD',born:now});
-  if(q||h){
-   const label=q&&h?'FUEL':q?'Q-FUEL':'H-FUEL';
-   const other=q?'H-FUEL':'Q-FUEL';
-   const pending=this.queue.find(item=>item.label===other);
-   if(pending)pending.label='FUEL';
-   else if(this.active?.label===other&&now-this.active.at<750){
-    this.active={...this.active,label:'FUEL'}
-   }else this.queue.push({label,born:now})
+  if(this.active&&now>=this.active.end){
+   const g=this.levels.get(this.active.label);
+   g.base=g.peak;
+   this.active=null
   }
+  // Expire queued items before processing a fresh gain. A second fill
+  // several seconds later must not inherit a stale origin or timestamp.
+  for(let i=this.queue.length-1;i>=0;i--){
+   const c=this.queue[i];
+   if(now-c.updated<6000)continue;
+   const g=this.levels.get(c.label);
+   g.base=g.peak;
+   this.queue.splice(i,1)
+  }
+  // Zero H2 plus an absent or zero Q reading can be an uninitialised ship.
+  const parked=identity!=='foot'&&f.landed&&(r.qf>0||r.h2>0);
+  this.level('HEALTH',v.health,now);
+  this.level('WATER',v.thirst,now);
+  this.level('FOOD',v.hunger,now);
+  this.level('Q-FUEL',parked?r.qf:null,now);
+  this.level('H-FUEL',parked?r.h2:null,now);
+  // Each tank has distinct endpoints. Serialise them in one slot.
   if(!this.active&&this.queue.length){
-   const next=this.queue[0];
-   // If both tanks are already at the top, allow the second one to
-   // stabilise before showing one combined acknowledgement.
-   const peer=next.label==='H-FUEL'?'Q-FUEL':next.label==='Q-FUEL'?'H-FUEL':null;
-   if(peer&&this.levels.get(peer)?.full!=null&&now-next.born<750)return;
-   this.active={label:this.queue.shift().label,at:now}
+   const c=this.queue.shift();
+   c.at=now;this.aim(c,c.to,now);this.active=c
   }
  }
 }
@@ -227,13 +261,20 @@ class Briefing {
   const life=this.life,gun=v.home==='gunner'?this.gun:null;
   const risk=!!a&&(this.risk||now-this.clear<690);
   const contract=this.contract.cue?.end>now/1000?this.contract.cue:null;
-  const steady=['pulse','park','eva','flight'].includes(s.key)&&!s.overlay&&!x.layer&&!life&&!gun&&!contract&&
-    !v.notice&&!v.arrivalBlocked&&!v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
+  const clear=!s.overlay&&!x.layer&&!life&&!gun&&!contract&&!v.notice&&
+    !v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
+  const steady=['pulse','park','eva','flight'].includes(s.key)&&clear&&!v.arrivalBlocked;
   const fps=this.fps.display(now,!steady);
   const releaseAt=steady&&!v.alarms.length&&a?.gearInhibit&&this.releaseAt!=null&&now-this.releaseAt<340?this.releaseAt:null;
   const cue=this.refills.active;
-  const refill=cue&&now>=cue.at&&now-cue.at<2000&&steady&&!v.alarms.length&&!x.ann&&
-    !v.crewQt&&!v.cabin&&v.cue==null&&['pulse','park','eva'].includes(s.key)?cue:null;
+  // Only the on-foot oxygen readout can coexist, in its own status slot.
+  const oxygenOnly=s.key==='pulse'&&v.alarms.length===1&&/^O2 [0-9]+%$/.test(v.alarms[0])&&
+    v.model.vitals?.oxygen>=85;
+  // A candidate seat packet can arrive before the displayed page changes.
+  const refill=cue&&now>=cue.at&&now<cue.end&&clear&&!x.ann&&!v.crewQt&&!v.cabin&&v.cue==null&&
+    (oxygenOnly||!v.arrivalBlocked&&!v.alarms.length)&&!(now-x.restore<1080)&&
+    this.refills.identity===RefillTrack.identity(v.model)&&
+    (s.key==='park'||!cue.label.endsWith('-FUEL')&&(s.key==='pulse'||s.key==='eva'))?cue:null;
   return {clock:this.clock,refill,life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
     anchor:this.anchor,calmAt:this.calmAt,calm:this.calm,fps,trace:a?.mode==='DEEP'||this.prior==='DEEP'?adaptive.hist:null}
  }
