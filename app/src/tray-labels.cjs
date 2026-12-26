@@ -5,14 +5,17 @@ function labels(chinese){
  const t=(en,zh)=>chinese?zh:en;
  return {
    paused:t('PAUSED','已暂停'),demo:t('DEMO','演示'),standby:t('STANDBY','待机'),live:t('LIVE','实时监控'),
+   local:t('Local performance','本机性能监控'),systemDemo:t('Play performance demo','播放性能演示'),
    status:{
      idle:t('Starting up','正在启动'),
+     // @flight
      connecting:t('Connecting to the game','正在连接游戏'),
      connected:t('Telemetry connected','遥测已连接'),
      waiting_game:t('Waiting for the game or telemetry service','等待游戏或遥测服务启动'),
      auth_error:t('Passphrase rejected','遥测口令错误'),
      waiting_auth:t('Telemetry passphrase required','请设置遥测口令'),
      error:t('Connection lost. Retrying…','连接中断，正在重试…'),
+     // @endflight
      demo:t('Offline demo','离线演示')
    },
    check:t('Check the connection status','请检查连接状态'),
@@ -28,6 +31,7 @@ function labels(chinese){
    windowed:t('Windowed','窗口模式'),display:t('Display','显示器'),
    theme:t('Desktop theme','桌面主题'),dark:t('Dark','深色'),light:t('Horizon Light','浅色 · HORIZON'),
    steady:t('Steady warning lights','警示灯常亮'),
+   // @flight
    passphrase:t('Set telemetry passphrase…','设置遥测口令…'),reconnect:t('Reconnect','重新连接'),
    random:t('Random boarding','随机登舰'),controls:t('Boarding controls','登舰演示控制'),
    hold:t('Hold / resume     ·     Space','暂停 / 继续     ·     空格'),
@@ -39,6 +43,7 @@ function labels(chinese){
    fleet:t('Preview boarding, turret and shields · 50 s','预览登舰、炮塔与护盾 · 50 秒'),
    tour:t('Preview flight, quantum and shields · 64 s','预览飞行、量子航行与护盾 · 64 秒'),
    highlights:t('Preview takeoff, landing and combat · 60 s','预览起降与战斗 · 60 秒'),
+   // @endflight
    returnLive:t('Return to live monitoring','返回实时监控'),play:t('Play offline demo','播放离线演示'),
    cpuConnected:t('CPU sensor bridge · Connected','CPU 传感器桥接 · 已连接'),
    cpuPartial:t('CPU sensor bridge · Partial readings','CPU 传感器桥接 · 部分读数可用'),

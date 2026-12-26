@@ -6,6 +6,7 @@ const pick=(o,names)=>Object.fromEntries(names.split(' ').flatMap(key=>{
  if(typeof v==='string')return [[key,v.slice(0,180)]];
  return [];
 }));
+// @flight
 const array=(v,n=96)=>Array.isArray(v)?v.slice(0,n):[];
 function gauges(){
  let last=null,revision=0;
@@ -39,7 +40,12 @@ function gauges(){
   }
  }
 }
+// @endflight
 function hardware(data){
- return pick(data,'cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB cpuMHz gpuMHz gpuMemoryUsedMB gpuMemoryTotalMB gameFps lowFps frameMs serverFps serverLow rateRevision')
+ let fields='cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB cpuMHz gpuMHz gpuMemoryUsedMB gpuMemoryTotalMB gameFps lowFps frameMs rateRevision';
+ fields+=' serverFps serverLow'; // @flight-only
+ return pick(data,fields)
 }
-module.exports={gauges,hardware};
+module.exports={hardware,
+ gauges, // @flight-only
+};

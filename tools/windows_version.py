@@ -32,18 +32,20 @@ def checked_version():
     return version
 
 
-def render(version):
+def render(version, product='MERIDIAN'):
     parts = version_parts(version)
     numeric = '.'.join(map(str, parts))
     rc = (SOURCE/'meridian.rc').read_text(encoding='utf8')
-    rc = (rc.replace('@TUPLE@', ','.join(map(str, parts)))
+    rc = (rc.replace('@NAME@', product).replace('@TUPLE@', ','.join(map(str, parts)))
           .replace('@NUMERIC@', numeric).replace('@PRODUCT@', version)
           .replace('@FLAGS@', '2' if version.endswith('-dev') else '0'))
     manifest = (SOURCE/'meridian.manifest').read_text(encoding='utf8')
+    manifest = manifest.replace('@EDITION@', 'FlightInstruments' if product == 'MERIDIAN' else 'Performance')
+    manifest = manifest.replace('@NAME@', product)
     return rc, manifest.replace('@NUMERIC@', numeric)
 
 
-def verify_launcher(data, version):
+def verify_launcher(data, version, product='MERIDIAN'):
     """Check the PE header, GUI subsystem, fixed version info, strings and manifest."""
     major, minor, patch, revision = version_parts(version)
     pe = int.from_bytes(data[60:64], 'little')
@@ -56,14 +58,16 @@ def verify_launcher(data, version):
     if pos < 0 or (data[pos+28] & 2) != (2 if version.endswith('-dev') else 0):
         raise ValueError('File/product version or prerelease flag mismatch')
     numeric = f'{major}.{minor}.{patch}.{revision}'
-    for token in ('--meridian-launcher', 'MERIDIAN '+version, numeric, version):
+    for token in ('--meridian-launcher', product, product+' '+version, numeric, version):
         if (token+'\0').encode('utf-16le') not in data:
             raise ValueError('Missing launcher metadata: '+token)
+    if f'<description>{product}</description>'.encode() not in data:
+        raise ValueError('Incorrect product in manifest')
     if f'assemblyIdentity version="{numeric}"'.encode() not in data or b'level="asInvoker"' not in data:
         raise ValueError('Missing or incorrect application manifest')
 
 
-def compile_launcher(folder, version):
+def compile_launcher(folder, version, product='MERIDIAN'):
     prefix = '' if sys.platform == 'win32' else 'x86_64-w64-mingw32-'
     cc, windres = (shutil.which(prefix+name) for name in ('gcc','windres'))
     if not cc or not windres:
@@ -71,7 +75,7 @@ def compile_launcher(folder, version):
     target = subprocess.check_output([cc,'-dumpmachine'], text=True).strip()
     if not target.startswith('x86_64-w64-mingw32'):
         raise RuntimeError('Expected x64 MinGW-w64, got '+target)
-    rc, manifest = render(version)
+    rc, manifest = render(version, product)
     (folder/'meridian.rc').write_text(rc, encoding='utf8', newline='\n')
     (folder/'meridian.manifest').write_text(manifest, encoding='utf8', newline='\n')
     shutil.copyfile(ROOT/'app/assets/icon.ico', folder/'icon.ico')
@@ -82,5 +86,5 @@ def compile_launcher(folder, version):
                     '-Wl,--entry,MeridianStart', '-o','MERIDIAN.exe','meridian.c','metadata.o',
                     '-lkernel32','-luser32'], cwd=folder, check=True)
     data = (folder/'MERIDIAN.exe').read_bytes()
-    verify_launcher(data, version)
+    verify_launcher(data, version, product)
     return data

@@ -2,6 +2,7 @@
 // Logical units, never stretched. Screen geometry is sampled only on resize.
 // Preserve all v5 events and the original renderer for specialised inserts.
 const MobileView=(()=>{
+ // @flight
  const {upperRight,lowerRight,inventory,compassOrder,alertCore,arrowShip,readPct}=FlightDisplay;
  let CHALK,ASHES,STEEL,RED,LINEN;
  DisplayTheme.watch(()=>{
@@ -15,9 +16,10 @@ const MobileView=(()=>{
  const band=(x,y,r,a,b,paint,w)=>arc(x,y,r,a-PI*.5,b-PI*.5,paint,w);
  const inkPaths=(pts,paint,w)=>{ctx.beginPath();ctx.lineWidth=w;ctx.strokeStyle=paint;ctx.lineJoin='round';ctx.moveTo(...pts[0]);for(const pt of pts.slice(1))ctx.lineTo(...pt);ctx.stroke()};
  const shift=(o,x,y,f)=>isolate(o,()=>{ctx.translate(x,y);f()});
+ // @endflight
  let W=1300,H=600,X=650,Y=300,LEFT=85,RIGHT=1215,ratio=2.1667;
  let dirty=true,portrait=false,tall=false,turn=0,wd,ht,ox,oy,scale,sep=null;
- let modeTracker=new MeridianMasterModes.Tracker();
+ let modeTracker=new MeridianMasterModes.Tracker(); // @flight-only
  let sizeInfo={},fadeFrom=null,was='',start=-1;
  // A layout crossfade holds pixels from the previous palette. Discard only that snapshot.
  DisplayTheme.watch(()=>{fadeFrom=null;was=''});
@@ -62,6 +64,7 @@ const MobileView=(()=>{
    sizeInfo={ratio,logical:[W,H],pixels:[xi,yi],insets:[l,r,u,b],portrait,tall,turn,split:!!sep};
    sizeInfo.dpi=dpi;fadeFrom=null;was='';
  }
+// @flight
 const axisLine=(x,y,a,r1,r2,tint,w=2)=>ln(x+r1*sin(a),y-r1*cos(a),x+r2*sin(a),y-r2*cos(a),tint,w);
 
 function at(x,y,s,f,a=0){ctx.save();ctx.translate(x,y);ctx.scale(s,s);if(a)ctx.rotate(a);f();ctx.restore()}
@@ -938,6 +941,7 @@ function draw(h,t,ms){
  return {...sizeInfo,layout}
 }
 function reset(){modeTracker=new MeridianMasterModes.Tracker();dirty=true;was='';fadeFrom=null;terrainWasVisible=false}
+// @endflight
 function system(f){
  if(dirty)geometry();
  // If a crew page returns to idle, aim its existing layout transition
@@ -960,5 +964,7 @@ function system(f){
  }finally{ctx.restore()}
  return {...sizeInfo,layout:portrait?'system-stacked':'system'}
 }
-return {draw,reset,system};
+return {system,
+ draw,reset, // @flight-only
+};
 })();

@@ -1,6 +1,6 @@
 // MERIDIAN preview • SYSTEM R7 • renders in the existing canvas and scheduler.
 'use strict';
-if(document.title&&!document.getElementById?.('preview'))document.title='MERIDIAN 1.6.0-dev · '+(showcase?'DEMO':'LIVE');
+if(document.title&&!document.getElementById?.('preview'))document.title=document.title.replace(/ (LIVE|DEMO|· Mobile)$/, '')+' · '+(showcase?'DEMO':'LIVE');
 const SystemDisplay=((ctx)=>{
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,pow=Math.pow,floor=Math.floor,round=Math.round,sqrt=Math.sqrt;
 const PEARL='#FFE5D8',WHITE='#FFFCF7',finite=Number.isFinite;
@@ -89,11 +89,13 @@ function scheduleReadings(f,reduced){
  }
  take(0,v.loads[0],cadence.load,true);take(1,v.loads[1],cadence.load,true);
  take(2,v.loads[2],cadence.memory);take(4,v.loads[4],cadence.memory);
+ // @flight
  take('server',v.server,[.65,.24,.12]);
  const server=readings.get('server');
  if(server&&((server.to<=15)!==(v.server<=15)||v.server>=17&&server.to<17)){
    server.to=server.from=server.target=v.server;server.p=1;server.at=server.beat=t
  }
+ // @endflight
  take(3,v.fps,cadence.fps);take('ms',v.ms,cadence.frameTime);take('low',v.low,cadence.fps);
  take('gb',v.gb,cadence.memory);take('vr',v.vr,cadence.memory);take('free',v.free,cadence.memory);
  for(let i=0;i<2;i++){
@@ -336,8 +338,10 @@ function present(s,time){
           read(s.gameFps,9999),gMax&&gUse!==null?min(100,100*gUse/gMax):null];
  const cap=read(s.memTotalGB),used=read(s.memUsedGB);
  const freq=[read(s.cpuMHz,20000),read(s.gpuMHz,20000)].map(x=>x?fixed(x/1000,2):'--');
- const server=read(s.serverFps,9999);
- const v={server:server>0?server:null,serverLow:s.serverLow===true,u:a.map(integer),loads:a,gb:fixed(used),ramCap:String(integer(cap)),free:fixed(cap&&used!=null?max(0,cap-used):null),
+ const server=read(s.serverFps,9999); // @flight-only
+ const v={
+ server:server>0?server:null,serverLow:s.serverLow===true, // @flight-only
+ u:a.map(integer),loads:a,gb:fixed(used),ramCap:String(integer(cap)),free:fixed(cap&&used!=null?max(0,cap-used):null),
  vr:fixed(gUse!=null?gUse/1024:null),vrCap:String(integer(gMax?gMax/1024:null)),fps:integer(a[3]),
  low:integer(read(s.lowFps,9999)),ms:fixed((s.frameMs>0?read(s.frameMs,2000):null)),freq,
  power:[s.cpuPowerW,s.gpuPowerW].map(x=>integer(read(x,5000))),
@@ -445,7 +449,7 @@ function frame(t){
  const edge=back?e.t+e.duration:e.t;
  const dialSec=mod(sec-(t-edge),60)-60+(t-edge);
  const fallback=!(loads[3]>0);
- if(t-latestAt>.86){v.server=null;v.serverLow=false}
+ if(t-latestAt>.86){v.server=null;v.serverLow=false} // @flight-only
  const chart=loads[1]!=null&&loads[1]>=(loads[0]??0)?1:loads[0]!=null?0:2;
  if(!fallback||current?.demo||current?.fallback!==fallback||chartType===undefined||loads[chartType]==null||b==='stand'||loads[chart]>loads[chartType]+20)chartType=chart;
  return {a,b,u,mode:u>=1?b:a,t,sec,world,stamp,wall:t,back,sleep,p,v,d:{loads:loads.map(n=>n??0)},e,epoch,
@@ -479,7 +483,9 @@ function preview(override){
 }
 function timeline(ms,base,kind){
  if(!kind)return {study:false,age:0,base};
- const time=max(0,(ms-base)/1000),span=kind==='system'?41:41+DURATION;
+ const time=max(0,(ms-base)/1000);
+ let span=41;
+ if(kind!=='system')span+=DURATION; // @flight-only
  const elapsed=time%span;
  return {age:elapsed,study:elapsed<41,base:ms-max(0,elapsed-41)*1000}
 }
@@ -1744,12 +1750,13 @@ function clockLarge(f){
  roll(hm(base-1),hm(base),quiet?1:mod(f.world,60)/.49,dock?.x??50,dock?.y??185,165*k,INK,8.6,9.7,SIGNAL)
 }
 function gameLarge(f){
- if(!portraitLayout)serverRate(f,false);
+ if(!portraitLayout)serverRate(f,false); // @flight-only
  if(f.fallback){bigLoad(f,f.chart,51,140,(f.v.server&&!portraitLayout)?151:165);return}
  const {a,b,p}=faces(3),size=mix(a.length>3?130:156,b.length>3?130:156,smoother(p));
  const w=reading(3,42,304-size,size,'left',8.88,10);
  label('FPS',42+w+22,303,SIGNAL,'left',38,2.2)
 }
+// @flight
 function serverRate(f,compact){
  if(f.previewServer!=null&&f.previewServer<1){
   isolate(f.previewServer,()=>shift(0,9*(1-f.previewServer),()=>paintServer(f,compact)));
@@ -1772,8 +1779,9 @@ function paintServer(f,compact){
  if(f.v.serverLow){nums(fixed(val),x,268-h,h,SIGNAL,'right',10,9);ln(x-24,286,x,286,SIGNAL,3)}
  else reading('server',x,268-h,h,'right',10,9,1)
 }
+// @endflight
 function gameSub(f){
- if(portraitLayout)serverRate(f,true);
+ if(portraitLayout)serverRate(f,true); // @flight-only
  if(f.fallback){
     label(nameOf[f.chart]+' LOAD',55,384,METAL,'left',23,1.6);
     label('FPS   —',337,384,DIM,'left',22,1.6);return
@@ -2059,7 +2067,8 @@ function draw(f,w,h,landing){
 // the same pose, timebase, running reading scheduler and chart history.
 let sharedClock=false,linkedFooter=false;
 function resolve(ms,system,clock,full,scene,h,urgent){
- const relay=full?bridgeDemoStandby(clock,ms):null;
+ let relay=null;
+ if(full)relay=bridgeDemoStandby(clock,ms); // @flight-only
  signals.clockWall=relay?.wall;
  const live=!showcase,now=ms/1000;
  linkedFooter=live||full;

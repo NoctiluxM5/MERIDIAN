@@ -95,6 +95,7 @@ function roll(last,next,p,x,y,h,col=INK,w=8.8,gap=10,colon=null,reverse=false) {
   }
 }
 function mark(x,y,r,col=SIGNAL){Meridian.emblem(ctx,x,y,r,col)}
+// @flight
 function head(page,right,tint=SIGNAL,rightCol=INK){
   section('header',()=>{
 if(!cut)mark(66,60,18,tint);pageTitle(page,101,69);
@@ -113,6 +114,7 @@ function headerPair(left,right,col=INK){
   label(right,910,69,col,'right',25,2.5);dot(888-w,60.5,3.5,MID);label(left,865-w,69,METAL,'right',25,2.5)
 }
 
+// @endflight
 // Finite accent pulses are disabled when reduced motion is requested.
 let quiet=false;
 function sample(seed){return frac(sin(seed*74.4317+119.09)*71317.3711)}
@@ -121,6 +123,7 @@ function pulseTrain(t,interval,count,span=.55) {
   const i=floor(t/interval),p=(t-i*interval)/span;
   return (t<0||i>=count||p>1)?0:smo(p,0,.30)*(1-soft(p,.48,1))
 }
+// @flight
 function displayLineWidth(text,size,track,outlined){
  return outlined?HorizonFace.width(text.toUpperCase(),size*.65,19):metricWidth(text,size,track)
 }
@@ -143,3 +146,4 @@ function hudLights(cx,cy,outer,inner,n,fill,ink,base=HAIR,ht=9,gap=4) {
     rect(cx-x-space+gap*.5,cy-ht/2,space-gap,ht,col);
   }
 }
+// @endflight

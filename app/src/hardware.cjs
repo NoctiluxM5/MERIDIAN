@@ -113,7 +113,8 @@ class HardwareSampler {
       gpuLoadPct:gpu,
       gpuMHz:g.clock??null,cpuMHz:frame?.cpuMHz??null,
       gameFps:frame?.gameFps??null,frameMs:frame?.frameMs??null,lowFps:frame?.lowFps??null,
-      scForeground:frame?.sc===true,focusSerial:frame?.focus,frameState:frame?.state,
+      scForeground:frame?.sc===true, // @flight-only
+      focusSerial:frame?.focus,frameState:frame?.state,
       frameSource:frame?.frameSource??null,canTrace:frame?.ready??null,
       gpuTempC: g.tempC === undefined ? null : g.tempC,
       gpuPowerW: g.powerW === undefined ? null : g.powerW,

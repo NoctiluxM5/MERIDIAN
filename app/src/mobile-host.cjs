@@ -36,7 +36,8 @@ class MobileHost{
  constructor({change=()=>{},state=()=>({}),clock=Date.now,remembered=new RememberedDisplay(null,clock)}={}){
   this.trust=remembered;
   this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
-  this.gauges=gauges();this.pending=new Set();this.clients=new Set();this.generation=0
+  if(gauges)this.gauges=gauges();
+  this.pending=new Set();this.clients=new Set();this.generation=0
  }
  get remembered(){return !!this.trust.saved}
  get active(){return !!this.peer&&this.peer.readyState===WebSocket.OPEN}
@@ -202,7 +203,7 @@ class MobileHost{
   if(p.bufferedAmount>65536){p.terminate();return}
   p.send(JSON.stringify([type,value]))
  }
- frame(m){if(this.active&&!this.state().demo)this.send('telemetry',this.gauges(m))}
+ frame(m){if(this.active&&!this.state().demo)this.send('telemetry',this.gauges(m))} // @flight-only
  sample(s){if(this.active&&this.idle)this.send('hardware',hardware(s))}
  stop(){
   this.generation++;

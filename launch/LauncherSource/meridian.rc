@@ -13,11 +13,11 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "CompanyName", "MERIDIAN"
-   VALUE "FileDescription", "MERIDIAN @PRODUCT@"
+   VALUE "FileDescription", "@NAME@ @PRODUCT@"
    VALUE "FileVersion", "@NUMERIC@"
    VALUE "InternalName", "MERIDIAN"
    VALUE "OriginalFilename", "MERIDIAN.exe"
-   VALUE "ProductName", "MERIDIAN"
+   VALUE "ProductName", "@NAME@"
    VALUE "ProductVersion", "@PRODUCT@"
   END
  END

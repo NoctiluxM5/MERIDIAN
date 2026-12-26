@@ -1,20 +1,24 @@
 'use strict';
 const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,safeStorage,dialog,shell}=require('electron');
 const path=require('node:path'),fs=require('node:fs');
-const stampBoarding=require('./boarding.cjs').createBoarding();
+const stampBoarding=require('./boarding.cjs').createBoarding(); // @flight-only
 const {HardwareSampler}=require('./hardware.cjs');
 const trayLabels=require('./tray-labels.cjs');
 
 const {physical,pick,layout,checkViewport}=require('./displays.cjs');
-const name='MERIDIAN 1.6.0-dev',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const {productName,version,edition}=require('../package.json');
+const performanceOnly=edition==='performance';
+const name=productName+' '+version,root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
-const appId='Meridian.FlightInstruments.Desktop';
+const appId=performanceOnly?'Meridian.Performance.Desktop':'Meridian.FlightInstruments.Desktop';
 app.setAppUserModelId(appId);
 const autoStart=require('./auto-start.cjs').createAutoStart(app,process,appId);
-const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
+let profile=path.join(app.getPath('appData'),productName);
+if(!performanceOnly)profile=require('./profile.cjs').profileLocation(app.getPath('appData')); // @flight-only
 fs.mkdirSync(profile,{recursive:true});
 app.setPath('userData',profile);
-const logFile=path.join(profile,'monitor.log'),cfgFile=path.join(profile,'display.json'),secretFile=path.join(profile,'telemetry-auth.bin');
+const logFile=path.join(profile,'monitor.log'),cfgFile=path.join(profile,'display.json');
+const secretFile=path.join(profile,'telemetry-auth.bin'); // @flight-only
 const {RememberedDisplay}=require('./remembered-display.cjs');
 const remembered=new RememberedDisplay(path.join(profile,'mobile-display.json'));
 let restoreTimer,retireTimer,expiredInvite=false;
@@ -27,34 +31,40 @@ function log(text){
 const arg=(argv,k)=>argv.includes('--'+k);
 let preferred='auto',steady=false,desktop=true,mobile=false;
 let adapter='',choices=[],pairWindow,bridge,lanError='',epoch=0,closeTimer,expiryTimer,standbyTimer,minimized=false;
-let fleet=arg(process.argv,'fleet'),horizon=arg(process.argv,'horizon');
-let tour=arg(process.argv,'tour');
-const {createRates,frameStatus}=require('./flight-rates.cjs');
-const rates=createRates();
+let fleet=!performanceOnly&&arg(process.argv,'fleet'),horizon=!performanceOnly&&arg(process.argv,'horizon');
+let tour=!performanceOnly&&arg(process.argv,'tour');
+const {createRates,frameStatus}=require('./rates.cjs');
+let rateFactory=createRates;
+if(!performanceOnly)rateFactory=require('./flight-rates.cjs').createRates; // @flight-only
+const rates=rateFactory();
 const lockedPerformance=()=>suite==='auto'&&pin&&!demo;
-const mode=()=>({suite,pin,study,demo,highlights,tour,fleet,horizon,review:review?.snapshot(),steady,kind:linkKind});
+const mode=()=>performanceOnly?{suite,pin,study,demo,steady}:({suite,pin,study,demo,highlights,tour,fleet,horizon,review:review?.snapshot(),steady,kind:linkKind});
 let saved={};
 try{
  const data=JSON.parse(fs.readFileSync(cfgFile,'utf8'));
  if(data&&typeof data==='object'&&!Array.isArray(data))saved=data
 }catch{}
-let suite=['auto','sc','system'].includes(saved.fullMode)?saved.fullMode:'auto';
+let suite=performanceOnly?'system':['auto','sc','system'].includes(saved.fullMode)?saved.fullMode:'auto';
 let pin=saved.fullPin===true;
-const studyArg=argv=>arg(argv,'full-demo')?'full':arg(argv,'system-demo')?'system':'';
+const studyArg=argv=>performanceOnly?(arg(argv,'demo')?'system':''):arg(argv,'full-demo')?'full':arg(argv,'system-demo')?'system':'';
 let study=studyArg(process.argv);
 function temporary(argv){
+ if(performanceOnly){if(arg(argv,'system'))pin=arg(argv,'pin');return}
+ // @flight
  if(arg(argv,'full')){suite='auto';pin=false}
  else if(arg(argv,'system')){suite='system';pin=arg(argv,'pin')}
  else if(arg(argv,'flight-only')){suite='sc';pin=false}
+ // @endflight
 }
 temporary(process.argv);
 const isSystemPage=id=>['clock','performance','cpu','gpu','ram','combined'].includes(id);
 function setSuite(value,pinned){
+ if(performanceOnly&&value!=='system')return;
  suite=value;pin=pinned;persist({fullMode:suite,fullPin:pin});
  if(demo){chooseMode(false,windowOnly);return}
- if(lockedPerformance()){send('telemetry-status',{kind:'idle'});bridge?.send('status',{kind:'idle'})}
+ if(lockedPerformance()){send('telemetry-status',{kind:'idle'});bridge?.send('status',{kind:'idle'})} // @flight-only
  send('control',{visible:localVisible(),steady});bridge?.send('suite',{suite,pin});
- if(suite==='system'&&link){link.stop();link=null;latest=null;publish('idle')}
+ if(suite==='system'&&link){link.stop();link=null;latest=null;publish('idle')} // @flight-only
  sync();
 }
 if(typeof saved.target==='string')preferred=saved.target;
@@ -90,7 +100,7 @@ function selectOutputs(argv){
  else if(arg(argv,'demo')||arg(argv,'windowed')||arg(argv,'screen'))desktop=true;
 }
 selectOutputs(process.argv);
-let highlights=arg(process.argv,'highlights');
+let highlights=!performanceOnly&&arg(process.argv,'highlights');
 let demo=arg(process.argv,'demo'),windowOnly=arg(process.argv,'windowed')||(demo&&!arg(process.argv,'screen'));
 let win,settings,tray,hardware,link,screenTimer,closing=false,hidden=false;
 let target=null,scene='clock',lastSample=null,latest=null,loaded=false,layoutSig='';
@@ -98,6 +108,7 @@ let linkKind='idle',lastKind='',lastLine='';
 let review=null;
 // Count exits in a sliding window. A long session should not exhaust a lifetime budget.
 let rendererExits=[];
+// @flight
 function selectReview(enabled){
  review?.close();review=null;
  if(!enabled)return;
@@ -134,11 +145,13 @@ function reviewKeyboard(w,e,key){
  if(!action)return;
  e.preventDefault();if(!key.isAutoRepeat)review.command(action)
 }
+// @endflight
 function alive(w){return !!w&&!w.isDestroyed()}
 function send(topic,value){
  if(!desktop||((hidden||minimized)&&topic!=='control'))return;
  if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,topic==='control'?{...value,suite,pin,theme:desktopTheme()}:value)
 }
+// @flight
 function publish(kind){
  linkKind=kind;
  if(kind!=='connected'){latest=null;rates.reset()}
@@ -152,6 +165,7 @@ function secret(){
  }catch{log('Cannot load local encrypted telemetry setting.')}
  return ''
 }
+// @endflight
 function localVisible(){return desktop&&!hidden&&!minimized&&alive(win)}
 function needed(){return !closing&&(localVisible()||!!bridge?.active)}
 const sensorManager=require('./sensor-manager.cjs').create({
@@ -169,6 +183,7 @@ function monitorHardware(){
 }
 function sync(){
  if(closing)return;
+ // @flight
  review?.visible(!!((localVisible()&&loaded)||bridge?.active));
  if(!needed()||demo||suite==='system'){
   if(latest)rates.reset();
@@ -177,6 +192,7 @@ function sync(){
   const state=demo?'demo':'idle';
   if(linkKind!==state)publish(state)
  }else if(!link)restartLink();
+ // @endflight
  monitorHardware();updateTray()
 }
 function desktopVisible(value){
@@ -192,9 +208,11 @@ function visibility(){
  const show=localVisible();
  send('control',{visible:show,steady});
  if(show){
+  // @flight
   if(review&&loaded)showReview(review.snapshot());
   send('telemetry-status',{kind:linkKind});
   if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
+  // @endflight
   if(lastSample&&Date.now()-lastSample.at<650)send('hardware',lastSample)
  }
  sync()
@@ -239,7 +257,7 @@ function mobileEvent(reason){
    clearTimeout(closeTimer);
    closeTimer=setTimeout(()=>{if(bridge?.active&&!bridge.ticket()&&alive(pairWindow))pairWindow.close()},2450)
   }
-  if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)bridge.frame(latest);
+  if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)bridge.frame(latest); // @flight-only
   if(lastSample&&Date.now()-lastSample.at<650)bridge.sample(lastSample)
  }
  if(reason==='scene'){monitorHardware();return}
@@ -341,6 +359,7 @@ function setPhone(value){
  if(mobile)pair();else clearPair();
  updateTray()
 }
+// @flight
 function restartLink(){
  if(link){link.stop();link=null}
  latest=null;
@@ -360,6 +379,7 @@ function restartLink(){
  });
  link.start()
 }
+// @endflight
 function setTarget(value){
  windowOnly=false;preferred=value;
  persist();
@@ -376,18 +396,20 @@ function show(){
  visibility()
 }
 function chooseMode(isDemo,asWindow,short=false,quick=false,ships=false,skies=false,random=false,studyName=''){
- study=isDemo?studyName:'';
+ study=isDemo?(performanceOnly?'system':studyName):'';
+ // @flight
  selectReview(isDemo&&random);
  horizon=isDemo&&skies;
  fleet=isDemo&&ships;
  tour=isDemo&&quick;
  highlights=isDemo&&short;
+ // @endflight
  const changed=demo!==isDemo;
  demo=isDemo;windowOnly=asWindow;hidden=false;minimized=false;
  if(changed){latest=null;scene='clock';loaded=false}
  if(desktop)place(true);else if(alive(win))desktopVisible(false);
- if(bridge?.active)bridge.send('mode',{demo,highlights,tour,fleet,horizon});
- if(changed)restartLink();
+ if(bridge?.active)bridge.send('mode',performanceOnly?{demo}:{demo,highlights,tour,fleet,horizon});
+ if(changed)restartLink(); // @flight-only
  sync();pushPair()
 }
 function startupMenu(zh){
@@ -406,7 +428,7 @@ function updateTray(){
  if(!tray||closing)return;
  if(firstRun){
   const cn=defaultLanguage()==='zh-CN';
-  tray.setToolTip('MERIDIAN 1.6.0-dev');
+  tray.setToolTip(name);
   tray.setContextMenu(Menu.buildFromTemplate([{label:cn?'启动设置…':'Setup…',click:ensurePanel},{type:'separator'},{label:cn?'退出':'Quit',click:()=>app.quit()}]));
   return
  }
@@ -415,7 +437,14 @@ function updateTray(){
  const text=trayLabels[trayLanguage()];
  const active=needed(),idle=localVisible()?scene==='clock':bridge?.idle;
  const state=!active?'paused':demo?'demo':idle?'standby':'live';
- const subtitle=labels=>!demo&&suite==='system'?(trayLanguage()==='zh-CN'?'性能监控 · 飞行遥测已暂停':'System · flight telemetry paused'):active?labels.status[linkKind]||labels.check:mobile?labels.waiting:labels.outputPaused;
+ const subtitle=labels=>{
+   if(!active)return mobile?labels.waiting:labels.outputPaused;
+   if(demo)return labels.status.demo;
+   if(performanceOnly)return labels.local;
+   // @flight
+   return suite==='system'?(trayLanguage()==='zh-CN'?'性能监控 · 飞行遥测已暂停':'System · flight telemetry paused'):labels.status[linkKind]||labels.check;
+   // @endflight
+ };
  const where=!desktop?text.desktopOff:target?physical(target).join(' × '):text.window;
  const zh=trayLanguage()==='zh-CN';
  const route=(label,value,lock=false)=>({label,checked:!demo&&suite===value&&pin===lock,type:'radio',click:()=>setSuite(value,lock)});
@@ -439,20 +468,25 @@ function updateTray(){
        type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
   ]},
   {label:zh?'仪表模式':'Dashboard',submenu:[
+    // @flight
     route(zh?'自动 · 星际公民优先':'Auto · Star Citizen first','auto'),
     route(zh?'仅星际公民':'Star Citizen only','sc'),
+    // @endflight
     route(zh?'仅性能 · 自动待机':'System · automatic standby','system'),
-    route(zh?'常驻性能仪表 · 含 SC 服务器帧率':'Performance + SC server FPS','auto',true),
+    route(zh?'常驻性能仪表 · 含 SC 服务器帧率':'Performance + SC server FPS','auto',true), // @flight-only
     route(zh?'仅性能 · 常驻仪表':'System · pin dashboard','system',true),
+    // @flight
     {type:'separator'},
     {label:zh?'完整演示 · 性能 → 星际公民':'Full demo · System → Star Citizen',click:()=>chooseMode(true,windowOnly,false,false,false,false,false,'full')},
     {label:zh?'循环演示 · 性能':'Loop system demo',click:()=>chooseMode(true,windowOnly,false,false,false,false,false,'system')}
+    // @endflight
   ]},
   ...(!demo&&suite!=='sc'?[{label:(zh?'帧率来源   ·   ':'Frame source   ·   ')+frameStatus(lastSample,zh),enabled:false}]:[]),
   {label:text.theme,submenu:[themeItem('dark',text.dark),themeItem('light',text.light)]},
   {label:'Language / 语言',submenu:[languageItem('en','English'),languageItem('zh-CN','简体中文')]},
   {type:'separator'},
   {label:text.steady,type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});bridge?.send('steady',steady);pushPair();updateTray()}},
+  // @flight
   {label:text.passphrase,enabled:!demo,click:configure},
   {label:text.reconnect,enabled:!demo&&needed(),click:restartLink},
   {label:text.random,click:()=>chooseMode(true,windowOnly,false,false,false,false,true)},
@@ -461,7 +495,8 @@ function updateTray(){
   {label:text.fleet,click:()=>chooseMode(true,windowOnly,false,false,true)},
   {label:text.tour,click:()=>chooseMode(true,windowOnly,false,true)},
   {label:text.highlights,click:()=>chooseMode(true,windowOnly,true)},
-  {label:demo?text.returnLive:text.play,click:()=>chooseMode(!demo,demo?false:windowOnly)},
+  // @endflight
+  {label:demo?text.returnLive:performanceOnly?text.systemDemo:text.play,click:()=>chooseMode(!demo,demo?false:windowOnly)},
   ...(lastSample?[{label:lastSample.cpuSensorOk?
     (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
     sensorManager.message(trayLanguage())||text.cpuUnavailable,enabled:false}]:[]),
@@ -518,7 +553,7 @@ function place(force=false){
    icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
    webPreferences:{...webPreferences('preload.cjs'),additionalArguments:['--meridian-theme='+desktopTheme(),...(normal?['--meridian-windowed','--meridian-lang='+trayLanguage()]:[])]}});
  win=w;minimized=false;secureWindow(w);
- if(review&&normal)w.webContents.on('before-input-event',(e,k)=>reviewKeyboard(w,e,k));
+ if(review&&normal)w.webContents.on('before-input-event',(e,k)=>reviewKeyboard(w,e,k)); // @flight-only
  w.on('minimize',()=>{if(w===win){minimized=true;visibility()}});
  w.on('restore',()=>{if(w===win){minimized=false;visibility()}});
  w.on('closed',()=>{if(w===win){win=null;loaded=false;if(!closing){if(mobile)desktopVisible(false);else app.quit()}}});
@@ -543,12 +578,17 @@ function place(force=false){
      dialog.showErrorBox(name,message)
    }
  });
- w.loadFile(path.join(ui,demo?'demo.html':'index.html'),review?{hash:'random-boarding'}:demo&&study?{hash:study}:demo&&horizon?{hash:'horizon'}:demo&&fleet?{hash:'fleet'}:demo&&tour?{hash:'tour'}:demo&&highlights?{hash:'highlights'}:{}).then(()=>{
+ let options=demo?{hash:'system'}:{};
+ // @flight
+ options=review?{hash:'random-boarding'}:demo&&study?{hash:study}:demo&&horizon?{hash:'horizon'}:
+   demo&&fleet?{hash:'fleet'}:demo&&tour?{hash:'tour'}:demo&&highlights?{hash:'highlights'}:{};
+ // @endflight
+ w.loadFile(path.join(ui,demo?'demo.html':'index.html'),options).then(()=>{
    if(closing||recovering||w!==win||!alive(w))return;
    loaded=true;
-   send('telemetry-status',{kind:linkKind});
+   send('telemetry-status',{kind:linkKind}); // @flight-only
    if(lastSample&&Date.now()-lastSample.at<650)send('hardware',lastSample);
-   if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
+   if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest); // @flight-only
    if(target){
      // On Windows, DWM can inset or enlarge a frameless window. Keep thickFrame off for the native display. Place it on
      // the secondary display in DIPs before entering native fullscreen.
@@ -559,7 +599,7 @@ function place(force=false){
    }else if(!hidden){
      if(review)w.show();else w.showInactive()
    }
-   if(review&&!hidden)showReview(review.snapshot());
+   if(review&&!hidden)showReview(review.snapshot()); // @flight-only
    send('control',{visible:localVisible(),steady});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
  }).catch(()=>{if(!closing&&!recovering&&w===win){dialog.showErrorBox(name,'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
@@ -587,7 +627,7 @@ function ensurePanel(){
  const w=new BrowserWindow({frame:false,width,height,useContentSize:true,show:false,minWidth:Math.min(610,width),minHeight:Math.min(450,height),
   x:area.x+Math.max(0,Math.round((area.width-width)/2)),
   y:area.y+Math.max(0,Math.round((area.height-height)/2)),
-  title:'MERIDIAN 1.6.0-dev',resizable:true,maximizable:true,autoHideMenuBar:true,
+  title:name,resizable:true,maximizable:true,autoHideMenuBar:true,
   icon:path.join(root,'assets','icon.ico'),backgroundColor:windowPaper(),
   webPreferences:{...webPreferences('setup-preload.cjs'),backgroundThrottling:true}});
  panel=w;secureWindow(w);
@@ -603,7 +643,7 @@ function ensurePanel(){
  });
  const fail=()=>{
    if(closing||panel!==w)return;
-   dialog.showErrorBox(name,'Setup could not start. Extract the whole ZIP or run Tools / Start-Full.cmd.\n请完整解压压缩包，或使用 Tools 文件夹中的 Start-Full.cmd。');
+   dialog.showErrorBox(name,'Setup could not start. Extract the entire ZIP, then retry.\n请将压缩包完整解压后重试。');
    if(alive(w))w.destroy()
  };
  w.webContents.on('render-process-gone',fail);
@@ -643,7 +683,7 @@ function savePanel(next,asDemo){
  suite=next.fullMode;pin=next.fullPin;preferred=next.target;steady=next.steady;
  desktop=next.desktop;mobile=next.mobile;
  if(!mobile&&oldMobile)clearPair();
- if(lockedPerformance()){send('telemetry-status',{kind:'idle'});bridge?.send('status',{kind:'idle'})}
+ if(lockedPerformance()){send('telemetry-status',{kind:'idle'});bridge?.send('status',{kind:'idle'})} // @flight-only
  if(reroute){
    chooseMode(asDemo,false,false,false,false,false,false,asDemo?'full':'')
  }else if(desktop){
@@ -662,15 +702,19 @@ async function panelRequest(event,action,value){
  if(action==='read')return {
    first:firstRun,loginState:autoStart.read(true),lang:defaultLanguage(),theme:desktopTheme(),mode:pin&&suite!=='sc'?(suite==='auto'?'pin':'pure'):suite,
    target:preferred,desktop:desktop||!mobile,mobile,steady,displays:displayOptions(),
-   configured:fs.existsSync(secretFile),paired:!!bridge?.active,demo
+   configured:fs.existsSync(secretFile), // @flight-only
+   paired:!!bridge?.active,demo
  };
+ // @flight
  if(action==='telemetry'){
    configure(value==='zh-CN'?'zh-CN':'en');return 'ok'
  }
+ // @endflight
  if(action==='tools'){
    try{return (await shell.openPath(path.resolve(root,'..','..','..','Tools')))?'unavailable':'ok'}catch{return 'unavailable'}
  }
  if(action!=='save'&&action!=='demo')return 'denied';
+ if(performanceOnly&&!['system','pure'].includes(value?.mode))return 'invalid';
  const next=portable.accepted(value,displayOptions(),preferred);
  if(!next)return 'invalid';
  applying=true;
@@ -690,6 +734,7 @@ function startPortable(){
  ensurePanel()
 }
 
+// @flight
 function configure(language){
  const lang=language==='zh-CN'||language==='en'?language:trayLanguage();
  if(alive(settings)){if(settings.isMinimized())settings.restore();settings.show();settings.focus();return}
@@ -699,14 +744,18 @@ function configure(language){
  w.on('closed',()=>{if(settings===w)settings=null});
  w.loadFile(path.join(ui,'settings.html'),{hash:lang+(firstRun?'-start':'')}).then(()=>{if(alive(w)){w.show();w.focus()}}).catch(()=>log('settings unavailable'));
 }
+// @endflight
 function handleSecond(args){
  if(arg(args,'meridian-login'))return;
  if(arg(args,'meridian-launcher')){startPortable();return}
  if(firstRun){firstRun=false;if(alive(panel))panel.close();updateTray()}
- if(arg(args,'configure')){if(demo)chooseMode(false,false);configure();return}
+ if(arg(args,'configure')){if(demo)chooseMode(false,false);configure();return} // @flight-only
  temporary(args);selectOutputs(args);
  if(!mobile&&(bridge||pairWindow))clearPair();
- if(arg(args,'demo'))chooseMode(true,!arg(args,'screen'),arg(args,'highlights'),arg(args,'tour'),arg(args,'fleet'),arg(args,'horizon'),arg(args,'random-boarding'),studyArg(args));
+ if(arg(args,'demo')){
+  if(performanceOnly)chooseMode(true,!arg(args,'screen'));
+  else chooseMode(true,!arg(args,'screen'),arg(args,'highlights'),arg(args,'tour'),arg(args,'fleet'),arg(args,'horizon'),arg(args,'random-boarding'),studyArg(args)); // @flight-only
+ }
  else if(arg(args,'live')||arg(args,'windowed'))chooseMode(false,arg(args,'windowed'));
  else show();
  if(mobile&&(!bridge?.active||arg(args,'mobile-only')))pair()
@@ -714,7 +763,7 @@ function handleSecond(args){
 if(!app.requestSingleInstanceLock())app.quit();
 else{
  app.on('second-instance',(_e,args)=>{app.whenReady().then(()=>handleSecond(args))});
- app.on('before-quit',()=>{closing=true;selectReview(false);clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
+ app.on('before-quit',()=>{closing=true;review?.close();clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
  app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
  app.whenReady().then(()=>{
   ipcMain.on('meridian-window',windowCommand);
@@ -742,6 +791,7 @@ else{
     if(s?.error){log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
     if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();if(!review)updateTray()}
   });
+  // @flight
   ipcMain.handle('v5-setting',(e,action,key)=>{
     if(!alive(settings)||e.sender!==settings.webContents||!e.senderFrame||e.senderFrame.parent!==null)return 'denied';
     try{
@@ -756,6 +806,7 @@ else{
       if(!firstRun)restartLink();return 'ok'
     }catch{log('local setting failed');return 'storage'}
   });
+  // @endflight
   const icon=nativeImage.createFromPath(path.join(root,'assets','icon.png'));
   tray=new Tray(icon.isEmpty()?nativeImage.createFromPath(path.join(root,'assets','icon.ico')):icon.resize({width:32,height:32}));
   tray.on('click',()=>firstRun?ensurePanel():show());
@@ -782,6 +833,6 @@ else{
   if(mobile)startPhone();
   sync();
   if(!desktop&&!mobile&&!arg(process.argv,'configure'))tray.displayBalloon?.({title:name,content:'Both outputs are off. Right-click the tray icon to enable a display.',noSound:true});
-  if(arg(process.argv,'configure'))configure()
+  if(arg(process.argv,'configure'))configure() // @flight-only
  }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,'Startup failed. Extract the full ZIP and check the local log.\n'+String(err.message).slice(0,200));app.exit(1)})
 }

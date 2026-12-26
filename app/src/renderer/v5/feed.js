@@ -1,4 +1,5 @@
 'use strict';
+// @flight
 // Synthetic 20 Hz showcase. Loaded only by the two DEMO entry points. No page or animation is selected here.
 const DURATION=220;
 // The last two seconds of the full flight tour return to the front end.
@@ -314,6 +315,7 @@ function boardingReference(q,o,t,w,h){
  type(name,910,y,18.4*z,ink,'right',1.12*z,600,'B',520);
  ctx.restore()
 }
+// @endflight
 
 // Synthetic 41 second motion study. DEMO document only.
 window.meridianSystemReel=({director,cl,mix,smo,bell,ramp,norm,mod,round,floor,min,max,abs,sin,TAU})=>{

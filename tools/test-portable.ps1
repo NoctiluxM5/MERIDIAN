@@ -9,23 +9,30 @@ $Root = (Resolve-Path -LiteralPath $Root).Path
 $launcher = Join-Path $Root 'MERIDIAN.exe'
 $runtime = Join-Path $Root 'runtime\MERIDIAN.exe'
 $roaming = [Environment]::GetFolderPath('ApplicationData')
-$settingsDir = Join-Path $roaming 'MERIDIAN Flight Instruments'
+$meta = Get-Content -Raw -LiteralPath (Join-Path $Root 'runtime\resources\app\package.json') | ConvertFrom-Json
+$version = $meta.version
+$product = $meta.productName
+$isPerf = $product -eq 'MERIDIAN Performance'
+if (!$isPerf -and $product -ne 'MERIDIAN') { throw 'Unexpected product' }
+$profileName = if ($isPerf) { $product } else { 'MERIDIAN Flight Instruments' }
+$settingsDir = Join-Path $roaming $profileName
+$demoScript = if ($isPerf) { 'Tools\Start-System-Demo.cmd' } else { 'Tools\Start-Full-Demo.cmd' }
+$liveMode = if ($isPerf) { 'system' } else { 'sc' }
 $log = Join-Path $settingsDir 'monitor.log'
 if ((Test-Path -LiteralPath $settingsDir) -or (Test-Path -LiteralPath (Join-Path $roaming 'StarDeck Signal v3 Portable'))) {
     throw 'Refusing to use an existing profile'
 }
 
-$version = (Get-Content -Raw -LiteralPath (Join-Path $Root 'runtime\resources\app\package.json') | ConvertFrom-Json).version
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($launcher)
 $numeric = ($version -replace '-dev$', '') + '.0'
 if ($info.ProductVersion -ne $version -or $info.FileVersion -ne $numeric -or
-    $info.FileDescription -ne "MERIDIAN $version" -or $info.IsPreRelease -ne $version.EndsWith('-dev')) {
+    $info.ProductName -ne $product -or $info.FileDescription -ne "$product $version" -or $info.IsPreRelease -ne $version.EndsWith('-dev')) {
     throw "Incorrect Win32 version resources ($($info.ProductVersion), $($info.FileVersion), $($info.IsPreRelease))"
 }
 Write-Host "Windows resources OK ($version, $numeric, prerelease=$($info.IsPreRelease))"
 $check = & (Join-Path $Root 'Tools\Check-Startup.cmd') --no-pause
-if ($LASTEXITCODE -ne 0 -or !($check -match '^OK  [1-9][0-9]* files')) { throw 'Check-Startup.cmd failed' }
-Write-Host 'Tools/Check-Startup.cmd OK'
+if ($LASTEXITCODE -ne 0 -or !($check -match '^OK  [1-9][0-9]* files') -or !($check -match '^Frame reader  OK')) { throw 'Check-Startup.cmd failed' }
+Write-Host 'Tools/Check-Startup.cmd and frame reader compilation OK'
 
 function Get-PortableProcess {
     Get-Process -Name MERIDIAN -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $runtime }
@@ -33,7 +40,7 @@ function Get-PortableProcess {
 
 function Test-PortableWindow([string] $TitlePattern, [string] $Mode) {
     if ($Mode -eq 'demo') {
-        & (Join-Path $Root 'Tools\Start-Full-Demo.cmd')
+        & (Join-Path $Root $demoScript)
         if ($LASTEXITCODE -ne 0) { throw 'Demo shortcut failed' }
     } else {
         $bootstrap = Start-Process -FilePath $launcher -WorkingDirectory $Root -PassThru
@@ -47,7 +54,7 @@ function Test-PortableWindow([string] $TitlePattern, [string] $Mode) {
         $windows = @(Get-PortableProcess | Where-Object { $_.MainWindowHandle -ne 0 })
         if ($windows) { $titles = $windows.MainWindowTitle }
         $window = $windows | Where-Object {
-            $_.MainWindowTitle.Contains("MERIDIAN $version") -and $_.MainWindowTitle -match $TitlePattern
+            $_.MainWindowTitle.Contains("$product $version") -and $_.MainWindowTitle -match $TitlePattern
         } | Select-Object -First 1
         if (!$window) { continue }
         Start-Sleep -Seconds 3
@@ -72,7 +79,7 @@ function Test-PortableWindow([string] $TitlePattern, [string] $Mode) {
 try {
     Test-PortableWindow 'Dashboard setup|启动设置' 'setup'
     # Model a returning desktop user. Never use a real game, login or pairing secret.
-    @{launcherSetup=1;desktop=$true;mobile=$false;target='window';fullMode='sc';trayLanguage='en'} |
+    @{launcherSetup=1;desktop=$true;mobile=$false;target='window';fullMode=$liveMode;trayLanguage='en'} |
         ConvertTo-Json | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $settingsDir 'display.json')
     Test-PortableWindow '\bLIVE$' 'monitor'
     Test-PortableWindow '\bDEMO$' 'demo'

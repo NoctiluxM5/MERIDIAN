@@ -22,6 +22,8 @@ on:
     outputs:
       live_sha256:
         value: ${{ jobs.package.outputs.live_sha256 }}
+      performance_sha256:
+        value: ${{ jobs.package.outputs.performance_sha256 }}
       source_sha256:
         value: ${{ jobs.package.outputs.source_sha256 }}
 
@@ -74,6 +76,7 @@ jobs:
     outputs:
       live_sha256: ${{ steps.digests.outputs.live_sha256 }}
       source_sha256: ${{ steps.digests.outputs.source_sha256 }}
+      performance_sha256: ${{ steps.digests.outputs.performance_sha256 }}
     defaults:
       run:
         shell: bash
@@ -83,6 +86,7 @@ jobs:
       BASE_SHA256: 'b6e42d7bd288be453987f1a3b39dcb978e65e936c6c941e04bc8b27e96a27097'
       VERSION: ${{ needs.preflight.outputs.version }}
       LIVE: MERIDIAN-${{ needs.preflight.outputs.version }}-${{ needs.preflight.outputs.flavor }}-win-x64.zip
+      PERFORMANCE: MERIDIAN-Performance-${{ needs.preflight.outputs.version }}-${{ needs.preflight.outputs.flavor }}-win-x64.zip
       SOURCE: MERIDIAN-${{ needs.preflight.outputs.version }}-Source.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,7 +143,7 @@ jobs:
             --proto '=https' --proto-redir '=https' --output base.zip "$url"
           printf '%s *base.zip\n' "$BASE_SHA256" | sha256sum --check --strict -
 
-      - name: Assemble, verify and test the extracted Windows app
+      - name: Build MERIDIAN and test the extracted Windows app
         run: |
           set -euo pipefail
           temp="$(cygpath -u "$RUNNER_TEMP")"
@@ -148,19 +152,34 @@ jobs:
           flags=()
           if [[ "$VERSION" == *-dev ]]; then flags+=(--preview); fi
           python tools/package.py "$temp/base.zip" --out "$out/$LIVE" "${flags[@]}"
-          python tools/verify.py "$out/$LIVE"
+          python tools/verify.py "$out/$LIVE" --edition meridian
           python -m zipfile -e "$out/$LIVE" "$temp/Windows smoke"
           root="$temp/Windows smoke/${LIVE%.zip}"
           test -s "$root/runtime/resources/app/package.json"
           export MERIDIAN_TEST_APP="$(cygpath -aw "$root/runtime/resources/app")"
           npm --prefix app test
 
-      - name: Start extracted MERIDIAN.exe twice and run the Tools demo
-        shell: pwsh
-        timeout-minutes: 5
+      - name: Build MERIDIAN Performance and test its isolated runtime
         run: |
-          $name = [IO.Path]::GetFileNameWithoutExtension($env:LIVE)
-          ./tools/test-portable.ps1 -Root (Join-Path $env:RUNNER_TEMP "Windows smoke\$name")
+          set -euo pipefail
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          out="$temp/preview"
+          flags=()
+          if [[ "$VERSION" == *-dev ]]; then flags+=(--preview); fi
+          python tools/package.py "$temp/base.zip" --edition performance --out "$out/$PERFORMANCE" "${flags[@]}"
+          python tools/verify.py "$out/$PERFORMANCE" --edition performance
+          python -m zipfile -e "$out/$PERFORMANCE" "$temp/Windows smoke"
+          root="$temp/Windows smoke/${PERFORMANCE%.zip}"
+          node tools/test-performance.cjs "$(cygpath -aw "$root/runtime/resources/app")"
+
+      - name: Check both Windows launchers, setup, live dashboards and Tools demos
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          foreach ($zip in @($env:LIVE, $env:PERFORMANCE)) {
+            $name = [IO.Path]::GetFileNameWithoutExtension($zip)
+            ./tools/test-portable.ps1 -Root (Join-Path $env:RUNNER_TEMP "Windows smoke\$name")
+          }
 
       - name: Export only tracked source and verify the snapshot
         run: |
@@ -182,12 +201,12 @@ jobs:
                   raise SystemExit("Source ZIP failed commit, file list or CRC check")
           PY
 
-      - name: Check both SHA-256 values and show the preview
+      - name: Check all three SHA-256 values and show the preview
         id: digests
         run: |
           set -euo pipefail
           cd "$(cygpath -u "$RUNNER_TEMP")/preview"
-          sha256sum --binary "$LIVE" "$SOURCE" | sed 's/ \*/  /' > SHA256SUMS.txt
+          sha256sum --binary "$LIVE" "$SOURCE" "$PERFORMANCE" | sed 's/ \*/  /' > SHA256SUMS.txt
           sha256sum --check --strict SHA256SUMS.txt
           cat SHA256SUMS.txt
           {
@@ -197,11 +216,11 @@ jobs:
             while read -r digest file; do
               printf '| `%s` | %s | `%s` |\n' "$file" "$(stat -c %s "$file")" "$digest"
             done < SHA256SUMS.txt
-            printf '\nSource checks, extracted app tests, Windows setup, LIVE and DEMO launches and both ZIP checks passed. No release or tag created.\n'
+            printf '\nSource checks, extracted app tests, Windows setup, LIVE and DEMO launches for both products and all three ZIP checks passed. No release or tag created.\n'
           } >> "$GITHUB_STEP_SUMMARY"
-          awk 'NR==1 {print "live_sha256=" $1} NR==2 {print "source_sha256=" $1}' SHA256SUMS.txt >> "$GITHUB_OUTPUT"
+          awk 'NR==1 {print "live_sha256=" $1} NR==2 {print "source_sha256=" $1} NR==3 {print "performance_sha256=" $1}' SHA256SUMS.txt >> "$GITHUB_OUTPUT"
 
-      - name: Retain only the verified pair and checksum file
+      - name: Retain only verified archives and checksums
         if: inputs.upload_preview
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -209,6 +228,7 @@ jobs:
           name: MERIDIAN-${{ env.VERSION }}-preview-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/preview/${{ env.LIVE }}
+            ${{ runner.temp }}/preview/${{ env.PERFORMANCE }}
             ${{ runner.temp }}/preview/${{ env.SOURCE }}
             ${{ runner.temp }}/preview/SHA256SUMS.txt
           if-no-files-found: error

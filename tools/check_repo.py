@@ -1,9 +1,11 @@
 """Audit tracked paths. Does not inspect the user's profile."""
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import json
 import re
 import subprocess
-from package import ROOT, APP, file_list, PIN, EXTRAS, LAUNCHERS, VERSION
+import tempfile
+from editions import PRODUCTS, PERFORMANCE
+from package import ROOT, APP, APP_DIR, file_list, shipped_bytes, PIN, EXTRAS, LAUNCHERS, VERSION
 files=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().rstrip('\0').split('\0'))
 if not files or '' in files:
     raise SystemExit('Run in a checkout with tracked source files')
@@ -21,7 +23,7 @@ for cmd in LAUNCHERS:
         raise SystemExit('Launcher version mismatch in '+cmd)
     if b'\r\n' not in data or b'\n' in data.replace(b'\r\n',b''):
         raise SystemExit('Expected CRLF in '+cmd)
-for _,p in file_list():
+for _,p in (entry for edition in PRODUCTS for entry in file_list(edition)):
     if p.is_relative_to(APP) and p.relative_to(APP).as_posix() in EXTRAS:
         continue
     if p.relative_to(ROOT).as_posix() not in files:
@@ -31,3 +33,14 @@ lock=json.loads((APP/'package-lock.json').read_text(encoding='utf8'))
 if lock['version']!=package['version'] or lock['packages']['']['dependencies']!=package['dependencies']:
     raise SystemExit('Version/dependency mismatch')
 print(len(files),'tracked files and',len(PIN)+len(EXTRAS),'pinned runtime entries')
+
+# Run the same Performance tests on every push and after Windows extraction.
+# Stage only app files here. No Windows runtime or output folder is required.
+with tempfile.TemporaryDirectory() as folder:
+    root=Path(folder)
+    for name,path in file_list(PERFORMANCE):
+        if name.startswith(APP_DIR):
+            target=root / name.removeprefix(APP_DIR)
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(shipped_bytes(name,path,PERFORMANCE))
+    subprocess.run(['node',str(ROOT/'tools/test-performance.cjs'),str(root)],check=True)

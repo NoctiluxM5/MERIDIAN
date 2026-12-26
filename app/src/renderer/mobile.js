@@ -266,7 +266,8 @@
     else reviewPending={cue:msg,at:performance.now()}
    }
    else if(topic==='steady'){if(ready)emit('control',{visible:true,...sessionMode,steady:msg});else window.pendingSteady=msg}
-   else if(topic==='telemetry'||topic==='hardware'||topic==='status')emit(topic,msg)
+   else if(topic==='hardware')emit(topic,msg)
+   else if(topic==='telemetry'||topic==='status')emit(topic,msg) // @flight-only
   };
   current.onclose=e=>{
    if(g!==generation)return;
@@ -276,7 +277,9 @@
    retry()
   }
  }
- window.monitor={onTelemetry:cb=>on('telemetry',cb),onHardware:cb=>on('hardware',cb),onTelemetryStatus:cb=>on('status',cb),onControl:cb=>on('control',cb),
+ window.monitor={
+  onTelemetry:cb=>on('telemetry',cb),onTelemetryStatus:cb=>on('status',cb), // @flight-only
+  onHardware:cb=>on('hardware',cb),onControl:cb=>on('control',cb),
    report(s){if(s?.error){loadingFailed=true;pause();present(t('Display paused','显示已暂停'),t('Tap Reconnect to reload the dashboard.','轻触重连以重新加载仪表。'),true)}
    else if(s?.id)scene(s.id)},reveal};
  function background(){

@@ -1,6 +1,6 @@
 # MERIDIAN Windows x64 · 构建与验证
 
-当前开发版为 `1.6.0-dev`。预览构建输出 Windows x64 便携包与源码快照。公开发行记录以仓库 Releases 为准。
+当前开发版为 `1.6.0-dev`。预览构建输出两个 Windows x64 便携包和一份共用的源码快照。公开发行记录以仓库 Releases 为准。
 
 [English](RELEASE.en.md) · [1.5.0 更新记录](releases/1.5.0.md)
 
@@ -24,9 +24,9 @@ python tools/check_repo.py
 
 将两个工作流放入默认分支后，在 Actions 中选择 **MERIDIAN release preview → Run workflow**。选择含有这两个工作流的已审阅分支，填写与 `app/package.json` 和锁文件两处版本一致的 `X.Y.Z-dev` 或 `X.Y.Z`。开发版只能从分支运行。正式版本的标签名须为 `vX.Y.Z`。也可从仓库内的工作流通过 `uses: ./.github/workflows/release-preview.yml` 调用，传入同名参数，读取 `live_sha256` 和 `source_sha256` 两个输出。
 
-预览固定使用触发时的提交。Windows 和 Linux 检查通过后，工作流校验底包，组装、验证并解压便携包，再针对解压目录运行测试。Windows 虚拟机检查版本资源和文件清单，用根目录的 EXE 分别打开首次设置和已配置的实时仪表，再用 Tools 脚本启动演示，检查窗口响应和加载日志。此流程不连接真实游戏。源码包从同一提交导出，检查提交号、文件清单和 CRC。允许重复预览同一版本，不创建标签或 Release。
+预览固定使用触发时的提交。Windows 和 Linux 检查通过后，工作流校验底包，分别组装、验证并解压两个便携包，再针对解压目录运行测试。Windows 虚拟机检查版本资源和文件清单，用根目录的 EXE 分别打开首次设置和已配置的实时仪表，再用 Tools 脚本启动演示，检查窗口响应和加载日志。此流程不连接真实游戏。源码包从同一提交导出，检查提交号、文件清单和 CRC。允许重复预览同一版本，不创建标签或 Release。
 
-默认只在运行摘要显示提交号、底包信息、文件名、大小与 SHA-256。勾选 `upload_preview` 后会保留 3 天的 Actions 附件，公开仓库的已登录读者可下载。解开外层附件后，在两个 ZIP 所在目录运行 `sha256sum --check SHA256SUMS.txt`。核对时以运行摘要中的两个哈希为准，外层附件有独立的哈希。
+默认只在运行摘要显示提交号、底包信息、文件名、大小与 SHA-256。勾选 `upload_preview` 后会保留 3 天的 Actions 附件，公开仓库的已登录读者可下载。解开外层附件后，在三个 ZIP 所在目录运行 `sha256sum --check SHA256SUMS.txt`。核对时以运行摘要中的三个哈希为准，外层附件有独立的哈希。
 
 预览的底包版本与目标版本相互独立。可长期沿用兼容的底包。更换时一并审阅工作流中的 `BASE_VERSION`、`BASE_SHA256` 和下文的运行时清单。历史版本的本地重建仍使用对应的原始底包。
 
@@ -39,11 +39,17 @@ python tools/check_repo.py
 ```sh
 python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --preview
 python tools/verify.py dist/MERIDIAN-1.6.0-dev-PREVIEW-win-x64.zip
+python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --preview --edition performance
+python tools/verify.py dist/MERIDIAN-Performance-1.6.0-dev-PREVIEW-win-x64.zip --edition performance
 ```
 
 开发版必须传入 `--preview`。正式版本须省略该参数。程序按应用版本编译根目录的 `MERIDIAN.exe`，自动填写 Windows 版本资源、预发布标志和清单。
 
-脚本读取底包中列入 `tools/base-runtime.json` 的 1,242 个条目，并从本地 `app/node_modules` 选取 `tools/mobile-runtime.json` 锁定的 30 个文件，逐一检查 SHA-256，再放入当前项目的 25 个 `Tools` 辅助脚本、程序代码、字体、协议、文档、`LICENSE`、`NOTICE`、`TRADEMARK.md` 以及 `third_party/sensor-runtime/` 中的许可清单与全文，写入新的 `INTEGRITY-SHA256.txt`。输出已存在时可以用 `--out` 指定新文件，或先归档旧输出。
+完整版脚本读取底包中列入 `tools/base-runtime.json` 的 1,242 个条目，并从本地 `app/node_modules` 选取 `tools/mobile-runtime.json` 锁定的 30 个文件，逐一检查 SHA-256，再放入当前项目的 25 个 `Tools` 辅助脚本、程序代码、字体、协议、文档、`LICENSE`、`NOTICE`、`TRADEMARK.md` 以及 `third_party/sensor-runtime/` 中的许可清单与全文，写入新的 `INTEGRITY-SHA256.txt`。输出已存在时可以用 `--out` 指定新文件，或先归档旧输出。
+
+**MERIDIAN** 保留全部飞行仪表、游戏遥测和性能监控。**MERIDIAN Performance** 仅保留待机时钟、本机性能监控和相应演示。两者都支持桌面、副屏、手机和平板、双主题与开机自启。分别解压到独立目录，双击各自的 `MERIDIAN.exe`。两个版本分别保存偏好与配对信息，原有完整版配置不迁移。
+
+Performance 从同一份源码按 `tools/editions.py` 的清单构建。它复用底包中的 71 个运行环境文件和 30 个移动端依赖文件，只包含 5 个辅助脚本。游戏专用模块、星图、舰船资源、gRPC 和游戏口令入口均不装入。共享脚本中，单行 `// @flight-only` 和成对的 `// @flight`、`// @endflight` 标记完整版本专有逻辑。新增模块需要明确列入清单。测试解压后的精简版请运行 `node tools/test-performance.cjs "<解压目录>/runtime/resources/app"`。
 
 这是一套使用已有运行环境的组装流程。它不会重新编译 Electron、`SensorBridge.exe` 或其他本机库。修改 C# 文件需要另行编译桥接程序并刷新相应底包哈希。升级 Electron 或依赖时，应先在独立的 Windows 环境中检查新运行库并审阅哈希差异，再更新清单。当前脚本只适配随附的运行环境。源码归档本身不包含 Electron 二进制；如果在本机从源码打开图形界面，需要使用已有的匹配版本。
 

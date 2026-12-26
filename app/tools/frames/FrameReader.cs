@@ -14,7 +14,8 @@ using System.Text;
 public static class MeridianFrames {
     static string Session="MERIDIAN.Full.Present.01";
     static string traceState="unavailable";
-    static int scPid,focusSerial;
+    static int focusSerial;
+    static int scPid; // @flight-only
     static bool HasPublisher(){
         try{using(var map=MemoryMappedFile.OpenExisting(MapName,MemoryMappedFileRights.Read)){return true;}}
         catch{return false;}
@@ -59,7 +60,7 @@ public static class MeridianFrames {
         try {
             using(Process p=Process.GetProcessById(pid)){
                 string exe=p.ProcessName.ToLowerInvariant();
-                scPid=(exe=="starcitizen")?pid:0;
+                scPid=(exe=="starcitizen")?pid:0; // @flight-only
                 switch(exe){
                     case "meridian":case "explorer":case "shellexperiencehost":case "dwm":
                     case "powershell":case "pwsh":case "windowsterminal":case "taskmgr":
@@ -328,7 +329,8 @@ public static class MeridianFrames {
                     Console.WriteLine("{\"gameFps\":"+Value(b,0)+",\"frameMs\":"+Value(b,1)+",\"lowFps\":"+Value(b,2)+
                         ",\"source\":\""+source+"\",\"available\":"+(ok?"true":"false")+
                         ",\"clock\":"+F(clockMHz)+",\"gpu\":"+F(load)+
-                        ",\"sc\":"+(pid>0&&pid==scPid?"true":"false")+",\"focus\":"+focusSerial.ToString(Inv)+
+                        ",\"sc\":"+(pid>0&&pid==scPid?"true":"false")+ // @flight-only
+                        ",\"focus\":"+focusSerial.ToString(Inv)+
                         ",\"state\":\""+traceState+"\"}");
                 }
                 step++;Thread.Sleep(240);

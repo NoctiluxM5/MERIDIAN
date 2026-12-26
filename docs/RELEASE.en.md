@@ -21,19 +21,25 @@ Use the [1.4.2 Windows x64 base](https://github.com/NoctiluxM5/MERIDIAN/releases
 ```sh
 python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --preview
 python tools/verify.py dist/MERIDIAN-1.6.0-dev-PREVIEW-win-x64.zip
+python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --preview --edition performance
+python tools/verify.py dist/MERIDIAN-Performance-1.6.0-dev-PREVIEW-win-x64.zip --edition performance
 ```
 
 Use `--preview` for X.Y.Z-dev and omit it for X.Y.Z. The builder compiles MERIDIAN.exe with the app version, prerelease flag and matching manifest. Keep the launcher at the root beside runtime and Tools.
 
-The builder pins 1,242 runtime files plus 30 mobile dependency files. It checks each digest, copies the current application and documentation, removes developer scripts from the portable package metadata and writes `INTEGRITY-SHA256.txt`. Choose a fresh output path with `--out` for subsequent builds. A runtime upgrade requires a review of the two pin lists and the workflow base hash. The builder does not compile Electron or the optional sensor bridge.
+The full product pins 1,242 runtime files plus 30 mobile dependency files. It checks each digest, copies the current application and documentation, removes developer scripts from the portable package metadata and writes `INTEGRITY-SHA256.txt`. Choose a fresh output path with `--out` for subsequent builds. A runtime upgrade requires a review of the two pin lists and the workflow base hash. The builder does not compile Electron or the optional sensor bridge.
 
-Extract the verified ZIP to a new directory. To test that exact app, set `MERIDIAN_TEST_APP` to the absolute path of the extracted `runtime/resources/app`, then run `npm --prefix app test` at the **source root**. On Windows, `Tools/Check-Startup.cmd` checks local files and shows permissions. Keep diagnostics private.
+**MERIDIAN** includes flight instruments, game telemetry and system monitoring. **MERIDIAN Performance** includes the standby clock, local performance monitoring and the system demo. Both support desktop, secondary screens, mobile pairing, themes and Windows login. Extract each to a different folder and start its own `MERIDIAN.exe`. Preferences and pairing records are independent.
+
+The Performance allowlist in `tools/editions.py` includes 71 pinned runtime files, 30 mobile dependency files and five Tools scripts. It excludes gRPC, game providers, credentials UI, sky data and fleet assets. Shared code uses `// @flight-only` for one line or paired `// @flight` and `// @endflight` boundaries. Test that extracted app with `node tools/test-performance.cjs "<folder>/runtime/resources/app"`.
+
+Extract the full ZIP to a new directory. To test that exact app, set `MERIDIAN_TEST_APP` to the absolute path of the extracted `runtime/resources/app`, then run `npm --prefix app test` at the **source root**. On Windows, `Tools/Check-Startup.cmd` checks local files and shows permissions. Keep diagnostics private.
 
 ## GitHub Actions
 
-**MERIDIAN release preview** accepts the version without a leading v. The app version and both lockfile values must agree. Use a branch for X.Y.Z-dev. Tags must be stable `vX.Y.Z`. Windows and Linux run the regression suite before assembly. The Windows runner tests the extracted build, checks the Win32 metadata and file hashes, launches setup and LIVE via the root EXE and opens DEMO via Tools. The workflow checks the source ZIP's commit, path list and CRC, and reports both SHA-256 values. Its optional preview artifact lasts three days. The reusable workflow returns `live_sha256` and `source_sha256` and has read-only repository access. Publishing is a separate operation.
+**MERIDIAN release preview** accepts the version without a leading v. The app version and both lockfile values must agree. Use a branch for X.Y.Z-dev. Tags must be stable `vX.Y.Z`. Windows and Linux run the regression suite before assembly. The Windows runner tests the extracted build, checks the Win32 metadata and file hashes, launches setup and LIVE via the root EXE and opens DEMO via Tools. The workflow checks the source ZIP's commit, path list and CRC, and reports all three SHA-256 values. Its optional preview artifact lasts three days. The reusable workflow returns `live_sha256`, `performance_sha256` and `source_sha256` and has read-only repository access. Publishing is a separate operation.
 
-For a release, verify the tag target and the two uploaded asset digests. A source snapshot should come only from the reviewed Git tree. Exclude credentials, pairing information, profiles, logs, raw telemetry, generated recordings and installed dependencies. Follow [SECURITY.md](../SECURITY.md) for private reporting.
+For a release, verify the tag target and the digests of all uploaded assets. A source snapshot should come only from the reviewed Git tree. Exclude credentials, pairing information, profiles, logs, raw telemetry, generated recordings and installed dependencies. Follow [SECURITY.md](../SECURITY.md) for private reporting.
 
 ## Display verification
 

@@ -2,6 +2,8 @@
 No installer, network, signing key, game installation or local profile is used.
 """
 import argparse
+from editions import (DEFAULT, PERFORMANCE, PRODUCTS, PERF_DOCS, PERF_ENTRIES, PERF_PATTERNS,
+                      PERF_TOOLS, performance_file)
 import hashlib
 import json
 import re
@@ -77,9 +79,25 @@ def portable_guide(data):
     text = text.replace('便携版已经包含运行环境和依赖。', '便携版已经包含运行环境和依赖。' + zh)
     return text.replace('Run the launchers on your gaming PC.', en).encode('utf8')
 
-def file_list():
-    yield from (('Tools/'+f,ROOT/'launch'/f) for f in LAUNCHERS)
-    yield from ((target,ROOT/src) for src,target in DOCS.items())
+def label(edition):
+    return LABEL.replace('MERIDIAN-', PRODUCTS[edition].replace(' ', '-')+'-', 1)
+
+def runtime(edition):
+    if edition == PERFORMANCE:
+        # The pinned Electron and sensor files are common. All base Node modules serve gRPC.
+        return {k:v for k,v in PIN.items() if not k.startswith(APP_DIR+'node_modules/')}
+    return PIN
+
+def launchers(edition):
+    return PERF_TOOLS if edition == PERFORMANCE else LAUNCHERS
+
+def file_list(edition=DEFAULT):
+    perf = edition == PERFORMANCE
+    if perf:
+        for target,src in PERF_ENTRIES.items():
+            yield APP_DIR+'src/renderer/v5/'+target,APP/'performance'/src
+    yield from (('Tools/'+f,ROOT/'launch'/f) for f in launchers(edition))
+    yield from ((target,ROOT/src) for src,target in (PERF_DOCS if perf else DOCS).items())
     for name,h in sorted(EXTRAS.items()):
         item=APP/name
         prefix='/'.join(PurePosixPath(name).parts[:2])
@@ -88,7 +106,7 @@ def file_list():
                 not item.is_file() or digest(item.read_bytes())!=h):
             raise ValueError('Missing or modified mobile dependency, run npm ci in app: '+name)
         yield APP_DIR+name,item
-    for pat in PATTERNS:
+    for pat in PERF_PATTERNS if perf else PATTERNS:
         matches = sorted(APP.glob(pat), key=Path.as_posix)
         if not matches:
             raise ValueError(f'Empty pattern {pat}')
@@ -101,12 +119,26 @@ def file_list():
             raise ValueError(f'Not a local sensor notice file {src}')
         yield SENSOR_LICENSE_DIR + src.name, src
 
-def build_launcher():
+def shipped_bytes(name,path,edition=DEFAULT):
+    data=path.read_bytes()
+    if name == APP_DIR + 'package.json':
+        data = portable_package(data)
+    elif name.endswith('.cmd'):
+        data=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
+    elif not name.startswith(APP_DIR+'node_modules/') and path.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
+        data=data.replace(b'\r\n',b'\n')
+    if edition == PERFORMANCE:
+        data=performance_file(name.removeprefix(APP_DIR),data,VERSION)
+    elif name.startswith(('START-HERE', 'FEATURE-GUIDE')):
+        data=portable_guide(data)
+    return data
+
+def build_launcher(edition=DEFAULT):
     """Compile only the tracked Win64 bootstrap, never an existing local executable."""
     with tempfile.TemporaryDirectory() as tmp:
-        return compile_launcher(Path(tmp), VERSION)
+        return compile_launcher(Path(tmp), VERSION, PRODUCTS[edition])
 
-def assemble(base, dest, preview=False):
+def assemble(base, dest, preview=False, edition=DEFAULT):
     if VERSION.endswith('-dev') != preview:
         raise ValueError('Development builds require --preview. Release builds must omit it.')
     if not base.is_file() or base.resolve()==dest.resolve():
@@ -132,35 +164,26 @@ def assemble(base, dest, preview=False):
                 continue
             if name and old['packages'].get(name,{}).get('version')!=record.get('version'):
                 raise ValueError(f'Runtime dependencies changed, refresh the runtime first: {name}')
-        bootstrap=build_launcher()
+        bootstrap=build_launcher(edition)
         with ZipFile(dest,'x',compression=ZIP_DEFLATED,compresslevel=6) as z:
             def add(name,data):
                 if name.lower() in checks or '\\' in name or ':' in name or name.startswith('/') or '..' in PurePosixPath(name).parts:
                     raise ValueError(f'Invalid or repeated entry {name}')
-                entry=ZipInfo(LABEL+'/'+name,(2026,12,23,0,0,0))
+                entry=ZipInfo(label(edition)+'/'+name,(2026,12,23,0,0,0))
                 entry.create_system=3
                 entry.external_attr=0o100644<<16
                 z.writestr(entry,data,compress_type=ZIP_DEFLATED,compresslevel=6)
                 checks[name.lower()]=f'{digest(data)}  {name}\n'
             add('MERIDIAN.exe',bootstrap)
-            for name,expected in sorted(PIN.items()):
+            for name,expected in sorted(runtime(edition).items()):
                 if not name.startswith('runtime/'):
                     raise ValueError('Invalid runtime pin')
                 data=original.read(prefix+(launcher if name==key else name))
                 if digest(data)!=expected:
                     raise ValueError(f'Base runtime mismatch for {name}')
                 add(name,data)
-            for name,path in file_list():
-                data=path.read_bytes()
-                if name == APP_DIR + 'package.json':
-                    data = portable_package(data)
-                elif name.endswith('.cmd'):
-                    data=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
-                elif not name.startswith(APP_DIR+'node_modules/') and path.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
-                    data=data.replace(b'\r\n',b'\n')
-                if name.startswith(('START-HERE', 'FEATURE-GUIDE')):
-                    data=portable_guide(data)
-                add(name,data)
+            for name,path in file_list(edition):
+                add(name,shipped_bytes(name,path,edition))
             add('INTEGRITY-SHA256.txt',''.join(checks[k] for k in sorted(checks)).encode())
     print(f'{dest}  {len(checks)} entries')
     print('SHA256',digest(dest.read_bytes()))
@@ -168,10 +191,11 @@ def assemble(base, dest, preview=False):
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('base',type=Path,help='Compatible MERIDIAN LIVE Windows x64 ZIP')
-    p.add_argument('--out',type=Path,default=ROOT/'dist'/(LABEL+'.zip'))
+    p.add_argument('--edition',choices=PRODUCTS,default=DEFAULT)
+    p.add_argument('--out',type=Path)
     p.add_argument('--preview',action='store_true',help='Local test archive for a development checkout only')
     args=p.parse_args()
     try:
-        assemble(args.base,args.out,args.preview)
+        assemble(args.base,args.out or ROOT/'dist'/(label(args.edition)+'.zip'),args.preview,args.edition)
     except FileExistsError:
         raise SystemExit('Output already exists. Choose a new --out filename.')
