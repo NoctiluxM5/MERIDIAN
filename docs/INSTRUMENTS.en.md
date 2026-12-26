@@ -1,4 +1,12 @@
-# MERIDIAN 1.5.0 LIVE · Instrument guide
+# MERIDIAN 1.6.0-dev PREVIEW · Instrument guide
+
+## Using the 1.6 preview
+
+- Double-click MERIDIAN.exe to open settings. Windows sign-in restores saved displays silently when enabled. Connection changes update the open panel without resetting pending choices.
+- Tap the mobile dashboard to open display options. Narrow screens place version and diagnostic information below the heading. Desktop and mobile themes remain independent.
+- Fire control follows the active loadout. Severe faults and low health replace the seat label. Missile alerts remain visible during a seat change on the same ship. SYNC means the display is waiting for new data.
+- REF marks a celestial reference time. ETA uses a live reading. EST. is an estimate after leaving a seat and cannot confirm arrival. Changing to a different identifiable vessel clears the previous destination and arrival message.
+- Timed contracts use the server UTC clock when available. Local planetary time does not determine a deadline.
 
 A live flight follows telemetry. The times below belong to the built-in demonstrations. Desktop and mobile demos may start at different times. In live mode both displays subscribe to the same flight.
 

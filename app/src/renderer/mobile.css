@@ -29,7 +29,8 @@ button{font:500 16px B,system-ui;color:#101113;background:#F5F4EF;cursor:pointer
 #actions{background:#090B0Dee;align-items:center;overflow:auto;justify-content:flex-start;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #options{width:min(100%,490px);margin:auto;text-align:left;animation:displayIn .24s cubic-bezier(.18,.8,.32,1)}
 #options header,#awake,#turn,footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#options header{border-bottom:1px solid #34393D;padding-bottom:13px}
+#options header{border-bottom:1px solid #34393D;padding-bottom:13px;flex-wrap:wrap;row-gap:5px}
+#options #build-info{max-width:100%;overflow-wrap:anywhere;letter-spacing:.12em;line-height:1.35}
 #options header span{color:#bac1c4;font:500 13px B,system-ui;letter-spacing:.28em}
 #options h2{font-size:clamp(19px,4.5vmin,23px);margin:0;font-weight:500;letter-spacing:.04em}
 #options button,#resume-awake{margin:0;min-height:44px;min-width:0;color:#f5f4ef;background:none;padding:0 6px;font-size:15px;white-space:nowrap}
@@ -105,7 +106,12 @@ html[data-theme=light] .hasHorizonTitle .horizonHeading{
 .horizonHeading path{stroke-dasharray:none;animation:none}
 
 #hint{width:100%;font-weight:600;line-height:1.2}
-#options #display-title{flex:1;min-width:0;font-weight:600;line-height:1.2}
+/* Keep the text and the light theme SVG at their natural heading width.
+   Long diagnostics can wrap without taking space away from the title. */
+#options #display-title{flex:0 0 auto;white-space:nowrap;font-weight:600;line-height:1.2}
+@media(max-width:520px){
+ #options #build-info{flex-basis:100%;letter-spacing:.08em}
+}
 html[data-theme=light] #hint .horizonHeading{width:100%;max-height:.87em}
 #options header>span,#theme-label,#orientation>span,#awake>span{font-weight:600}
 html[data-theme=light] :is(#options header>span,#theme-label,#orientation>span,#awake>span){font-weight:500}

@@ -268,3 +268,30 @@ test('portable | saving a mobile-only setup opens pairing, reopening settings ke
  assert.deepEqual(u.data(),{running:1,total:1,sampling:true});assert.equal(u.quit(),false);
  socket.close();await wait(()=>!host.active)
 });
+test('settings | open panel tracks mobile disconnect and resume without a second launch',async t=>{
+ const u=await fixture(t,login,performance,{saved:onlyPhone});
+ await u.second(manual);
+ const request={language:'en',theme:'dark',mode:'auto',desktop:false,mobile:true,target:'auto',steady:false};
+ assert.equal(await u.panel(u.windows()[0],'save',request),'ok');
+ await wait(()=>u.host()?.ticket());
+ const host=u.host();
+ const connect=async auth=>{
+  const ws=new WS(host.origin.replace('http:','ws:')+'/display',{origin:host.origin});
+  t.after(()=>ws.terminate());
+  await once(ws,'open');ws.send(JSON.stringify(auth));
+  const [raw]=await once(ws,'message');const [op,hello]=JSON.parse(raw);
+  assert.equal(op,'hello');return {ws,key:hello.key}
+ };
+ const first=await connect({pair:host.ticket().key});
+ u.windows().find(w=>w.file==='pair.html')?.close();
+ await u.second(manual);
+ const w=u.windows().find(w=>w.file==='setup.html'),changes=[];
+ assert.equal((await u.panel(w,'read')).paired,true);
+ w.webContents.send=(topic,value)=>{if(topic==='meridian-paired')changes.push(value)};
+ first.ws.close();await wait(()=>changes.length===1);
+ assert.deepEqual(changes,[false]);
+ const next=await connect({resume:first.key});await wait(()=>changes.length===2);
+ assert.deepEqual(changes,[false,true]);
+ assert.equal((await u.panel(w,'read')).paired,true);
+ next.ws.close();await wait(()=>!host.active);assert.deepEqual(changes,[false,true,false])
+});

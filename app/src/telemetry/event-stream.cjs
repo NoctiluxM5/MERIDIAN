@@ -1,21 +1,33 @@
 'use strict';
 // Reduce one-shot protobuf events before the desktop and mobile latest-frame buffers.
 // Preserve annunciator values. Presentation is decided by the active instrument.
+// Process-local counter only. A new connection or shard can reuse a sequence.
+// A pause in one continuous stream cannot.
+let sessionSerial=0;
 class EventStream {
  constructor(){this.epoch=0;this.serial=0;this.reset()}
  reset(){
-  this.epoch++;this.shard=null;this.last=-Infinity;this.seq=null;
+  this.session=++sessionSerial;this.shard=null;this.last=-Infinity;this.seq=null;
+  this.beginEpoch()
+ }
+ beginEpoch(){
+  this.epoch++;
   this.location='';this.phase=null;this.place='';this.recovery=null;this.zero=false;
  }
  push(m,raw,now){
   const shard=raw.game?.debug?.shardId;
   if(m.context.game!=='IN_GAME'){this.reset();return m}
-  if(now-this.last>=500||shard&&this.shard&&this.shard!==shard)this.reset();
-  if(shard)this.shard=shard;
-  m.context.epoch=this.epoch;
+  if(shard&&this.shard&&this.shard!==shard)this.reset();
   const seq=m.frameSeq;
   if(seq!=null&&this.seq!=null&&BigInt(seq)<=BigInt(this.seq))return null;
-  this.seq=seq;this.last=now;
+  // Never let a replay advance freshness, clear the last location or fire an
+  // event again. Only an accepted packet can start a new epoch after a gap.
+  if(this.last!==-Infinity&&now-this.last>=500)this.beginEpoch();
+  if(shard)this.shard=shard;
+  m.context.epoch=this.epoch;
+  m.context.session=this.session;
+  if(seq!=null)this.seq=seq;
+  this.last=now;
   const place=String(raw.actor?.state?.location?.hierarchy?.at(-1)?.displayName||'').trim().slice(0,70);
   const enter=(kind)=>{
    this.phase=kind;this.serial++;this.at=now;this.recovery=null;this.zero=false;

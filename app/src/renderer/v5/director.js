@@ -170,9 +170,14 @@ class AutoDirector {
       now-last.at<CFG.stale&&last.eta>=q.etaSeconds&&last.left>q.remainingM}
   }
   if(finite(q.etaSeconds)&&q.etaSeconds>=0){
+    // A fresh packet is not a new digit. Animate only an observed one-second
+    // decrease, starting at the fractional crossing. Zero settles immediately.
+    const seconds=Math.ceil(q.etaSeconds),prior=Math.ceil(r.eta);
+    if(seconds!==prior)r.etaRollAt=seconds>0&&prior===seconds+1&&now-r.etaAt<CFG.stale?
+      now-1000*(seconds-q.etaSeconds):null;
     if(q.etaSeconds>0&&finite(r.eta)&&r.eta>q.etaSeconds&&now-r.etaAt<CFG.stale)r.etaClosingAt=now;
-      if(finite(r.eta)&&q.etaSeconds>r.eta+.35)r.etaClosingAt=undefined;
-      r.eta=q.etaSeconds;r.etaAt=now;
+    if(finite(r.eta)&&q.etaSeconds>r.eta+.35)r.etaClosingAt=undefined;
+    r.eta=q.etaSeconds;r.etaAt=now;
     if(q.etaSeconds<=4.5){
       if(r.pulses==null)r.pulses=now;
       r.minETA=Math.min(r.minETA??4.5,q.etaSeconds);
@@ -192,7 +197,8 @@ class AutoDirector {
   if(!q.state&&target&&r.launched&&!r.silenced&&qtHull(m)===r.hull){
     this.exitCandidate={r,until:now+1000};return null;
   }
-  if(qtHull(m)!==r.hull||(r.replaced&&now-r.at<250))return reject;
+  if(qtHull(m)!==r.hull)return null;
+  if(r.replaced&&now-r.at<250)return reject;
   // The exit sample may already be pointing at the next marker. Only the
   // previous leg can prove arrival. Never use the new marker's measurements.
   if(q.state==='ALIGNING'||name&&target&&name!==target){
@@ -341,7 +347,19 @@ class AutoDirector {
      this.near=false;this.readyDial=false;this.gates={};
      this.readyStamp=-Infinity;this.page=m;this.dialAt=now
    } else {
-     // Hold a coherent last frame for a seat change, but discard any outgoing tint immediately.
+     // During seat debounce the previous instrument stays intact. Only the
+     // missile lamp can cross that boundary, and only on the same vehicle.
+     const armed=this.page?.flags?.hasVehicle&&m.flags?.hasVehicle&&
+       ['pilot','gunner','crew','surface'].includes(current)&&
+       ['pilot','gunner','crew','surface'].includes(want);
+     this.candidate.watchMissile=!!(armed&&!gap&&qtHull(m)&&qtHull(m)===qtHull(this.page));
+     if(this.candidate.watchMissile){
+       const incoming=isFault(x.lamps?.misl);
+       if(incoming!==this.alarms.includes('MISSILE')){
+         this.alarms=incoming?['MISSILE',...this.alarms]:this.alarms.filter(z=>z!=='MISSILE');
+         this.alarmAt=now
+       }
+     }
      this.cancel(now);return
    }
   }else this.candidate=null;
@@ -366,7 +384,13 @@ class AutoDirector {
   if(!vehicle||!m.flags?.hasVehicle||changed)this.proxBand=null;
   if(vehicle&&m.flags?.hasVehicle)this.proximity(lamps.prox,now);
   if(isPilot){
-    if(changed)this.resetDeck();
+    if(changed){
+      this.resetDeck();
+      this.lastAlign=null;this.readyDial=false;this.readyStamp=-Infinity;
+      delete this.gates.prep;delete this.gates.prepLost
+    }
+    // Arrival and interruption notices are leased to the hull that exited.
+    if(this.notice?.exitHull!=null&&this.notice.exitHull!==qtHull(m))this.cancel(now);
     this.deckState(m,now)
   }
   const dangers=[];
@@ -380,6 +404,9 @@ class AutoDirector {
   if(vehicle){
    for(const key of ['pwr','thr','shld','cool','qdrv','wpn','radr']){
     if(key==='shld'&&(m.flags?.shieldPowered===false||f.masterMode==='NAV'))continue;
+    // Crew stay on their own panels during travel. Treat the normal drive
+    // cutout just like the pilot tunnel without muting unrelated faults.
+    if(key==='thr'&&q.state==='TRAVELING'&&(this.home==='gunner'||this.home==='crew'))continue;
     if(isFault(lamps[key]))dangers.push(key.toUpperCase())
    }
   }
@@ -394,7 +421,7 @@ class AutoDirector {
   }
   if(isPilot){
     const nav=f.masterMode==='NAV'||x.op==='QUANTUM_NAVIGATION'||q.state==='ALIGNING';
-    const changes=finite(q.calibration)&&q.calibration>(prev?.quantum?.calibration??0)+.0001;
+    const changes=finite(q.calibration)&&q.calibration>(changed?0:prev?.quantum?.calibration??0)+.0001;
     if(changes||q.state==='ALIGNING')this.readyStamp=now;
     const locked=q.calibration>=.995&&q.spool>=.995&&qtName(q.dest);
     const hasTarget=q.state==='ALIGNING'||(q.state==='IDLE'&&(locked&&this.readyDial||q.calibration>0&&now-this.readyStamp<4000));

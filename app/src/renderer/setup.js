@@ -252,7 +252,15 @@ async function apply(demo){
  waiting=false;el('demo').disabled=el('launch').disabled=false
 }
 async function init(){
+ // Subscribe before the initial read. A disconnect during that IPC round
+ // trip must take precedence over the snapshot when the form opens.
+ let pendingPair;
+ api.onPaired?.(active=>{
+  if(!s){pendingPair=active;return}
+  s.paired=active;reflect()
+ });
  s=await api.read();if(!s?.displays)throw Error('No settings');
+ if(pendingPair!==undefined)s.paired=pendingPair;
  target=s.target;phoneOnly=!s.desktop;alsoMobile=s.desktop&&s.mobile;noFlash=s.steady;
  loginState(s.loginState);api.onLogin?.(state=>{if(s.loginState!==state)loginState(state)});
  el('autoStart').onchange=()=>{el('startupName').textContent=str('login');notice()};

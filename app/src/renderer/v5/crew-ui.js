@@ -997,6 +997,18 @@ function departFoot(foot,now,t){
    for(let i=0;i<4;i++)footSlot(foot.l,i,now,0)
  })
 }
+// The missile panel owns the corner while deployed. Live crew warnings
+// replace the seat title, leaving the weapon group and shield ring intact.
+function gunnerStatus(s,now){
+ const {v,extra}=s,a=extra.ann;
+ const vital=v.alarms.find(k=>/^(HP |HULL )/.test(k));
+ if(!v.stale&&vital){
+   const title=vital.replace(/^HP /,'LOW HEALTH   /   ').replace(/^HULL /,'LOW HULL   /   ');
+   StudioParts.warning(title,true,now-v.alarmAt*.001)
+ }else if(!v.stale&&a?.major&&!a.until){
+   StudioParts.warning(StudioParts.faultCaption(a),true,now-a.since*.001)
+ }else label('GUNNER',910,69,EC,'right',25,2.5)
+}
 function gunner(s,now,b,old){
  const {fc,gun}=b,m=s.v.model,w=m.weapons;
  const ev=fc.threat,q={incoming:(ev?.start??1e14)*.001,clear:(ev?.clear??1e14)*.001};
@@ -1024,7 +1036,7 @@ function gunner(s,now,b,old){
  if(t>1.18&&t<3.59)turretIntro(t,panel,m.ship);
  if(k>0)isolate(k,()=>{
    Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);pageTitle('FIRE CONTROL',101,69);
-   if(!alert)label('GUNNER',910,69,EC,'right',25,2.5);
+   if(!alert)gunnerStatus(s,now);
    guns(u,w,gun);bottomRule();
    const settings=[['FIRE MODE',w.staggered==null?'--':w.staggered?'STAGGERED':'COMBINED'],
      ['LIGHT AMP',w.night==null?'--':w.night?'ON':'OFF']];

@@ -154,6 +154,20 @@ function headerText(str,col=INK){
  rect(480,18,471,70,BG);
  type(str,910,69,25,col,'right',2.34,600,'B',421)
 }
+function faultCaption(a){
+ const full=a.keys.slice(0,2).map(k=>systemNames[k]).join('   /   ');
+ return full+(a.major&&a.keys.length===1?' FAULT':'')
+}
+function warning(caption,major,age,z=quiet?1:soft(age,0,.29)){
+ const w=min(376,metricWidth(caption,25,2.4,'B',600)),xx=910-w-31;
+ if(major){
+   const flash=quiet||noFlash?0:bell(age-.43,.119)+.68*bell(age-.86,.12);
+   shape('M0 -13 L14 11 L-14 11 Z',xx,59,1+.14*flash,ORA,2.8);
+   ln(xx,54,xx,61,ORA,2.4);dot(xx,65,1.6,ORA);
+   rect(910-w*z,82,w*z,2.2,color(COPPER,ORA,.35+.56*flash))
+ }else for(let j of [-1,1])ln(xx+j*7-4,70,xx+j*7+4,49,GOLD,4.3);
+ type(caption,910,69,25,major?ORA:GOLD,'right',2.4,600,'B',376)
+}
 function fault(s,t){
  const x=s.extra,a=x.ann,ms=t*1000,m=s.v.model;
  const {alarms}=s.v;
@@ -177,7 +191,6 @@ function fault(s,t){
  }
  if(!a||s.key==='clock')return;
  let age=(ms-a.since)/1000,z=quiet?1:soft(age,0,.29),back=a.until&&!quiet?soft(ms,a.until-300,a.until):0;
- const full=a.keys.slice(0,2).map(k=>systemNames[k]).join('   /   ');
  const exit=quiet?1:soft(age,1.44,1.87);
  if(!a.major&&s.key==='tunnel'&&(s.v.cue||s.extra.qFuel))return;
  const normal=()=>{
@@ -189,17 +202,7 @@ function fault(s,t){
    for(let j of [-1,1])ln(515+j*6-4,70,515+j*6+4,49,ORA,4);
    ln(545,48,545,71,HAIR,1.8)
  };
- const name=()=>{
-   const caption=full+(a.major&&a.keys.length===1?' FAULT':'');
-   const w=min(376,metricWidth(caption,25,2.4,'B',600)),xx=910-w-31;
-   if(a.major){
-     const flash=quiet?0:bell(age-.43,.119)+.68*bell(age-.86,.12);
-     shape('M0 -13 L14 11 L-14 11 Z',xx,59,1+.14*flash,ORA,2.8);
-     ln(xx,54,xx,61,ORA,2.4);dot(xx,65,1.6,ORA);
-     rect(910-w*z,82,w*z,2.2,color(COPPER,ORA,.35+.56*flash))
-   }else for(let j of [-1,1])ln(xx+j*7-4,70,xx+j*7+4,49,GOLD,4.3);
-   type(caption,910,69,25,a.major?ORA:GOLD,'right',2.4,600,'B',376)
- };
+ const name=()=>warning(faultCaption(a),a.major,age,z);
  // The left subtitle starts at 277. Only the compact code actually
  // needs this area. Reveal the underlying subtitle as that code exits.
  const compact=!a.major&&(back?exit>=.5:exit>0);
@@ -437,7 +440,7 @@ function altitude(s,t){
  rect(35,480,235,125,BG);
  cutover(k,()=>footSlot(was,0,t,0),()=>footSlot(s.l,0,t,0),0,48,[35,481,233,120])
 }
-StudioParts={titleBar,dial,word,connection,fault};
+StudioParts={titleBar,dial,word,connection,fault,warning,faultCaption};
 const layers={fuel,mission:contract};
 stage=function instrumentStage(h,t){
  const s=h.current,x=s.extra,v=s.v;

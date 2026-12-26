@@ -135,7 +135,8 @@ class Briefing {
      return bar?.level===level?bar:{level,from:bar?.level??level,at:now}
     });
     if(this.gun.night!==w.night){this.gun.nightAt=this.gun.night==null?-Infinity:now;this.gun.night=w.night}
-    if(cues.instrument.threat||cues.instrument.hit||cues.instrument.quad)this.gun.interrupted=true;
+    if(cues.instrument.threat||cues.instrument.hit||cues.instrument.quad||
+       criticalAlertsBy(v.alarms)||cues.ann?.major)this.gun.interrupted=true;
     if(!this.gun.plan&&typeof Fleet!=='undefined'&&now-this.gun.entered<460)this.gun.plan=Fleet.lookup(m.ship)?.top;
   }else this.gun=null;
   if(threat||overlay||this.life||this.risk||now-this.clear<690||(v.arrivalBlocked&&v.home!=='eva')||m.context.menuOpen||

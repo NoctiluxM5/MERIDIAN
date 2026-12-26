@@ -1,5 +1,13 @@
 # MERIDIAN 更新记录 · Changelog
 
+## 1.6.0-dev · 测试版 / Preview
+
+- 双击 MERIDIAN.exe 打开设置，Windows 登录时静默恢复。支持独立性能仪表、手机配对、自动重连和到达动画诊断。设置窗口会跟随设备实际连接状态更新。
+- 火控按实际炮组、供电和就绪状态显示。炮手和乘员可以查看量子时间，确认离席后以 EST. 标示估算。当地时间让位于重要提醒，只有天体参考时间带 REF。
+- 修复重复帧引发的短时误切页与事件重播、换座时漏报导弹、炮手页严重故障和低血量提示缺失。修正整秒倒计时、换船旧目标残留和限时合约判断。修复手机竖屏设置标题与版本文字重叠。
+- The portable launcher opens settings on demand and restores saved displays silently at sign-in. Device status now follows active sessions. The flight edition adds loadout-aware gunner displays, crew travel estimates and a local clock that yields to alerts.
+- This preview fixes duplicate events, transient page resets, missing crew warnings, integer ETA animation, stale travel details after vessel changes, timed contract expiry and narrow mobile settings headers.
+
 ## 1.5.0 LIVE · HORIZON
 
 - 新增 Horizon Light 浅色仪表。桌面托盘和移动端显示选项可独立切换和保存主题，默认沿用深色。

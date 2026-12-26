@@ -70,7 +70,7 @@ const JourneyStrip=(()=>{
   if(t<prevTime){blocked=-Infinity;position=null}
   prevTime=t;
   if(!v.model||v.stale||v.cabin||v.notice||s.overlay||s.horizon||b?.risk||b?.life||b?.contract||
-     v.proxBand||criticalAlertsBy(v.alarms)||v.alarms.length&&!b?.gun&&!v.crewQt||(e?.ann?.major&&!b?.gun)||e?.layer||e?.qFuel||e?.rim||
+     v.proxBand||criticalAlertsBy(v.alarms)||v.alarms.length&&!b?.gun&&!v.crewQt||e?.ann?.major||e?.layer||e?.qFuel||e?.rim||
      b?.fc?.threat||b?.fc?.hit||b?.fc?.quad||s.boost?.held||s.boost?.lock>.12||
      e?.flight?.faces?.some(f=>f.broken||f.regen!=null)||
      v.cue!=null||['clock','planet','ended','health','hull','hit','missile','contact','mission'].includes(s.key)||

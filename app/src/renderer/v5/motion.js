@@ -211,24 +211,35 @@ class Motion {
  }
  step(m,now){
    const b=this.router;
-   const age=now-b.last,seat=b.page;
-   // Preserve the layout only. Epoch changes still invalidate the route, alarms,
-   // motion model and ETA. Duplicate packets never extend the hold window.
-   const resume=m&&age>=CFG.stale&&age<CFG.gunHold&&b.home==='gunner'&&this.brief.gun&&
-      m.context?.game==='IN_GAME'&&b.desired(m)==='gunner'&&qtHull(m)&&qtHull(m)===qtHull(seat)&&
+   const age=now-b.last,seat=b.page,prior=this.lastPacket;
+   const switched=m?.context?.session!=null&&prior?.context?.session!=null&&
+      m.context.session!==prior.context.session;
+   // Legacy recordings may carry a new epoch on an identical packet. Do not
+   // refresh the link or reset the page before the next distinct sequence.
+   // A real reconnect or shard change has its own session counter.
+   if(!switched&&m?.source==='live'&&m.context?.game==='IN_GAME'&&
+      prior?.context?.game==='IN_GAME'&&b.seq!=null&&(m.frameSeq??m.timestamp)===b.seq)m=null;
+   const short=m&&!switched&&age>=CFG.stale&&age<CFG.gunHold&&m.context?.game==='IN_GAME';
+   // The same on-foot position may still be awaiting its second distinct
+   // sample. Keep only the layout, never stale alarms, life events or ETA.
+   const foot=short&&prior?.context?.motion==='ON_FOOT'&&m.context.motion==='ON_FOOT'&&
+      (b.home==='foot'||b.home==='standby'&&b.candidate?.id==='foot')&&
+      prior.context.role===m.context.role&&!prior.context.menuOpen&&!m.context.menuOpen&&
+      prior.nav?.system===m.nav?.system&&!prior.life&&!m.life;
+   const resume=short&&b.home==='gunner'&&this.brief.gun&&
+      b.desired(m)==='gunner'&&qtHull(m)&&qtHull(m)===qtHull(seat)&&
       m.context.motion===seat.context.motion&&m.context.role===seat.context.role&&
       m.context.op===seat.context.op&&m.context.turret===seat.context.turret&&
       m.nav?.system===seat.nav?.system&&!m.life&&!seat.life;
-   if(resume&&b.seq!=null&&(m.frameSeq??m.timestamp)===b.seq)m=null;
-   if(m&&m.context?.epoch!=null&&this.epoch!==m.context.epoch){
-     if(this.epoch!=null){b.reset();this.clear();this.cues.reset();this.brief.reset()}
-     if(resume){b.last=now-age;b.home='gunner';b.since=now}
+   if(m&&(switched||m.context?.epoch!=null&&this.epoch!==m.context.epoch)){
+     if(this.epoch!=null||switched){b.reset();this.clear();this.cues.reset();this.brief.reset()}
+     if(foot||resume){b.last=now-age;b.home=foot?'foot':'gunner';b.since=now}
      this.epoch=m.context.epoch;
    }
    const last=b.last,seq=b.seq;b.ingest(m,now);
    const incoming=!!m&&b.last===now&&(last!==now||seq!==b.seq);
-   if(!m&&b.last===-Infinity)this.brief.reset();
-   if(incoming)this.brief.ingest(m,now);
+   if(!m&&b.last===-Infinity){this.lastPacket=null;this.brief.reset()}
+   if(incoming){this.lastPacket=m;this.brief.ingest(m,now)}
    // A candidate can bounce back within 300 ms. Keep the last accepted
    // instrument during that window. AdaptivePilot itself expires at 500 ms.
    if(incoming&&b.candidate)this.brief.contract.cue=this.brief.contract.finish=null;
@@ -299,7 +310,8 @@ class Motion {
        return Number.isFinite(n)&&Number.isFinite(front[i])&&delta>0&&(n===0||delta+partial+1e-6>=CFG.drop)
      }))this.overlay=null
    }
-   this.cues.observe(v,now,accepted,key,this.overlay);
+   const changingSeat=incoming&&b.candidate?.watchMissile;
+   this.cues.observe(v,now,accepted,key,this.overlay,changingSeat?m:null);
    if(this.adaptive?.current?.risk){
      this.cues.clutch=null;
      const ctl=this.cues.instrument;
@@ -354,6 +366,9 @@ class Motion {
         model?.life||this.adaptive?.current?.risk||ctl.threat||this.horizon?.active||
         v.home!=='foot'&&(model?.ship?.code||model?.ship?.name)!==
          (prior.v.model.ship?.code||prior.v.model.ship?.name))this.previous=null
+   }
+   if(accepted&&old?.flags?.hasVehicle&&model?.flags?.hasVehicle&&qtHull(old)!==qtHull(model)){
+     this.previous=null;this.presented=null;this.header=null
    }
    this.prevView=v;this.prevModel=model;this.lastThrust=this.thrust.sample(now);this.lastG=this.g;
    if(now-this.started>=this.dur)this.previous=null

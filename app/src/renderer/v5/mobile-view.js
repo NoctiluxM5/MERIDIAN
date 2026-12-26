@@ -20,7 +20,7 @@ const MobileView=(()=>{
  let W=1300,H=600,X=650,Y=300,LEFT=85,RIGHT=1215,ratio=2.1667;
  let dirty=true,portrait=false,tall=false,turn=0,wd,ht,ox,oy,scale,sep=null;
  let modeTracker=new MeridianMasterModes.Tracker(); // @flight-only
- let sizeInfo={},fadeFrom=null,was='',start=-1;
+ let sizeInfo={},fadeFrom=null,was='',start=-1,paintedHull='';
  // A layout crossfade holds pixels from the previous palette. Discard only that snapshot.
  DisplayTheme.watch(()=>{fadeFrom=null;was=''});
  const signal=()=>{dirty=true};
@@ -429,10 +429,10 @@ function quantum(s,t,previous){
    isolate(alpha,()=>{
     dot(x,283,186,BG);arc(x,283,187,0,TAU,MID,1.7);
     type(shorten(r?.dest||q.dest||'IN TRANSIT',22).toUpperCase(),x,202,24,METAL,'center',2.5,600,'B',284);
-    const n=Math.ceil(eta||0),slide=cl((n-eta+(t*1000-(r?.etaAt??0))/1000)/.185);
+    const n=Math.ceil(eta||0),slide=qtEtaPhase(r,t*1000);
     if(finite(eta)&&n>=5999){
      const str=clockLabel(n),a=min(76,29600/numw(str,100,9.5));nums(str,x,283-a*.5,a,INK,'center',9.8,9.5,SIGNAL)
-    }else if(finite(eta))roll(clockLabel(n+1),clockLabel(n),quiet?1:slide,x-numw('00:00',84,9.5)/2,240,84,INK,9.8,9.5,SIGNAL,true);
+    }else if(finite(eta))roll(clockLabel(n+1),clockLabel(n),slide,x-numw('00:00',84,9.5)/2,240,84,INK,9.8,9.5,SIGNAL,true);
     else nums('--:--',x,240,84,MID,'center');
     if(cue)arrivalText(x,388,cue.eta,cue.hot);
     else etaCaption(s,t,x,388)
@@ -879,6 +879,10 @@ let terrainWasVisible=false;
 function draw(h,t,ms){
  if(dirty)geometry();
  const s=h.current,v=s.v,e=s.extra?.layer,nav=modeTracker.sample(h,t);
+ // A canvas snapshot can outlive Motion's history. Never blend two ships.
+ const hull=qtHull(v.model);
+ if(hull&&paintedHull&&hull!==paintedHull){fadeFrom=null;was=''}
+ paintedHull=hull;
  const plain=!s.overlay&&!v.stale&&!s.extra?.ann&&!v.alarms?.length;
  let layout='classic';
  if(s.key==='clock')layout='clock';

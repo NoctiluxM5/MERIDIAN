@@ -32,7 +32,7 @@ const arg=(argv,k)=>argv.includes('--'+k);
 // The Windows login entry uses BOTH flags. Only a manual request opens setup.
 const atLogin=arg(process.argv,'meridian-login');
 const manualLaunch=!atLogin&&arg(process.argv,'meridian-launcher');
-let preferred='auto',steady=false,desktop=true,mobile=false;
+let preferred='auto',steady=false,desktop=true,mobile=false,lastPaired=false;
 let adapter='',choices=[],pairWindow,bridge,lanError='',epoch=0,closeTimer,expiryTimer,standbyTimer,minimized=false;
 let fleet=!performanceOnly&&arg(process.argv,'fleet'),horizon=!performanceOnly&&arg(process.argv,'horizon');
 let tour=!performanceOnly&&arg(process.argv,'tour');
@@ -186,6 +186,12 @@ function monitorHardware(){
 }
 function sync(){
  if(closing)return;
+ // Update the open settings panel on session changes only. No connection
+ // details leave the main process and unsaved settings stay in the renderer.
+ const paired=!!bridge?.active;
+ if(paired!==lastPaired){
+  lastPaired=paired;panelSend('meridian-paired',paired)
+ }
  // @flight
  review?.visible(!!((localVisible()&&loaded)||bridge?.active));
  if(!needed()||demo||suite==='system'){
