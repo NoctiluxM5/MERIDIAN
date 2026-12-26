@@ -2,6 +2,7 @@
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('telemetrySettings',{
  platform:process.platform,
+ available:()=>ipcRenderer.invoke('v5-setting','available'),
  save:key=>ipcRenderer.invoke('v5-setting','save',key),
  clear:()=>ipcRenderer.invoke('v5-setting','clear')
 });

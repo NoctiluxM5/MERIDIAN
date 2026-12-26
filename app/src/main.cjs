@@ -8,14 +8,10 @@ const trayLabels=require('./tray-labels.cjs');
 const {physical,pick,layout,checkViewport}=require('./displays.cjs');
 const name='MERIDIAN 1.6.0-dev',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 const linux=process.platform==='linux',windowIcon=path.join(root,'assets',linux?'icon.png':'icon.ico');
-function storageReady(){
- if(!safeStorage.isEncryptionAvailable())return false;
- // Linux without a keyring falls back to basic_text, which is not real encryption.
- return !linux||typeof safeStorage.getSelectedStorageBackend!=='function'||!['basic_text','unknown'].includes(safeStorage.getSelectedStorageBackend())
-}
+const {storageReady}=require('./telemetry-storage.cjs');
 app.setName(name);
 const appId='Meridian.FlightInstruments.Desktop';
-app.setAppUserModelId(appId);
+if(!linux)app.setAppUserModelId(appId);
 const autoStart=require('./auto-start.cjs').createAutoStart(app,process,appId);
 const profile=require('./profile.cjs').profileLocation(app.getPath('appData'));
 fs.mkdirSync(profile,{recursive:true});
@@ -154,9 +150,14 @@ function publish(kind){
 }
 function secret(){
  try{
-  if(fs.existsSync(secretFile)&&storageReady())return safeStorage.decryptString(fs.readFileSync(secretFile)).trim()
+  if(fs.existsSync(secretFile)&&storageReady(safeStorage))return safeStorage.decryptString(fs.readFileSync(secretFile)).trim()
  }catch{log('Cannot load local encrypted telemetry setting.')}
  return ''
+}
+function connectionState(){
+ const savedKey=fs.existsSync(secretFile);
+ const configured=savedKey&&(!linux||!!secret());
+ return {configured,locked:savedKey&&!configured}
 }
 function localVisible(){return desktop&&!hidden&&!minimized&&alive(win)}
 function needed(){return !closing&&(localVisible()||!!bridge?.active)}
@@ -340,7 +341,7 @@ function pair(){
  w.loadFile(path.join(ui,'pair.html')).then(()=>{
   if(w!==pairWindow||!alive(w))return;
   pushPair();w.show();w.focus();bindPhone(bridge?.net?.address)
- }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,'Cannot open pairing. Extract the entire ZIP first.')}})
+ }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,linux?'Pairing files missing. Check the source checkout.':'Cannot open pairing. Extract the entire ZIP first.')}})
 }
 function setPhone(value){
  mobile=value;
@@ -430,7 +431,7 @@ function updateTray(){
   {label:subtitle(text),enabled:false},
   {type:'separator'},
   {label:zh?'仪表设置…':'Dashboard settings…',click:ensurePanel},
-  startupMenu(zh),
+  ...(linux?[]:[startupMenu(zh)]),
   {type:'separator'},
   {label:text.desktop,type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
   {label:text.phone+(bridge?.active?text.connected:''),type:'checkbox',checked:mobile,click:()=>{setPhone(!mobile);persist()}},
@@ -568,7 +569,7 @@ function place(force=false){
    if(review&&!hidden)showReview(review.snapshot());
    send('control',{visible:localVisible(),steady});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
- }).catch(()=>{if(!closing&&!recovering&&w===win){dialog.showErrorBox(name,'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
+ }).catch(()=>{if(!closing&&!recovering&&w===win){dialog.showErrorBox(name,linux?'Dashboard files missing. Check the source checkout.':'Dashboard files missing. Extract the entire ZIP before starting.');app.quit()}})
 }
 // The portable entry point has its own first-run UI. Direct, legacy and demo
 // launches keep using the previous dispatch rules.
@@ -609,7 +610,7 @@ function ensurePanel(){
  });
  const fail=()=>{
    if(closing||panel!==w)return;
-   dialog.showErrorBox(name,'Setup could not start. Extract the whole ZIP or run Tools / Start-Full.cmd.\n请完整解压压缩包，或使用 Tools 文件夹中的 Start-Full.cmd。');
+   dialog.showErrorBox(name,linux?'Setup files missing. Check the source checkout.\n请检查源码目录是否完整。':'Setup could not start. Extract the whole ZIP or run Tools / Start-Full.cmd.\n请完整解压压缩包，或使用 Tools 文件夹中的 Start-Full.cmd。');
    if(alive(w))w.destroy()
  };
  w.webContents.on('render-process-gone',fail);
@@ -668,13 +669,13 @@ async function panelRequest(event,action,value){
  if(action==='read')return {
    first:firstRun,loginState:autoStart.read(true),lang:defaultLanguage(),theme:desktopTheme(),mode:pin&&suite!=='sc'?(suite==='auto'?'pin':'pure'):suite,
    target:preferred,desktop:desktop||!mobile,mobile,steady,displays:displayOptions(),
-   configured:fs.existsSync(secretFile),paired:!!bridge?.active,demo
+   ...connectionState(),linux,paired:!!bridge?.active,demo
  };
  if(action==='telemetry'){
    configure(value==='zh-CN'?'zh-CN':'en');return 'ok'
  }
  if(action==='tools'){
-   try{return (await shell.openPath(path.resolve(root,'..','..','..','Tools')))?'unavailable':'ok'}catch{return 'unavailable'}
+   try{return (await shell.openPath(linux?profile:path.resolve(root,'..','..','..','Tools')))?'unavailable':'ok'}catch{return 'unavailable'}
  }
  if(action!=='save'&&action!=='demo')return 'denied';
  const next=portable.accepted(value,displayOptions(),preferred);
@@ -751,14 +752,15 @@ else{
   ipcMain.handle('v5-setting',(e,action,key)=>{
     if(!alive(settings)||e.sender!==settings.webContents||!e.senderFrame||e.senderFrame.parent!==null)return 'denied';
     try{
+      if(action==='available')return storageReady(safeStorage);
       if(action==='clear'){if(fs.existsSync(secretFile))fs.unlinkSync(secretFile)}
       else if(action==='save'){
         if(typeof key!=='string'||!key.trim()||key.trim().length>128||/[^\x20-\x7e]/.test(key.trim()))return 'invalid';
-        if(!storageReady())return 'storage';
+        if(!storageReady(safeStorage))return 'storage';
         const temp=secretFile+'.tmp';
         fs.writeFileSync(temp,safeStorage.encryptString(key.trim()),{mode:0o600});fs.renameSync(temp,secretFile)
       }else return 'denied';
-      panelSend('meridian-connection',{configured:action==='save'});
+      panelSend('meridian-connection',connectionState());
       if(!firstRun)restartLink();return 'ok'
     }catch{log('local setting failed');return 'storage'}
   });
@@ -789,5 +791,5 @@ else{
   sync();
   if(!desktop&&!mobile&&!arg(process.argv,'configure'))tray.displayBalloon?.({title:name,content:'Both outputs are off. Right-click the tray icon to enable a display.',noSound:true});
   if(arg(process.argv,'configure'))configure()
- }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,'Startup failed. Extract the full ZIP and check the local log.\n'+String(err.message).slice(0,200));app.exit(1)})
+ }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,(linux?'Startup failed. Check the local log.\n':'Startup failed. Extract the full ZIP and check the local log.\n')+String(err.message).slice(0,200));app.exit(1)})
 }

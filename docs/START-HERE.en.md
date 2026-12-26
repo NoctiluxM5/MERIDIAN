@@ -1,3 +1,26 @@
+# MERIDIAN 1.6 · Development preview
+
+On Windows, extract the entire preview to a writable folder and open `MERIDIAN.exe`. Keep `runtime` and `Tools` next to it. All optional CMD launchers are inside `Tools`. Use **Save & demo** to try the dashboard without running the game. Quit any other copy first.
+
+## Linux notes
+
+Run from the repository root with Node.js 24 and a native Linux Electron 45.8.2. Quit any running copy first. Set `MERIDIAN_ELECTRON` to the executable if it is not on PATH.
+
+```sh
+npm --prefix app ci --ignore-scripts
+./launch/linux/meridian.sh
+```
+
+- No arguments opens setup on first launch and restores saved preferences later. Launch again to reopen settings. For a direct demo run `./launch/linux/meridian.sh --demo --full-demo --windowed`. Explicit `--live` bypasses setup.
+- MERIDIAN runs natively. For Star Citizen under Wine or Proton, enable Game Telemetry. The app looks for `attributes.xml` in common Wine, Lutris, Bottles and Steam prefixes. For a custom library, set `SC_TELEMETRY_PROFILE_ROOT` to the game channel directory containing the user folder. The connection stays on `127.0.0.1:2942`.
+- Automatic detection works without a keyring. Saving manually requires an unlocked GNOME Keyring or KWallet backend. Use a sandbox-enabled Electron installation. If startup fails, check your distribution’s Electron and AppArmor configuration.
+- CPU load and memory come from the OS. NVIDIA metrics require `nvidia-smi`. The 1.6 performance view can show fresh game-reported FPS and server FPS while in game, even when tabbed out. It cannot measure other Linux applications, 1% lows, CPU temperature or CPU power. Windows login startup and SensorBridge are Windows-only.
+- Use a trusted LAN for mobile pairing. Omit addresses, codes, logs, passphrases and raw telemetry from public reports.
+
+## Previous Windows guide
+
+The following instructions describe the 1.5 stable layout.
+
 # MERIDIAN 1.5.0 LIVE · Quick start
 
 **Windows x64 · Second monitor, phone or tablet**
@@ -50,7 +73,3 @@ Both start in **Dark**. On Windows, right-click the tray icon and open **Desktop
 | Browser cannot connect | Check the network adapter, guest or client isolation and private firewall rules. Request a fresh pairing code on the PC. |
 
 For more detail see `FEATURE-GUIDE.en.md` in the portable folder or `docs/INSTRUMENTS.en.md` in the source. To roll back, quit from the tray and launch the previous copy from its own folder.
-
-## Linux notes
-
-From a source checkout, run `./launch/linux/meridian.sh --live` with a native Linux Electron 45.8.2 binary on `PATH`, or set `MERIDIAN_ELECTRON=/path/to/electron`. MERIDIAN does not need Wine. When Star Citizen runs under Wine or Proton, MERIDIAN discovers `attributes.xml` in common prefixes and connects to `127.0.0.1:2942`. NVIDIA GPU readings use `nvidia-smi` when available (`PATH`, `/usr/bin`, `/usr/local/bin`). If the launcher reports that Chromium's sandbox cannot start, follow its instructions or run `./launch/linux/meridian.sh --live --no-sandbox` (or set `MERIDIAN_NO_SANDBOX=1`).

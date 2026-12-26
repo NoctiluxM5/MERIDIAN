@@ -83,9 +83,16 @@ npm run demo
 
 On Windows, `npm start` opens setup or uses saved preferences. The source app shares local preferences with the portable build. See the [Windows launcher](launch/LauncherSource) and [frame reader](app/tools/frames). The stable ZIP builder is disabled for this development version.
 
-## Linux
+## Linux · source preview
 
-Native Linux launch is being reviewed in [PR #1](https://github.com/NoctiluxM5/MERIDIAN/pull/1). This branch provides the 1.6 baseline for comparison. Linux changes are pending integration.
+This branch integrates [solariz’s contribution](https://github.com/NoctiluxM5/MERIDIAN/pull/1) with MERIDIAN 1.6. From the repository root, use Node.js 24 and native Electron 45.8.2 on PATH, or set `MERIDIAN_ELECTRON` to its absolute path.
+
+```sh
+npm --prefix app ci --ignore-scripts
+./launch/linux/meridian.sh
+```
+
+The first launch opens setup. Choose **Save & demo** to preview without a game. [Wine and Proton, GPU readings and known limits](docs/START-HERE.en.md#linux-notes)
 
 MERIDIAN is an independent fan project for Star Citizen. It has no affiliation with or endorsement from Cloud Imperium Games or Roberts Space Industries. It reads telemetry and never sends commands to the game. Before reporting a problem, remove pairing codes, local addresses, passphrases and personal information.
 

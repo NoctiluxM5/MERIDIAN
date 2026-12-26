@@ -83,9 +83,16 @@ npm run demo
 
 在 Windows 上运行 `npm start` 可进入启动设置或按已保存的偏好启动。源码运行与便携版共用本机偏好。原生入口源码在 [LauncherSource](launch/LauncherSource)，帧率采集在 [frames](app/tools/frames)。开发分支暂不生成正式便携包。
 
-## Linux
+## Linux · 源码预览
 
-Linux 原生源码启动正在 [PR #1](https://github.com/NoctiluxM5/MERIDIAN/pull/1) 中审查。当前分支可用于对照新版改动，尚未集成该 PR。
+本分支已将 [solariz 的贡献](https://github.com/NoctiluxM5/MERIDIAN/pull/1) 适配到 MERIDIAN 1.6。请使用 Node.js 24，将 Linux 原生 Electron 45.8.2 加入 PATH，或将 `MERIDIAN_ELECTRON` 设为其可执行文件的绝对路径。在仓库根目录运行以下命令。
+
+```sh
+npm --prefix app ci --ignore-scripts
+./launch/linux/meridian.sh
+```
+
+首次启动会打开设置。未运行游戏时可选「保存并演示」。[查看 Wine、Proton、显卡读数与使用限制](docs/START-HERE.md#linux-说明)
 
 MERIDIAN 是独立的《星际公民》玩家项目，与 Cloud Imperium Games 和 Roberts Space Industries 无隶属或背书关系。仪表只读取遥测，不向游戏发送控制指令。提交反馈前请遮住配对码、局域网地址、口令和个人信息。
 

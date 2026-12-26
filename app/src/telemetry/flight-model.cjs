@@ -7,9 +7,7 @@
  * 127.0.0.1:2942.  Streams use the player's Comms passphrase as
  * `authorization: Bearer <passphrase>`.  We never log or return that value.
  */
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
+const {telemetryRoots, discoverPassphrase, passphraseInXml, decodeXmlAttribute, linuxLookup} = require('./profile-search.cjs');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
 
@@ -49,111 +47,6 @@ function makerFor(manufacturer, shipName) {
     ];
     for (const [re, key] of rules) if (re.test(hay)) return key;
     return '';
-}
-
-function listSubdirs(dir) {
-    try {
-        return fs.readdirSync(dir, { withFileTypes: true })
-            .filter(e => e.isDirectory())
-            .map(e => path.join(dir, e.name));
-    } catch { return []; }
-}
-
-function telemetryRoots(platform = process.platform, env = process.env, homeDir = os.homedir()) {
-    const channels = ['LIVE', 'PTU', 'EPTU', 'HOTFIX', 'TECH-PREVIEW'];
-    const roots = [];
-    if (env.SC_TELEMETRY_PROFILE_ROOT) roots.push(env.SC_TELEMETRY_PROFILE_ROOT);
-    if (platform === 'linux') {
-        // Star Citizen runs inside a Wine or Proton prefix on Linux.
-        const compat = base => listSubdirs(path.join(homeDir, base, 'steamapps', 'compatdata')).map(d => path.join(d, 'pfx'));
-        const prefixes = [
-            env.WINEPREFIX,
-            env.STEAM_COMPAT_DATA_PATH && path.join(env.STEAM_COMPAT_DATA_PATH, 'pfx'),
-            path.join(homeDir, 'Games', 'star-citizen'),
-            path.join(homeDir, '.wine'),
-            path.join(homeDir, 'Games', 'lutris', 'star-citizen'),
-            path.join(homeDir, 'Games', 'star-citizen-lutris'),
-            ...listSubdirs(path.join(homeDir, '.local', 'share', 'bottles', 'bottles')),
-            ...compat('.local/share/Steam'),
-            ...compat('.steam/steam'),
-            ...compat('.var/app/com.valvesoftware.Steam/.local/share/Steam'),
-            ...compat('.var/app/com.valvesoftware.Steam/data/Steam'),
-        ].filter(Boolean);
-        for (const prefix of new Set(prefixes)) {
-            for (const channel of channels) {
-                roots.push(path.join(prefix, 'drive_c', 'Program Files', 'Roberts Space Industries', 'StarCitizen', channel));
-            }
-        }
-        return [...new Set(roots)];
-    }
-    const bases = [env.ProgramFiles, env['ProgramFiles(x86)'], 'C:/Program Files'].filter(Boolean);
-    for (const base of new Set(bases)) {
-        for (const channel of channels) {
-            roots.push(path.join(base, 'Roberts Space Industries', 'StarCitizen', channel));
-        }
-    }
-    return [...new Set(roots)];
-}
-
-function decodeXmlAttribute(value) {
-    return String(value).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (all, code) => {
-        if (/^#x/i.test(code)) return String.fromCodePoint(parseInt(code.slice(2), 16));
-        if (/^#\d+$/.test(code)) return String.fromCodePoint(parseInt(code.slice(1), 10));
-        return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[code.toLowerCase()] ?? all;
-    });
-}
-
-function passphraseInXml(xml) {
-    const tags = xml.match(/<\s*Attr\b[^>]*>/gi) || [];
-    for (const tag of tags) {
-        const name = tag.match(/\bname\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-        if (!name) continue;
-        if ((name[1] ?? name[2]) !== 'GameTelemetryPassphrase') continue;
-        const value = tag.match(/\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-        if (!value) return null;
-        const decoded = decodeXmlAttribute(value[1] ?? value[2]).trim();
-        if (!decoded) return null;
-        if (decoded.length > 128 || /[^\x20-\x7E]/.test(decoded)) return null;
-        return decoded;
-    }
-    return null;
-}
-
-/**
- * Mirrors StarDeck's own discovery: newest attributes.xml that contains
- * Attr.GameTelemetryPassphrase. Returns only provenance, never the secret.
- */
-function discoverPassphrase(roots = telemetryRoots(), platform = process.platform) {
-    let best = null;
-    for (const root of roots) {
-        let install;
-        try { install = fs.statSync(root); } catch { continue; }
-        if (!install.isDirectory()) continue;
-        let clients = [];
-        // Linux filesystems are case-sensitive and Wine may create either spelling.
-        const clientNames = platform === 'linux' ? ['Client', 'client'] : ['Client'];
-        for (const userDir of ['user', 'USER']) {
-            for (const clientName of clientNames) {
-                try {
-                    const dir = path.join(root, userDir, clientName);
-                    const entries = fs.readdirSync(dir, { withFileTypes: true });
-                    clients.push(...entries.filter(e => e.isDirectory()).map(e => path.join(dir, e.name)));
-                } catch { /* channel or profile folder not present */ }
-            }
-        }
-        if (platform === 'linux') clients = [...new Set(clients)];
-        for (const clientDir of clients) {
-            const file = path.join(clientDir, 'Profiles', 'default', 'attributes.xml');
-            let stat, xml;
-            try { stat = fs.statSync(file); xml = fs.readFileSync(file, 'utf8'); } catch { continue; }
-            const pass = passphraseInXml(xml);
-            if (!pass) continue;
-            if (!best || stat.mtimeMs > best.mtimeMs) {
-                best = { pass, channel: path.basename(root), file, mtimeMs: stat.mtimeMs };
-            }
-        }
-    }
-    return best;
 }
 
 function enumShort(value, prefix) {
@@ -473,6 +366,7 @@ class LiveLink {
         this.address = options.address || '127.0.0.1:2942';
         this.protoDir = options.protoDir;
         this.allowDiscovery = options.allowDiscovery !== false;
+        this.search = process.platform === 'linux' && this.allowDiscovery ? linuxLookup() : null;
         this.manualPassword = String(options.password || '').trim();
         this.stopped = false;
         this.timer = null;
@@ -497,11 +391,11 @@ class LiveLink {
         try { this.options.onStatus?.({ kind, label, message, ...extra }); } catch { /* host may be closing */ }
     }
 
-    resolvePassword() {
+    async resolvePassword() {
         if (this.manualPassword) return { pass: this.manualPassword, origin: 'manual', channel: '' };
         if (process.env.SC_TELEMETRY_PASSPHRASE) return { pass: String(process.env.SC_TELEMETRY_PASSPHRASE).trim(), origin: 'env', channel: '' };
         if (!this.allowDiscovery) return null;
-        const found = discoverPassphrase();
+        const found = this.search ? await this.search.read() : discoverPassphrase();
         if (found) return { pass: found.pass, origin: 'profile', channel: found.channel };
         return null;
     }
@@ -532,16 +426,17 @@ class LiveLink {
         try { client?.close?.(); } catch { /* ignore */ }
     }
 
-    connect() {
+    async connect() {
         if (this.stopped) return;
         let auth;
-        try { auth = this.resolvePassword(); } catch (e) {
-            this.options.log?.error?.('Telemetry passphrase lookup failed: ' + e.message);
+        try { auth = await this.resolvePassword(); } catch (e) {
+            this.options.log?.error?.('Telemetry passphrase lookup failed');
             auth = null;
         }
+        if (this.stopped) return;
         if (!auth || !auth.pass) {
             this.status('waiting_auth', 'PASSPHRASE REQUIRED', 'No GameTelemetryPassphrase found. Enter it in settings.', { discovered: this.allowDiscovery });
-            this.scheduleRetry(3500);
+            this.scheduleRetry(this.search?.retryDelay() ?? 3500);
             return;
         }
         this.status('connecting', 'CONNECTING', 'Opening local telemetry stream...', { origin: auth.origin, channel: auth.channel });
@@ -633,6 +528,7 @@ class LiveLink {
             const code = error?.code;
             const msg = String(error?.details || error?.message || 'stream error');
             if (code === grpc.status.UNAUTHENTICATED) {
+                this.search?.invalidate();
                 this.status('auth_error', 'AUTH REJECTED', 'Wrong or missing passphrase. Copy it from the game: Options > Comms, FOIP, VR & Head Tracking.', { origin: auth.origin });
                 this.options.log?.error?.('Telemetry authentication rejected (UNAUTHENTICATED)');
                 this.scheduleRetry(8000);
@@ -659,6 +555,7 @@ class LiveLink {
 
     close() {
         this.stopped = true;
+        this.search?.close();
         clearTimeout(this.timer);
         this.timer = null;
         this.cleanupStream();

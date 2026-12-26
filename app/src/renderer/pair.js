@@ -78,7 +78,7 @@
    connected:[text('CONNECTED','已连接'),v.remembered?text('Use this address in the same browser to reconnect for 30 days.','已记住此设备。30 天内可在同一浏览器打开下方地址自动重连。'):text('Tap the dashboard and turn on “Remember this device” for automatic reconnection.','轻触仪表，在菜单中开启“记住此设备”，下次即可自动重连。')],
    idle:[text('STANDBY','等待重连'),v.remembered?text('Open this address in your saved browser.','在已记住的浏览器中打开下方地址。'):text('Return to the paired tab or start a new pairing.','返回已配对的标签页，或重新配对。')],
    expired:[text('CODE EXPIRED','配对码已过期'),text('Refresh to get a new QR code and six digits.','点击刷新，获取新的二维码和六位配对码。')],
-   error:[text('CHECK LINK','检查连接'),v.error==='storage'?text('Could not remove this device. Check Windows profile permissions.','无法移除设备，请检查用户目录的写入权限。'):v.error==='network'?text('Connect your PC to Wi-Fi or Ethernet.','请将电脑连接至无线网络或以太网。'):text('Check the selected adapter and private network permissions.','请检查所选网卡与专用网络权限。')],
+   error:[text('CHECK LINK','检查连接'),v.error==='storage'?text('Could not remove this device. Check profile folder permissions.','无法移除设备，请检查用户目录的写入权限。'):v.error==='network'?text('Connect your PC to Wi-Fi or Ethernet.','请将电脑连接至无线网络或以太网。'):text('Check the selected adapter and private network permissions.','请检查所选网卡与专用网络权限。')],
    wait:[text('LOCAL LINK','局域网连接'),text('Refresh to start pairing.','刷新以开始配对。')]
   };
   const title=h[k][0];

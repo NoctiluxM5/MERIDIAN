@@ -23,6 +23,7 @@ const copy={
  loginTip:['Open the saved live dashboard when you sign in to Windows.','登录 Windows 后自动打开上次保存的实时仪表。'],
  startup:['Could not update startup.','开机自启动设置失败。'],
  steady:['Steady warning lights','警示灯常亮'],saved:['Encrypted passphrase saved','已保存加密口令'],scan:['Automatic detection','自动检测'],disabled:['Paused in this mode','当前模式暂停游戏遥测'],
+ locked:['Saved key unavailable · auto-detecting','口令不可用 · 自动检测中'],
  tools:['Tools','高级工具'],hint:['Right-click the tray icon to reopen settings.','右键托盘图标可随时打开设置'],
  demo:['Save & demo','保存并演示'],go:['Start dashboard','启动仪表'],save:['Save settings','保存设置'],live:['Return to live','返回实时仪表'],
  wait:['Applying…','正在应用…'],invalid:['Display unavailable. Select a display again.','屏幕已断开，请重新选择。'],
@@ -193,6 +194,7 @@ function fillScreens(){
  }
 }
 function loginLabel(){
+ if(s.linux)return;
  const key=s.loginState==='blocked'&&!el('autoStart').checked?'loginBlocked':el('autoStart').disabled?'loginOff':'login';
  el('startupName').textContent=str(key);
  el('startupRow').title=str('loginTip')
@@ -207,7 +209,7 @@ function loginState(value){
 function reflect(){
  const paused=['system','pure'].includes(el('mode').value);
  el('mode').title=el('mode').selectedOptions[0]?.textContent||'';
- el('state').textContent=str(paused?'disabled':s.configured?'saved':'scan');
+ el('state').textContent=str(paused?'disabled':s.configured?'saved':s.locked?'locked':'scan');
  const mobile=el('mobile');
  mobile.disabled=phoneOnly;mobile.checked=phoneOnly||alsoMobile;
  el('pair').textContent=str(mobile.checked?(s.paired?'paired':'on'):'off')
@@ -245,6 +247,12 @@ async function apply(demo){
 }
 async function init(){
  s=await api.read();if(!s?.displays)throw Error('No settings');
+ if(s.linux){
+   document.documentElement.classList.add('linux');
+   copy.tools=['Profile folder','配置目录'];
+   copy.unavailable=['Cannot open the profile folder.','无法打开配置目录。'];
+   copy.hint=['Run the launcher again to reopen settings.','再次运行启动脚本即可打开设置。']
+ }
  target=s.target;phoneOnly=!s.desktop;alsoMobile=s.desktop&&s.mobile;noFlash=s.steady;
  loginState(s.loginState);api.onLogin?.(state=>{if(s.loginState!==state)loginState(state)});
  el('autoStart').onchange=()=>{el('startupName').textContent=str('login');notice()};
@@ -279,12 +287,12 @@ async function init(){
  el('telemetry').onclick=async()=>{try{if(await api.telemetry(cn?'zh-CN':'en')!=='ok')notice('failed')}catch{notice('failed')}};
  el('tools').onclick=async()=>{try{notice((await api.tools())==='ok'?'hint':'unavailable')}catch{notice('unavailable')}};
  api.onDisplays(d=>{s.displays=d;fillScreens()});
- api.onConnection(d=>{s.configured=d.configured;reflect()});
+ api.onConnection(d=>{s.configured=d.configured;s.locked=d.locked;reflect()});
  el('demo').onclick=()=>apply(true);el('launch').onclick=()=>apply(false);
  el('demo').disabled=el('launch').disabled=false;
  setTheme(s.theme);
  await Promise.allSettled(['500 40px B','600 16px B','600 24px C'].map(f=>document.fonts.load(f)));
  fitRail();paint()
 }
-init().catch(()=>{el('notice').classList.add('error');el('notice').textContent='Restart MERIDIAN or try Tools / Start-Full.cmd. 请重启或使用备用入口。'})
+init().catch(()=>{el('notice').classList.add('error');el('notice').textContent='Restart MERIDIAN and check the local log. 请重启并检查本地日志。'})
 })();

@@ -25,8 +25,9 @@ if [[ -z "$ELECTRON_BIN" || ! -x "$ELECTRON_BIN" ]]; then
 fi
 ELECTRON_BIN="$(readlink -f -- "$ELECTRON_BIN")"
 
-if [[ $# -eq 0 ]]; then
-  set -- --live
+if [[ ! -d "$APP_DIR/node_modules/@grpc/grpc-js" || ! -d "$APP_DIR/node_modules/ws" ]]; then
+  echo "Install dependencies first: npm --prefix \"$APP_DIR\" ci --ignore-scripts" >&2
+  exit 1
 fi
 
 # Electron switches go before the app path; --no-sandbox is only used when explicitly requested.
@@ -43,6 +44,10 @@ done
 if [[ "${MERIDIAN_NO_SANDBOX:-}" == "1" ]]; then
   no_sandbox=1
 fi
+# No display override means normal 1.6 setup, including the second-instance route.
+if [[ ${#app_args[@]} -eq 0 ]]; then
+  app_args+=(--meridian-launcher)
+fi
 if [[ $no_sandbox -eq 1 ]]; then
   electron_flags+=(--no-sandbox)
 fi
@@ -57,15 +62,9 @@ if [[ $no_sandbox -eq 0 ]]; then
     setuid_root=1
   fi
   if [[ $restricted -eq 1 && $setuid_root -eq 0 ]]; then
-    {
-      echo "MERIDIAN cannot start: this system restricts unprivileged user namespaces and"
-      echo "$sandbox is not a root-owned setuid binary, so the Chromium sandbox would fail."
-      echo "Fix one of these:"
-      echo "  - allow unprivileged user namespaces (AppArmor profile for Electron), or"
-      echo "  - make chrome-sandbox root-owned and setuid: sudo chown root:root '$sandbox' && sudo chmod 4755 '$sandbox'"
-      echo "  - or start explicitly without the sandbox: pass --no-sandbox or set MERIDIAN_NO_SANDBOX=1"
-    } >&2
-    exit 1
+    # System-wide sysctls do not account for per-app profiles. Chromium
+    # makes the final decision and must never be silently relaunched unsandboxed.
+    echo "Sandbox restrictions detected. If startup fails, use a sandbox-enabled Electron installation or ask your administrator about its AppArmor profile." >&2
   fi
 fi
 

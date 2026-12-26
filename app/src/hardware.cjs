@@ -43,7 +43,7 @@ function resolveGpuPath(platform = process.platform, env = process.env, isExecut
     return path.join(env.WINDIR || 'C:\\Windows', 'System32', 'nvidia-smi.exe');
   }
   // Linux PATH is always colon separated, also when this runs in tests on Windows.
-  const dirs = String(env.PATH || '').split(':').filter(Boolean);
+  const dirs = String(env.PATH || '').split(':').filter(dir => path.posix.isAbsolute(dir));
   for (const fallback of ['/usr/bin', '/usr/local/bin']) {
     if (!dirs.includes(fallback)) dirs.push(fallback);
   }
@@ -117,7 +117,7 @@ class HardwareSampler {
 
   _compose() {
     const now = Date.now();
-    if(now-this.sensorAt>=850||now<this.sensorAt){this.sensor=this._readCpuSensors(now);this.sensorAt=now}
+    if(now-this.sensorAt>=850||now<this.sensorAt){this.sensor=process.platform==='win32'?this._readCpuSensors(now):null;this.sensorAt=now}
     const sensor=this.sensor&&Math.abs(now-this.sensor.at)<=SENSOR_MAX_AGE_MS?this.sensor:null;
     const frame=this.frames.get(now);
 

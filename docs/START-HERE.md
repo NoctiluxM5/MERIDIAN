@@ -1,3 +1,26 @@
+# MERIDIAN 1.6 · 开发预览
+
+Windows 预览包请完整解压至可写目录，退出其他版本后双击根目录的 `MERIDIAN.exe`。保留同级的 `runtime` 和 `Tools` 文件夹。辅助 CMD 脚本都在 `Tools` 中。无需启动游戏，即可选择「保存并演示」。
+
+## Linux 说明
+
+先退出其他版本，使用 Node.js 24 和 Linux 原生 Electron 45.8.2。若 PATH 中没有 Electron，请将 `MERIDIAN_ELECTRON` 设为可执行文件的绝对路径。在仓库根目录运行以下命令。
+
+```sh
+npm --prefix app ci --ignore-scripts
+./launch/linux/meridian.sh
+```
+
+- 不带参数时，首次启动进入设置，之后按保存的偏好启动。运行期间再次启动脚本可打开设置。直接演示用 `./launch/linux/meridian.sh --demo --full-demo --windowed`，显式传入 `--live` 会跳过设置。
+- MERIDIAN 原生运行。请在 Wine 或 Proton 中的游戏里启用遥测。程序会在 Wine、Lutris、Bottles 和 Steam 常见目录中查找 `attributes.xml`。自定义安装路径可将 `SC_TELEMETRY_PROFILE_ROOT` 设为包含用户目录的游戏版本目录。遥测仅连接本机 `127.0.0.1:2942`。
+- 自动检测无需密钥环。手动保存需要已解锁的 GNOME Keyring 或 KWallet。请使用支持沙箱的 Electron，启动失败时检查发行版的 Electron 和 AppArmor 配置。
+- CPU 负载和内存由系统提供，NVIDIA 指标依赖 `nvidia-smi`。性能页可显示游戏内最新的客户端和服务器帧率，切到后台时仍可能显示游戏读数。暂不测量其他 Linux 应用的帧率、1% Low、CPU 温度或功耗。开机自启和 SensorBridge 仅用于 Windows。
+- 手机配对请使用可信局域网。公开反馈时请勿附上地址、配对码、日志、口令或原始遥测。
+
+## 以往 Windows 版说明
+
+下文保留 1.5 正式版的目录和操作说明。
+
 # MERIDIAN 1.5.0 LIVE　快速开始
 
 英文版见便携包中的 `START-HERE.en.md` 或源码中的 `docs/START-HERE.en.md`。
@@ -125,7 +148,3 @@ CPU 温度和封装功耗缺失时，先在待机页查看托盘提示。重启�
 - 全新安装使用 `%APPDATA%\MERIDIAN Flight Instruments`。如果新目录尚不存在，但检测到旧目录 `%APPDATA%\StarDeck Signal v3 Portable`，程序会继续使用旧目录，两个目录都存在时使用新目录。程序不会复制或删除旧配置。同一时间只运行一个版本即可。
 - 如需回到旧版，请先从托盘退出 MERIDIAN，再从原来的文件夹启动旧版。若两个版本共用旧配置目录，修改口令或显示目标也会影响旧版。
 - 其他页面的触发条件与演示时间，请查看便携包中的 `FEATURE-GUIDE.md` 或源码包中的 `docs/INSTRUMENTS.md`。主程序不包含私人遥测样本，也不会播放展示视频的配乐或提示音。
-
-## Linux 说明
-
-从源码目录启动时，请使用 `./launch/linux/meridian.sh --live`，并在 `PATH` 中提供 Linux 版 Electron 45.8.2，或设置 `MERIDIAN_ELECTRON=/path/to/electron`。MERIDIAN 本身不需要 Wine。游戏在 Wine / Proton 下运行时，程序会自动查找常见前缀中的 `attributes.xml` 并连接 `127.0.0.1:2942`。NVIDIA 显卡读数在可用时调用 `nvidia-smi`（检查 `PATH`、`/usr/bin`、`/usr/local/bin`）。若启动脚本提示 Chromium 沙箱无法启动，请按提示处理，或显式运行 `./launch/linux/meridian.sh --live --no-sandbox`（或设置 `MERIDIAN_NO_SANDBOX=1`）。

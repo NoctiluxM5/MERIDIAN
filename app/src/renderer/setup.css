@@ -212,3 +212,7 @@ html[data-theme=light] .hasHorizonTitle .horizonHeading{
 :root[data-theme=light] .row>span{font-weight:500}
 :root[data-theme=dark] .field>span,:root[data-theme=dark] .row>div>span,
 :root[data-theme=dark] .row>span{font-weight:600}
+
+.linux #startupRow{display:none}
+.linux .prefs{grid-template-rows:auto 1.16fr 1.16fr .98fr 1fr 1fr .83fr}
+.linux .prefs>label:nth-last-child(2){border-bottom:0}
