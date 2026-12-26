@@ -9,7 +9,11 @@ Target `dev` for 1.6 changes. Use a short-lived topic branch and describe the pl
 
 ## Platform work
 
-Keep the shared display model independent of OS probes. Check that Windows sampling, first launch, display selection and mobile pairing still work. If a platform lacks a data source, keep the reading unavailable. Linux source launch is under review in [#1](https://github.com/NoctiluxM5/MERIDIAN/pull/1). Testing or feedback is welcome whenever convenient.
+Keep the shared display model independent of OS probes. Check that Windows sampling, first launch, display selection and mobile pairing still work. If a platform lacks a data source, keep the reading unavailable. This branch integrates [#1](https://github.com/NoctiluxM5/MERIDIAN/pull/1). See [Linux notes](docs/START-HERE.en.md#linux-notes). For the sandboxed startup test, use Python 3.12 on x64 Windows or x64 Linux with xvfb-run and unzip. Run `python tools/check-startup.py` to download the checksum-pinned Electron runtime and test the UI in a temporary profile.
+
+## Local Windows preview
+
+Use the verified base archive specified by the preview workflow and MinGW-w64 x64 (gcc and windres on Windows, x86_64-w64-mingw32-gcc and x86_64-w64-mingw32-windres on Linux). After the locked npm install, run `python tools/package.py BASE.zip --preview --out preview.zip`, then `python tools/verify.py preview.zip`. The launcher is compiled from source. Development builds require the preview switch. No tag or release is created.
 
 ## 中文
 
