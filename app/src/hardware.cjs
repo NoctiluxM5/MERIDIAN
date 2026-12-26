@@ -31,6 +31,29 @@ function gpuRow(text) {
   const [utilPct,powerW,tempC,fanPct,memUsedMB,memTotalMB,powerLimitW,clock=null]=parts;
   return {utilPct,powerW,tempC,fanPct,memUsedMB,memTotalMB,powerLimitW,clock};
 }
+function isExecutableFile(candidate) {
+  try {
+    fs.accessSync(candidate, fs.constants.X_OK);
+    return fs.statSync(candidate).isFile();
+  } catch { return false; }
+}
+
+function resolveGpuPath(platform = process.platform, env = process.env, isExecutable = isExecutableFile) {
+  if (platform !== 'linux') {
+    return path.join(env.WINDIR || 'C:\\Windows', 'System32', 'nvidia-smi.exe');
+  }
+  // Linux PATH is always colon separated, also when this runs in tests on Windows.
+  const dirs = String(env.PATH || '').split(':').filter(Boolean);
+  for (const fallback of ['/usr/bin', '/usr/local/bin']) {
+    if (!dirs.includes(fallback)) dirs.push(fallback);
+  }
+  for (const dir of dirs) {
+    const candidate = path.posix.join(dir, 'nvidia-smi');
+    if (isExecutable(candidate)) return candidate;
+  }
+  return null;
+}
+
 class HardwareSampler {
   constructor(onSample) {
     this.onSample = onSample;
@@ -43,8 +66,8 @@ class HardwareSampler {
     this.gpuLastTryAt = 0;
     this.gpuLastOkAt = 0;
     this.gpuVals = {};
-    this.gpuPath = path.join(process.env.WINDIR || 'C:\\Windows', 'System32', 'nvidia-smi.exe');
-    if(!fs.existsSync(this.gpuPath)){
+    this.gpuPath = resolveGpuPath();
+    if(process.platform==='win32'&&!fs.existsSync(this.gpuPath)){
       const second=path.join(process.env.ProgramFiles||'C:\\Program Files','NVIDIA Corporation','NVSMI','nvidia-smi.exe');
       if(fs.existsSync(second))this.gpuPath=second;
     }
@@ -76,7 +99,7 @@ class HardwareSampler {
   _sampleGpu() {
     const now = Date.now();
     if (this.gpuBusy || now - this.gpuLastTryAt < GPU_MIN_INTERVAL_MS) return;
-    if (!fs.existsSync(this.gpuPath)) return;
+    if (!this.gpuPath || !fs.existsSync(this.gpuPath)) return;
     this.gpuBusy = true;
     this.gpuLastTryAt = now;
     const token=this.generation;
@@ -155,7 +178,7 @@ class HardwareSampler {
       if(this.full)this.frames.stop();
     }
     this.full=full;
-    if(full)this.frames.start(!fs.existsSync(this.gpuPath));
+    if(full)this.frames.start(!this.gpuPath||!fs.existsSync(this.gpuPath));
     if(!running)this.tick();
     this.timer = setInterval(this.tick, full?250:1000);
     if (this.timer.unref) this.timer.unref();
@@ -171,4 +194,4 @@ class HardwareSampler {
   }
 }
 
-module.exports = { HardwareSampler, gpuRow };
+module.exports = { HardwareSampler, gpuRow, resolveGpuPath };

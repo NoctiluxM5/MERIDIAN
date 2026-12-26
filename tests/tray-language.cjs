@@ -76,7 +76,7 @@ test('Tray | dynamic statuses, nested controls and all ship names survive a roun
  assert.equal(a.item('设置遥测口令…').enabled,false);
  a.item('登舰演示控制').submenu[1].click();assert.equal(a.run('action'),'prev');
  assert.equal(a.item('重新连接').enabled,false);a.item('手机与平板 · 已连接');a.item('管理移动设备…');
- a.item('CPU 传感器桥接 · 部分读数可用');a.item('离线演示');
+ a.item(process.platform==='linux'?'CPU 传感器 · 部分读数可用':'CPU 传感器桥接 · 部分读数可用');a.item('离线演示');
  assert.match(a.tooltip,/DEMO.*Offline demo/);
  a.choose('English');assert.deepEqual(Array.from(a.menu,m=>m.label),labels)
 });

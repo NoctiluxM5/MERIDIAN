@@ -11,6 +11,8 @@ if(zh){
  document.getElementById('clear').textContent='恢复自动检测';
  form.querySelector('button[type=submit]').textContent='保存口令'
 }
+const linux=window.telemetrySettings.platform==='linux';
+if(linux)form.querySelector('small').textContent=tr('Encrypted with your system keyring.','使用系统密钥环加密。');
 const first=location.hash.includes('start');
 async function change(automatic){
  if(automatic&&!confirm(tr('Remove the saved passphrase and resume automatic detection?','确认删除已保存的口令并恢复自动检测？')))return;
@@ -22,7 +24,7 @@ async function change(automatic){
   const code=await change;
   if(code==='ok')result.textContent=(automatic?tr('Automatic detection restored.','已恢复自动检测。'):tr('Saved with encryption.','口令已加密保存。'))+(first?tr(' Close this window to continue setup.',' 关闭此窗口即可继续设置。'):tr(' Check the tray for connection status.',' 连接状态可在托盘中查看。'));
   else if(code==='invalid')result.textContent=tr('Invalid passphrase. Copy the telemetry passphrase from the game settings.','口令格式无效，请从游戏遥测设置中复制口令。');
-  else result.textContent=tr('Cannot save. Check Windows account storage and write permissions.','保存失败，请检查当前 Windows 账户的存储和写入权限。')
+  else result.textContent=linux?tr('Check your system keyring.','检查系统密钥环。'):tr('Cannot save. Check Windows account storage and write permissions.','保存失败，请检查当前 Windows 账户的存储和写入权限。')
  }catch{result.textContent=tr('Update failed. Restart MERIDIAN and try again.','更新失败，请重启子午线后重试。')}
  finally{buttons.forEach(b=>b.disabled=false)}
 }

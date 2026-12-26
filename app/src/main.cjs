@@ -7,6 +7,12 @@ const trayLabels=require('./tray-labels.cjs');
 
 const {physical,pick,layout,checkViewport}=require('./displays.cjs');
 const name='MERIDIAN 1.6.0-dev',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const linux=process.platform==='linux',windowIcon=path.join(root,'assets',linux?'icon.png':'icon.ico');
+function storageReady(){
+ if(!safeStorage.isEncryptionAvailable())return false;
+ // Linux without a keyring falls back to basic_text, which is not real encryption.
+ return !linux||typeof safeStorage.getSelectedStorageBackend!=='function'||!['basic_text','unknown'].includes(safeStorage.getSelectedStorageBackend())
+}
 app.setName(name);
 const appId='Meridian.FlightInstruments.Desktop';
 app.setAppUserModelId(appId);
@@ -148,7 +154,7 @@ function publish(kind){
 }
 function secret(){
  try{
-  if(fs.existsSync(secretFile)&&safeStorage.isEncryptionAvailable())return safeStorage.decryptString(fs.readFileSync(secretFile)).trim()
+  if(fs.existsSync(secretFile)&&storageReady())return safeStorage.decryptString(fs.readFileSync(secretFile)).trim()
  }catch{log('Cannot load local encrypted telemetry setting.')}
  return ''
 }
@@ -322,7 +328,7 @@ function pair(){
  const area=screen.getPrimaryDisplay().workArea;
  const w=new BrowserWindow({frame:false,width:Math.min(area.width-18,856),height:Math.min(area.height-45,526),useContentSize:true,
   show:false,title:name+'  /  Mobile device',resizable:false,maximizable:false,autoHideMenuBar:true,backgroundColor:windowPaper(),
-  icon:path.join(root,'assets','icon.ico'),webPreferences:{...webPreferences('pair-preload.cjs'),backgroundThrottling:true}});
+  icon:windowIcon,webPreferences:{...webPreferences('pair-preload.cjs'),backgroundThrottling:true}});
  pairWindow=w;secureWindow(w);
  w.on('closed',()=>{
   if(pairWindow!==w)return;
@@ -515,7 +521,7 @@ function place(force=false){
  const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:windowPaper(),
    frame:false,focusable:normal,skipTaskbar:!normal,fullscreenable:!normal,thickFrame:normal,autoHideMenuBar:true,
    maximizable:normal,minimizable:normal,resizable:normal,
-   icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
+   icon:windowIcon,title:name+(demo?' DEMO':' LIVE'),
    webPreferences:{...webPreferences('preload.cjs'),additionalArguments:['--meridian-theme='+desktopTheme(),...(normal?['--meridian-windowed','--meridian-lang='+trayLanguage()]:[])]}});
  win=w;minimized=false;secureWindow(w);
  if(review&&normal)w.webContents.on('before-input-event',(e,k)=>reviewKeyboard(w,e,k));
@@ -588,7 +594,7 @@ function ensurePanel(){
   x:area.x+Math.max(0,Math.round((area.width-width)/2)),
   y:area.y+Math.max(0,Math.round((area.height-height)/2)),
   title:'MERIDIAN 1.6.0-dev',resizable:true,maximizable:true,autoHideMenuBar:true,
-  icon:path.join(root,'assets','icon.ico'),backgroundColor:windowPaper(),
+  icon:windowIcon,backgroundColor:windowPaper(),
   webPreferences:{...webPreferences('setup-preload.cjs'),backgroundThrottling:true}});
  panel=w;secureWindow(w);
  w.on('focus',()=>{
@@ -694,7 +700,7 @@ function configure(language){
  const lang=language==='zh-CN'||language==='en'?language:trayLanguage();
  if(alive(settings)){if(settings.isMinimized())settings.restore();settings.show();settings.focus();return}
  const w=new BrowserWindow({frame:false,width:560,height:458,useContentSize:true,resizable:false,maximizable:false,show:false,
-  title:name+(lang==='zh-CN'?' / 遥测设置':' / Telemetry settings'),backgroundColor:'#101214',icon:path.join(root,'assets','icon.ico'),webPreferences:webPreferences('settings-preload.cjs')});
+  title:name+(lang==='zh-CN'?' / 遥测设置':' / Telemetry settings'),backgroundColor:'#101214',icon:windowIcon,webPreferences:webPreferences('settings-preload.cjs')});
  settings=w;secureWindow(w);
  w.on('closed',()=>{if(settings===w)settings=null});
  w.loadFile(path.join(ui,'settings.html'),{hash:lang+(firstRun?'-start':'')}).then(()=>{if(alive(w)){w.show();w.focus()}}).catch(()=>log('settings unavailable'));
@@ -748,7 +754,7 @@ else{
       if(action==='clear'){if(fs.existsSync(secretFile))fs.unlinkSync(secretFile)}
       else if(action==='save'){
         if(typeof key!=='string'||!key.trim()||key.trim().length>128||/[^\x20-\x7e]/.test(key.trim()))return 'invalid';
-        if(!safeStorage.isEncryptionAvailable())return 'storage';
+        if(!storageReady())return 'storage';
         const temp=secretFile+'.tmp';
         fs.writeFileSync(temp,safeStorage.encryptString(key.trim()),{mode:0o600});fs.renameSync(temp,secretFile)
       }else return 'denied';
@@ -757,7 +763,7 @@ else{
     }catch{log('local setting failed');return 'storage'}
   });
   const icon=nativeImage.createFromPath(path.join(root,'assets','icon.png'));
-  tray=new Tray(icon.isEmpty()?nativeImage.createFromPath(path.join(root,'assets','icon.ico')):icon.resize({width:32,height:32}));
+  tray=new Tray(icon.isEmpty()?nativeImage.createFromPath(windowIcon):icon.resize({width:32,height:32}));
   tray.on('click',()=>firstRun?ensurePanel():show());
   for(const ev of ['display-added','display-removed','display-metrics-changed']){
    screen.on(ev,()=>{
