@@ -4,15 +4,15 @@ No installer, network, signing key, game installation or local profile is used.
 import argparse
 import hashlib
 import json
-import subprocess
+import re
 import tempfile
-import sys
+from windows_version import checked_version, compile_launcher
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'app'
-VERSION = json.loads((APP/'package.json').read_text(encoding='utf8'))['version']
+VERSION = checked_version()
 LABEL = 'MERIDIAN-' + VERSION + ('-PREVIEW-win-x64' if VERSION.endswith('-dev') else '-LIVE-win-x64')
 APP_DIR = 'runtime/resources/app/'
 PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
@@ -66,6 +66,17 @@ def portable_package(data):
     package.pop('scripts', None)
     return (json.dumps(package, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
 
+def portable_guide(data):
+    """Keep the illustrated guides, with paths relative to the extracted ZIP."""
+    text = data.decode('utf8').replace('MERIDIAN-1.5.0-LIVE-win-x64', LABEL)
+    text = text.replace('1.5.0 LIVE', VERSION + (' PREVIEW' if VERSION.endswith('-dev') else ' LIVE'))
+    text = re.sub(r'(?<!/)(?:Start-|Check-|Configure-)[A-Za-z0-9.-]+\.cmd',
+                  lambda m: 'Tools/' + m.group(), text)
+    zh = '双击根目录的 MERIDIAN.exe，首次启动时选择显示方式。保留同级的 runtime 和 Tools 文件夹。'
+    en = 'Double-click MERIDIAN.exe in the top folder and choose your displays on first launch. Keep runtime and Tools beside it.'
+    text = text.replace('便携版已经包含运行环境和依赖。', '便携版已经包含运行环境和依赖。' + zh)
+    return text.replace('Run the launchers on your gaming PC.', en).encode('utf8')
+
 def file_list():
     yield from (('Tools/'+f,ROOT/'launch'/f) for f in LAUNCHERS)
     yield from ((target,ROOT/src) for src,target in DOCS.items())
@@ -78,30 +89,22 @@ def file_list():
             raise ValueError('Missing or modified mobile dependency, run npm ci in app: '+name)
         yield APP_DIR+name,item
     for pat in PATTERNS:
-        matches = sorted(APP.glob(pat))
+        matches = sorted(APP.glob(pat), key=Path.as_posix)
         if not matches:
             raise ValueError(f'Empty pattern {pat}')
         for src in matches:
             if not src.is_file() or src.is_symlink() or not src.resolve().is_relative_to(APP):
                 raise ValueError(f'Not a local file {src}')
             yield APP_DIR + src.relative_to(APP).as_posix(),src
-    for src in sorted(SENSOR_NOTICES.iterdir()):
+    for src in sorted(SENSOR_NOTICES.iterdir(), key=Path.as_posix):
         if not src.is_file() or src.is_symlink() or not src.resolve().is_relative_to(ROOT):
             raise ValueError(f'Not a local sensor notice file {src}')
         yield SENSOR_LICENSE_DIR + src.name, src
 
 def build_launcher():
     """Compile only the tracked Win64 bootstrap, never an existing local executable."""
-    folder = ROOT/'launch/LauncherSource'
-    prefix = '' if sys.platform == 'win32' else 'x86_64-w64-mingw32-'
     with tempfile.TemporaryDirectory() as tmp:
-        obj, exe = Path(tmp)/'metadata.o', Path(tmp)/'MERIDIAN.exe'
-        subprocess.run([prefix+'windres', 'meridian.rc', '-O', 'coff', '-o', obj], cwd=folder, check=True)
-        subprocess.run([prefix+'gcc', '-Os', '-std=c11', '-ffreestanding', '-fno-builtin',
-                        '-fno-stack-protector', '-nostdlib', '-mwindows', '-Wl,--no-insert-timestamp',
-                        '-Wl,--entry,MeridianStart', '-o', exe, 'meridian.c', obj, '-lkernel32', '-luser32'],
-                       cwd=folder, check=True)
-        return exe.read_bytes()
+        return compile_launcher(Path(tmp), VERSION)
 
 def assemble(base, dest, preview=False):
     if VERSION.endswith('-dev') != preview:
@@ -155,6 +158,8 @@ def assemble(base, dest, preview=False):
                     data=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
                 elif not name.startswith(APP_DIR+'node_modules/') and path.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
                     data=data.replace(b'\r\n',b'\n')
+                if name.startswith(('START-HERE', 'FEATURE-GUIDE')):
+                    data=portable_guide(data)
                 add(name,data)
             add('INTEGRITY-SHA256.txt',''.join(checks[k] for k in sorted(checks)).encode())
     print(f'{dest}  {len(checks)} entries')

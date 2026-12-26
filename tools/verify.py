@@ -4,8 +4,9 @@ import argparse
 import hashlib
 import json
 import re
+from windows_version import verify_launcher
 from zipfile import ZipFile
-from package import portable_package, APP_DIR, LAUNCHERS, PIN, SENSOR_LICENSE_DIR, file_list, VERSION, LABEL, EXTRAS
+from package import portable_package, portable_guide, APP_DIR, LAUNCHERS, PIN, SENSOR_LICENSE_DIR, file_list, VERSION, LABEL, EXTRAS
 
 def require(condition, message):
     if not condition:
@@ -39,11 +40,16 @@ def verify(archive):
                 b=b.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
             elif not name.startswith(APP_DIR+'node_modules/') and file.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
                 b=b.replace(b'\r\n',b'\n')
+            if name.startswith(('START-HERE', 'FEATURE-GUIDE')):
+                b=portable_guide(b)
+                require(VERSION.encode() in b, 'Wrong guide version')
+                if name.startswith('START-HERE'):
+                    require(b'MERIDIAN.exe' in b and b'Tools/Check-Startup.cmd' in b, 'Missing startup guidance')
+                for cmd in re.findall(rb'Tools/[A-Za-z0-9.-]+\.cmd', b):
+                    require(cmd.decode() in names, 'Unknown shortcut '+cmd.decode())
             require(read(name)==b,'Does not match source: '+name)
         require(read('runtime/MERIDIAN.exe')[:2]==b'MZ','Missing Windows runtime')
-        launcher=read('MERIDIAN.exe')
-        require(launcher.startswith(b'MZ') and b'PE\0\0\x64\x86' in launcher and
-                '--meridian-launcher'.encode('utf-16le') in launcher, 'Missing Win64 bootstrap')
+        verify_launcher(read('MERIDIAN.exe'), VERSION)
         for name in LAUNCHERS:
             cmd=read('Tools/'+name)
             require(b'\r\n' in cmd and b'%~dp0..' in cmd, f'Bad Tools launcher {name}')

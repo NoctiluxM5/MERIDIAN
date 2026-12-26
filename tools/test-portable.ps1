@@ -1,0 +1,81 @@
+# Exercise the delivered binaries in a fresh, disposable Windows runner.
+[CmdletBinding()]
+param([Parameter(Mandatory)][string] $Root)
+$ErrorActionPreference = 'Stop'
+if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+    throw 'Use a fresh GitHub-hosted Windows runner'
+}
+$Root = (Resolve-Path -LiteralPath $Root).Path
+$launcher = Join-Path $Root 'MERIDIAN.exe'
+$runtime = Join-Path $Root 'runtime\MERIDIAN.exe'
+$roaming = [Environment]::GetFolderPath('ApplicationData')
+$settingsDir = Join-Path $roaming 'MERIDIAN Flight Instruments'
+$log = Join-Path $settingsDir 'monitor.log'
+if ((Test-Path -LiteralPath $settingsDir) -or (Test-Path -LiteralPath (Join-Path $roaming 'StarDeck Signal v3 Portable'))) {
+    throw 'Refusing to use an existing profile'
+}
+
+$version = (Get-Content -Raw -LiteralPath (Join-Path $Root 'runtime\resources\app\package.json') | ConvertFrom-Json).version
+$info = [Diagnostics.FileVersionInfo]::GetVersionInfo($launcher)
+$numeric = ($version -replace '-dev$', '') + '.0'
+if ($info.ProductVersion -ne $version -or $info.FileVersion -ne $numeric -or
+    $info.FileDescription -ne "MERIDIAN $version" -or $info.IsPreRelease -ne $version.EndsWith('-dev')) {
+    throw "Incorrect Win32 version resources ($($info.ProductVersion), $($info.FileVersion), $($info.IsPreRelease))"
+}
+Write-Host "Windows resources OK ($version, $numeric, prerelease=$($info.IsPreRelease))"
+$check = & (Join-Path $Root 'Tools\Check-Startup.cmd') --no-pause
+if ($LASTEXITCODE -ne 0 -or !($check -match '^OK  [1-9][0-9]* files')) { throw 'Check-Startup.cmd failed' }
+Write-Host 'Tools/Check-Startup.cmd OK'
+
+function Get-PortableProcess {
+    Get-Process -Name MERIDIAN -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $runtime }
+}
+
+function Test-PortableWindow([string] $TitlePattern, [string] $Mode) {
+    if ($Mode -eq 'demo') {
+        & (Join-Path $Root 'Tools\Start-Full-Demo.cmd')
+        if ($LASTEXITCODE -ne 0) { throw 'Demo shortcut failed' }
+    } else {
+        $bootstrap = Start-Process -FilePath $launcher -WorkingDirectory $Root -PassThru
+        if (!$bootstrap.WaitForExit(15000) -or $bootstrap.ExitCode -ne 0) { throw 'Native launcher failed' }
+    }
+
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $titles = @()
+    while ($timer.Elapsed.TotalSeconds -lt 40) {
+        Start-Sleep -Milliseconds 400
+        $windows = @(Get-PortableProcess | Where-Object { $_.MainWindowHandle -ne 0 })
+        if ($windows) { $titles = $windows.MainWindowTitle }
+        $window = $windows | Where-Object {
+            $_.MainWindowTitle.Contains("MERIDIAN $version") -and $_.MainWindowTitle -match $TitlePattern
+        } | Select-Object -First 1
+        if (!$window) { continue }
+        Start-Sleep -Seconds 3
+        $window.Refresh()
+        if ($window.HasExited -or !$window.Responding -or $window.MainWindowTitle -notmatch $TitlePattern) {
+            throw "Unresponsive $Mode window"
+        }
+        $events = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+        if ($events -match 'preload failed|renderer (error|stopped)|startup (Error|TypeError)') {
+            throw "Renderer or startup error in $Mode"
+        }
+        if ($Mode -ne 'setup' -and $events -notmatch "display window / $Mode") {
+            throw "Missing dashboard load event for $Mode"
+        }
+        Write-Host "Windows launch OK ($Mode) $($window.MainWindowTitle)"
+        if (!$window.CloseMainWindow() -or !$window.WaitForExit(15000)) { throw "Failed to quit $Mode" }
+        return
+    }
+    throw "Missing $Mode window. Observed titles: $titles"
+}
+
+try {
+    Test-PortableWindow 'Dashboard setup|启动设置' 'setup'
+    # Model a returning desktop user. Never use a real game, login or pairing secret.
+    @{launcherSetup=1;desktop=$true;mobile=$false;target='window';fullMode='sc';trayLanguage='en'} |
+        ConvertTo-Json | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $settingsDir 'display.json')
+    Test-PortableWindow '\bLIVE$' 'monitor'
+    Test-PortableWindow '\bDEMO$' 'demo'
+} finally {
+    Get-PortableProcess | Stop-Process -Force -ErrorAction SilentlyContinue
+}

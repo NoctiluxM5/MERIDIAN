@@ -1,8 +1,9 @@
 """Audit tracked paths. Does not inspect the user's profile."""
 from pathlib import PurePosixPath
 import json
+import re
 import subprocess
-from package import ROOT, APP, file_list, PIN, EXTRAS, LAUNCHERS
+from package import ROOT, APP, file_list, PIN, EXTRAS, LAUNCHERS, VERSION
 files=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().rstrip('\0').split('\0'))
 if not files or '' in files:
     raise SystemExit('Run in a checkout with tracked source files')
@@ -16,6 +17,8 @@ if set(LAUNCHERS) != {p.name for p in (ROOT/'launch').glob('*.cmd')}:
     raise SystemExit('Windows launcher list differs from launch/*.cmd')
 for cmd in LAUNCHERS:
     data=(ROOT/'launch'/cmd).read_bytes()
+    if any(v != VERSION.encode() for v in re.findall(rb'MERIDIAN ([0-9]+\.[0-9]+\.[0-9]+(?:-dev)?)\b', data)):
+        raise SystemExit('Launcher version mismatch in '+cmd)
     if b'\r\n' not in data or b'\n' in data.replace(b'\r\n',b''):
         raise SystemExit('Expected CRLF in '+cmd)
 for _,p in file_list():

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Expected app version, e.g. 1.4.2 (without v)'
+        description: 'Exact app version, e.g. 1.6.0-dev or 1.6.0 (without v)'
         required: true
         type: string
       upload_preview:
@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.validate.outputs.version }}
+      flavor: ${{ steps.validate.outputs.flavor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,20 +49,18 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 - <<'PY'
-          import json, os, re
-          from pathlib import Path
+          import os
+          from tools.windows_version import checked_version
 
-          version = os.environ["EXPECTED"]
-          if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
-              raise SystemExit("Expected X.Y.Z without v or leading zeroes")
-          app = json.loads(Path("app/package.json").read_text(encoding="utf-8"))
-          lock = json.loads(Path("app/package-lock.json").read_text(encoding="utf-8"))
-          if not (app["version"] == lock["version"] == lock["packages"][""]["version"] == version):
-              raise SystemExit("Input, app and both lockfile versions must agree")
-          if os.environ["GITHUB_REF_TYPE"] == "tag" and os.environ["GITHUB_REF_NAME"] != "v" + version:
-              raise SystemExit("Tag must match v" + version)
+          version = checked_version()
+          if version != os.environ["EXPECTED"]:
+              raise SystemExit("Input must match app and both lockfile versions")
+          preview = version.endswith("-dev")
+          if os.environ["GITHUB_REF_TYPE"] == "tag" and (preview or os.environ["GITHUB_REF_NAME"] != "v" + version):
+              raise SystemExit("Tags must match a stable version")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               print("version=" + version, file=out)
+              print("flavor=" + ("PREVIEW" if preview else "LIVE"), file=out)
           PY
 
   regression:
@@ -70,7 +69,7 @@ jobs:
 
   package:
     needs: [preflight, regression]
-    runs-on: ubuntu-24.04
+    runs-on: windows-latest
     timeout-minutes: 20
     outputs:
       live_sha256: ${{ steps.digests.outputs.live_sha256 }}
@@ -83,7 +82,7 @@ jobs:
       BASE_VERSION: '1.4.2'
       BASE_SHA256: 'b6e42d7bd288be453987f1a3b39dcb978e65e936c6c941e04bc8b27e96a27097'
       VERSION: ${{ needs.preflight.outputs.version }}
-      LIVE: MERIDIAN-${{ needs.preflight.outputs.version }}-LIVE-win-x64.zip
+      LIVE: MERIDIAN-${{ needs.preflight.outputs.version }}-${{ needs.preflight.outputs.flavor }}-win-x64.zip
       SOURCE: MERIDIAN-${{ needs.preflight.outputs.version }}-Source.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,6 +97,31 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Select the x64 MinGW-w64 compiler and Windows resource tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Find-Toolchain {
+            $paths = @('C:\mingw64\bin', 'C:\msys64\mingw64\bin', 'C:\msys64\ucrt64\bin')
+            $paths += @(Get-Command gcc.exe -CommandType Application -All -ErrorAction SilentlyContinue |
+              ForEach-Object { Split-Path $_.Source })
+            foreach ($dir in $paths) {
+              $cc = Join-Path $dir 'gcc.exe'
+              if ((Test-Path $cc) -and (Test-Path "$dir\windres.exe") -and
+                  ((& $cc -dumpmachine) -match '^x86_64-w64-mingw32')) { return $dir }
+            }
+          }
+          $bin = Find-Toolchain
+          if (!$bin) {
+            choco install mingw --yes --no-progress --limit-output
+            if ($LASTEXITCODE -ne 0) { throw 'MinGW-w64 installation failed' }
+            $bin = Find-Toolchain
+          }
+          if (!$bin) { throw 'Missing MinGW-w64 x64 gcc or windres' }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+          & "$bin\gcc.exe" --version
+          & "$bin\windres.exe" --version
+
       - name: Check the packaging checkout
         run: |
           set -euo pipefail
@@ -109,23 +133,34 @@ jobs:
       - name: Authenticate the entire base ZIP before opening it
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP"
+          cd "$(cygpath -u "$RUNNER_TEMP")"
           url="https://github.com/NoctiluxM5/MERIDIAN/releases/download/v${BASE_VERSION}/MERIDIAN-${BASE_VERSION}-LIVE-win-x64.zip"
           curl --fail --silent --show-error --location --retry 3 --max-time 300 \
             --proto '=https' --proto-redir '=https' --output base.zip "$url"
-          printf '%s  base.zip\n' "$BASE_SHA256" | sha256sum --check --strict -
+          printf '%s *base.zip\n' "$BASE_SHA256" | sha256sum --check --strict -
 
       - name: Assemble, verify and test the extracted Windows app
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/preview"
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          out="$temp/preview"
           mkdir "$out"
-          python tools/package.py "$RUNNER_TEMP/base.zip" --out "$out/$LIVE"
+          flags=()
+          if [[ "$VERSION" == *-dev ]]; then flags+=(--preview); fi
+          python tools/package.py "$temp/base.zip" --out "$out/$LIVE" "${flags[@]}"
           python tools/verify.py "$out/$LIVE"
-          unzip -q "$out/$LIVE" -d "$RUNNER_TEMP/extracted"
-          export MERIDIAN_TEST_APP="$RUNNER_TEMP/extracted/${LIVE%.zip}/runtime/resources/app"
-          test -s "$MERIDIAN_TEST_APP/package.json"
+          python -m zipfile -e "$out/$LIVE" "$temp/Windows smoke"
+          root="$temp/Windows smoke/${LIVE%.zip}"
+          test -s "$root/runtime/resources/app/package.json"
+          export MERIDIAN_TEST_APP="$(cygpath -aw "$root/runtime/resources/app")"
           npm --prefix app test
+
+      - name: Start extracted MERIDIAN.exe twice and run the Tools demo
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $name = [IO.Path]::GetFileNameWithoutExtension($env:LIVE)
+          ./tools/test-portable.ps1 -Root (Join-Path $env:RUNNER_TEMP "Windows smoke\$name")
 
       - name: Export only tracked source and verify the snapshot
         run: |
@@ -151,9 +186,10 @@ jobs:
         id: digests
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/preview"
-          sha256sum "$LIVE" "$SOURCE" > SHA256SUMS.txt
+          cd "$(cygpath -u "$RUNNER_TEMP")/preview"
+          sha256sum --binary "$LIVE" "$SOURCE" | sed 's/ \*/  /' > SHA256SUMS.txt
           sha256sum --check --strict SHA256SUMS.txt
+          cat SHA256SUMS.txt
           {
             printf '## MERIDIAN %s · Preview only\n\n' "$VERSION"
             printf 'Commit `%s`  \nBase v%s · `%s`\n\n' "$GITHUB_SHA" "$BASE_VERSION" "$BASE_SHA256"
@@ -161,7 +197,7 @@ jobs:
             while read -r digest file; do
               printf '| `%s` | %s | `%s` |\n' "$file" "$(stat -c %s "$file")" "$digest"
             done < SHA256SUMS.txt
-            printf '\nWindows and Linux checks, extracted app tests and ZIP verification passed. No release or tag created.\n'
+            printf '\nSource checks, extracted app tests, Windows setup, LIVE and DEMO launches and both ZIP checks passed. No release or tag created.\n'
           } >> "$GITHUB_STEP_SUMMARY"
           awk 'NR==1 {print "live_sha256=" $1} NR==2 {print "source_sha256=" $1}' SHA256SUMS.txt >> "$GITHUB_OUTPUT"
 
