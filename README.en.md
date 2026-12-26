@@ -4,7 +4,7 @@
 
 **A second screen for Star Citizen.** MERIDIAN reads local game telemetry on your Windows PC. The instruments follow you from the pilot’s seat into quantum travel and across to a turret. Use a second monitor, a phone or a tablet. Both displays can share one telemetry connection.
 
-**Try it before you fly.** Extract the Windows ZIP and run `Start-Horizon-Demo.cmd` for a 108-second tour. The game can stay closed. [Connect to the game](#connect-to-star-citizen) · [Pair a phone](#pair-your-phone-or-tablet) · [▶ 1.5 trailer](https://www.youtube.com/watch?v=xNdNS-euIqo) · [1.2 setup guide](https://youtu.be/BMVQTmeN3sg?t=114)
+**Try it before you fly.** Extract the Windows ZIP and run `Start-Horizon-Demo.cmd` for a 108-second tour. The game can stay closed. [Connect to the game](#connect-to-star-citizen) · [Pair a phone](#pair-your-phone-or-tablet) · [▶ 1.6 trailer (Dev Only)](https://www.youtube.com/watch?v=kwl0AwXuBJo) · [1.2 setup guide](https://youtu.be/BMVQTmeN3sg?t=114)
 
 ## From Fury to Javelin
 
@@ -87,8 +87,9 @@ All five clips use simulated telemetry in the 1.5 renderer.
 </details>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=xNdNS-euIqo"><img src="docs/meridian-1.5-youtube.png" width="640" alt="Watch the MERIDIAN 1.5 trailer. The sun sets behind the floating platforms of Orison."></a><br>
-  <strong><a href="https://www.youtube.com/watch?v=xNdNS-euIqo">▶ MERIDIAN 1.5 trailer</a></strong> · YouTube · 2:00 · 4K60 · On-screen Chinese subtitles · English CC
+  <a href="https://www.youtube.com/watch?v=kwl0AwXuBJo"><img src="docs/meridian-1.6-youtube.jpg" width="640" alt="Watch the MERIDIAN 1.6 trailer. An orange chip bears the twin peaks of MERIDIAN."></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 trailer</a></strong> · Dev Only · YouTube · 0:46 · 4K60<br>
+  <sub>1.6 is in development on the <a href="https://github.com/NoctiluxM5/MERIDIAN/tree/dev"><code>dev</code></a> branch. The current stable release is <a href="https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.5.0">1.5.0</a>.</sub>
 </p>
 
 ## Quick start

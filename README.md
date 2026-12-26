@@ -4,7 +4,7 @@
 
 **把《星际公民》的飞行仪表放在手边。** MERIDIAN 在 Windows 上只读连接游戏。驾驶、跃迁、进入炮塔，仪表随你切换。桌面副屏、手机、平板可以共用一条遥测连接，移动端扫码即用。
 
-**第一次打开？** 完整解压便携包，双击 `Start-Horizon-Demo.cmd`。无需启动游戏，108 秒看完登舰与量子航行演示。[连接实机](#接入游戏) · [手机配对](#手机配对) · [▶ 1.5 宣传片](https://www.youtube.com/watch?v=xNdNS-euIqo) · [1.2 连接教程](https://youtu.be/BMVQTmeN3sg?t=114)
+**第一次打开？** 完整解压便携包，双击 `Start-Horizon-Demo.cmd`。无需启动游戏，108 秒看完登舰与量子航行演示。[连接实机](#接入游戏) · [手机配对](#手机配对) · [▶ 1.6 预告片（Dev Only）](https://www.youtube.com/watch?v=kwl0AwXuBJo) · [1.2 连接教程](https://youtu.be/BMVQTmeN3sg?t=114)
 
 ## 从 Fury 到 Javelin
 
@@ -87,8 +87,9 @@ Origin 600i 和 Anvil F8C 行政版各有五套登舰动画。实机登舰时，
 </details>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=xNdNS-euIqo"><img src="docs/meridian-1.5-youtube.png" width="640" alt="观看 MERIDIAN 1.5 宣传片。夕阳映照着 Orison 的浮空平台。"></a><br>
-  <strong><a href="https://www.youtube.com/watch?v=xNdNS-euIqo">▶ MERIDIAN 1.5 宣传片</a></strong> · YouTube · 2:00 · 4K60 · 内嵌中文字幕，可开启英文字幕
+  <a href="https://www.youtube.com/watch?v=kwl0AwXuBJo"><img src="docs/meridian-1.6-youtube.jpg" width="640" alt="观看 MERIDIAN 1.6 预告片，封面为带有双峰标志的橙色芯片"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 预告片</a></strong> · Dev Only · YouTube · 0:46 · 4K60<br>
+  <sub>1.6 仍在 <a href="https://github.com/NoctiluxM5/MERIDIAN/tree/dev"><code>dev</code></a> 分支开发中。当前稳定版为 <a href="https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.5.0">1.5.0</a>。</sub>
 </p>
 
 ## 第一次使用
