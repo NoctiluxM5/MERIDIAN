@@ -12,7 +12,7 @@
   let lo=0,hi=range;
   for(let n=0;n<36;n++){const mid=(lo+hi)/2;if(timeAt(mid)<u)lo=mid;else hi=mid}
   const covered=u<0?0:travel?lo:range;
-  Object.assign(m,{source:'demo',frameSeq:i+1,ship,nav:{system:'STANTON'},location:{hierarchy:[u<duration?'Stanton':'Crusader']}});
+  Object.assign(m,{source:'demo',frameSeq:i+1,ship,nav:u<0?{system:'STANTON',body:'MICROTECH',site:'MICROTECH',reference:true,minute:732}:{system:'STANTON'},location:{hierarchy:[u<duration?'Stanton':'Crusader']}});
   m.flight.masterMode='NAV';m.context.op='QUANTUM_NAVIGATION';m.flags.landed=false;
   m.resources.qf=84.5-covered/1e9*.021/.046;m.telemetry.serverFps=30;
   m.quantum={state:u<0?'IDLE':travel?'TRAVELING':'COOLDOWN',calibration:cl((u+6)/4.8),spool:1,
@@ -26,7 +26,10 @@
   while(prev<floor(clock/50))advance(++prev);
   loop.step(null,clock);
   const history=loop.sample(clock),s=history.current;
-  ctx.save();stage(history,clock/1000);ctx.restore();
+  ctx.save();stage(history,clock/1000);
+  if(s.v.cabin)qtCabinStrip(s,clock/1000,960);
+  else JourneyStrip.draw(s,clock/1000);
+  ctx.restore();
   document.body.dataset.scene=s.horizon?.kind||s.key;
   document.body.dataset.drive=s.v.estimate?.name||'';
   document.body.dataset.phase=s.v.transit?.phase??'';

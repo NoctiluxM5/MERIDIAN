@@ -189,7 +189,7 @@ function fault(s,t){
    if(!m.resources.boost&&finite(m.resources.boost)&&k<2300||k<980)name='BOOST EMPTY';
    if(!a?.major){headerText(name,name===l.status&&!s.boost.limit?INK:ORA);return}
  }
- if(!a||s.key==='clock')return;
+ if(!a||s.key==='clock'||qtForecastVisible(s))return;
  let age=(ms-a.since)/1000,z=quiet?1:soft(age,0,.29),back=a.until&&!quiet?soft(ms,a.until-300,a.until):0;
  const exit=quiet?1:soft(age,1.44,1.87);
  if(!a.major&&s.key==='tunnel'&&(s.v.cue||s.extra.qFuel))return;

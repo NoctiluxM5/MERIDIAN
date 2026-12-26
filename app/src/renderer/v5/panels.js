@@ -33,7 +33,8 @@ function content(s,t){
  }
  const attack=[ammo('DECOY'),ammo('NOISE'),velocity,shield];
  const location=shorten(m.location.hierarchy.at(-1)||m.location.jurisdiction||'VITALS',26).toUpperCase(),nav=mode==='NAV';
- const qf=finite(r.qf)?'NAV   /   Q-FUEL  '+numeric(r.qf)+'%':'NAV   /   QUANTUM';
+ const fuelLevel=r.qf??q.fuel;
+ const qf='NAV   /   Q-FUEL  '+(finite(fuelLevel)&&fuelLevel>=0&&fuelLevel<=100?numeric(fuelLevel,1)+'%':'--');
  function page(page,status,title,value,unit,base,opts={}){
    return {page,status,title,value:String(value??'--'),unit,base,...opts}
  }
@@ -101,52 +102,57 @@ function splitName(s){
  }
  out=out.map(fit);ctx.restore();return out
 }
-// Calibrating and ready share one live speed field. Keep the moving data separate
-// from the destination so a long route label cannot shrink the speed.
-function prepSpeed(s,l,t){
- const m=s.v.model,number=numeric(m.flight.speedMps),target=String(m.quantum.dest||'QUANTUM').toUpperCase();
- const h=min(147,100*305/max(1,numw(number,100,8.2)));
- const w=nums(number,50,303-h,h,INK,'left',8.7,8.2);
- type('m/s',50+w+24,303,48,METAL,'left',-.5,500,'B',92);
- type(target,50,410,43,INK,'left',1.6,500,'B',181);
- ln(244,380,244,412,HAIR,2);
- type(l.title,262,406,23,SIGNAL,'left',1.6,600,'B',215)
-}
-function prepDial(m,t,x,y){
- const q=m.quantum,p=cl(min(q.calibration||0,q.spool||0)),lock=soft(p,.965,.995);
- arc(x,y,144,0,TAU,HAIR,1.6);
- arc(x,y,144,-PI/2,-PI/2+TAU*p,SIGNAL,2.65);
- for(let j=0;j<5;j++){
-   ctx.save();ctx.translate(x,y);ctx.rotate((quiet?0:t*.76)+j*.26);
-   ctx.scale(1,1-.28*sin(PI*p)*sin(t*1.45+j*.48)**2);
-   arc(0,0,133-7*j,0,TAU,j?HAIR:MID,1.3);ctx.restore()
- }
- for(let j=0;j<4;j++)polar(x,y,151,j*PI/2,178,j*PI/2,SIGNAL,3);
- isolate(1-lock,()=>{
-   const val=finite(q.calibration)&&finite(q.spool)?String(round(p*100)):'--';
-   const w=numw(val,52,10);
-   nums(val,x-13,y-25,52,INK,'center',9,10);
-   type('%',x-7+w*.5,y+27,24,METAL,'left',0,500)
+// Keep target, speed and status on separate baselines throughout alignment.
+function prepSpeed(s,l,center=false){
+ const m=s.v.model,number=numeric(m.flight.speedMps);
+ const place=String(m.quantum.dest||'QUANTUM DRIVE').trim();
+ const outline=DisplayTheme.light&&Number.isFinite(HorizonFace.width(place.toUpperCase()));
+ const measure=str=>displayLineWidth(str,100,-4.4,outline);
+ const room=outline?436:452;
+ const words=measure(place)*.60<=room?[place]:l.words.filter(Boolean);
+ const size=min(words.length>1?57:94,room*100/max(1,...words.map(measure)));
+ const anchor=center?277:50,align=center?'center':'left';
+ label(l.title,anchor,146,SIGNAL,align,25,2.4);
+ words.forEach((word,i)=>{
+   const y=220+.35*size+(i-(words.length-1)/2)*size*1.04;
+   largeText(word,anchor-(center?0:5),y,size,INK,456,align,outline)
  });
- isolate(lock,()=>{
-   const scale=quiet?1:1+sin(t*2.45)*.05;
-   for(let j=0;j<4;j++)polar(x,y,14,j*PI/2,46*scale,j*PI/2,INK,2.3);
-   dot(x,y,8,SIGNAL);arc(x,y,67,0,TAU,HAIR,1.6)
- })
+ const height=min(113,100*332/max(1,numw(number,100,9)));
+ const left=center?anchor-(numw(number,height,9)+96)/2:anchor;
+ const w=nums(number,left,414-height,height,INK,'left',8.7,9);
+ type('m/s',left+w+18,414,44,METAL,'left',-.5,500,'B',88)
 }
-function prepReadings(s){
+function prepDial(m,x,y){
+ const q=m.quantum,sp=cl(q.spool||0),cal=cl(q.calibration||0);
+ const lock=soft(min(cal,sp),.93,.995);
+ // The fully closed sight is the first frame of launchRings.
+ for(let j=0;j<4;j++)polar(x,y,174-10*lock,j*PI/2,159-15*lock,j*PI/2,SIGNAL,3);
+ const r=10+16*lock;
+ ln(x-r,y,x+r,y,INK,2.8);ln(x,y-r,x,y+r,INK,2.8);
+ dot(x,y,10,BG);dot(x,y,6,SIGNAL);
+ isolate(1-lock,()=>arc(x,y,22-6*sp,0,TAU,METAL,1.65))
+}
+function prepReadings(s,left=50,right=910,height=640){
  const m=s.v.model,q=m.quantum;
- const values=[q.spool,q.calibration,m.resources.qf,s.g??m.flight.gForce];
- rect(50,465,860,1.6,HAIR);
- ['SPOOL','CALIBRATION','Q-FUEL','G-FORCE'].forEach((tag,i)=>{
-  const x=[50,274,511,746][i],n=values[i],p=i<2?cl(n||0):null;
-  const value=finite(n)?numeric(i<2?p*100:n,i<2?0:1):'--';
-  label(tag,x,514,DIM,'left',20,1.98);
-  const h=min(40,13100/max(1,numw(value,100,9)));
-  const w=nums(value,x,571-h,h,INK,'left',10,9);
-  if(finite(n))type(i===3?'G':'%',x+w+9,570,26,METAL,'left',0,500,'B',28);
-  if(i<2){rect(x,594,175,3,HAIR);rect(x,594,175*p,3,SIGNAL)}
- })
+ const width=(right-left-58)*.5,y=height-76;
+ for(let j=0;j<2;j++){
+   const x=left+j*(width+58),value=j?q.calibration:q.spool;
+   label(j?'CALIBRATION':'SPOOL',x,y-26,DIM,'left',25,2.3);
+   type(finite(value)?round(value*100)+'%':'--',x+width,y-23,39,INK,'right',0,500,'B',126);
+   progressLine(x,y,width,finite(value)?cl(value):0,value>=.995?INK:SIGNAL)
+ }
+ const shield=m.flags.shieldPowered===false?'OFF':finite(m.defense.shield)?numeric(m.defense.shield)+'%':'--';
+ const g=s.g??m.flight.gForce,fuel=m.resources.qf??q.fuel;
+ function read(tag,value,x,align){
+   const w=metricWidth(tag,21,1.9,'B',600);
+   const n=min(102,metricWidth(value,28,0,'B',500));
+   x-=(w+n+17)*align;
+   label(tag,x,height-26,DIM,'left',21,1.9);
+   type(value,x+w+17,height-25,28,INK,'left',0,500,'B',102)
+ }
+ read('SHIELD',shield,left,0);
+ if(!qtForecastVisible(s))read('Q-FUEL',finite(fuel)&&fuel>=0&&fuel<=100?numeric(fuel,1)+'%':'--',(left+right)*.5,.5);
+ read('G-FORCE',finite(g)?numeric(g,1)+' G':'--',right,1)
 }
 function primary(s,l,t,white){
  const k=s.key,m=s.v.model,f=m?.flight;
@@ -156,7 +162,7 @@ function primary(s,l,t,white){
    roll(hm(base-1),hm(base),quiet?1:mod(z,60)/.49,45,185,165,INK,8.6,9.7,SIGNAL);return
  }
  if(l.tunnel||l.contact)return;
- if(l.prep)return prepSpeed(s,l,t);
+ if(l.prep)return prepSpeed(s,l);
  if(l.words){
   label(l.title,50,159,SIGNAL,'left',25,2.4);
   const outlined=DisplayTheme.light&&l.words.every(x=>!x||Number.isFinite(HorizonFace.width(x.toUpperCase())));
@@ -293,7 +299,7 @@ function ornament(s,t,amount=1){
    for(let j=0;j<9;j++){const b=frac(roadPos(t)/9*-1+j/9),r=b*b;const X=695+55*signals.turn*(1-r);
     ln(X,164+210*r,X,164+210*r+3+14*r,INK,2+3*r)}
  }else if(k==='align'){
-   prepDial(m,t,x,y)
+   prepDial(m,x,y)
  }
 }
 function landingGear(s,t,z){

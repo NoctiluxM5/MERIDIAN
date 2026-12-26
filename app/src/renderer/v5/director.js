@@ -848,28 +848,37 @@ const rows=[
    f.samples.push({t,left});if(f.samples.length>12)f.samples.splice(4,1)
   }
  }
- function estimate(m,r){
-  const h=lookup(m),level=m.resources?.qf??m.quantum?.fuel;
-  if(!h||!Number.isFinite(level)||level<0||level>100)return null;
+ // Propulsion depends on the drive and distance, independently of the fuel gauge.
+ function profile(m,r,h){
   const lock=r?.fit?.lock,saved=remembered(h,m.source==='live');
-  const drive=lock||(!r?.fit?.poor&&saved)||models[h[2]],rate=100*drive.rate/h[1];
-  const left=m.quantum?.remainingM;
-  const burn=r&&Number.isFinite(left)&&left>=0&&left<1e15?left/1e9*rate:null;
-  return {level,name:drive.name,from:lock?'matched':drive===saved?'history':'stock',
-    range:level/rate,burn,arrival:burn==null?null:Math.max(0,level-burn),low:burn>level+1e-7,
+  const drive=lock||(!r?.fit?.poor&&saved)||models[h[2]];
+  return {drive,from:lock?'matched':drive===saved?'history':'stock',
     edge:r?.first>0?Math.min(.5,drive.edge/r.first):null}
  }
+ function estimate(m,r,h=lookup(m),p=h&&profile(m,r,h)){
+  const level=m.resources?.qf??m.quantum?.fuel;
+  if(!p||!Number.isFinite(level)||level<0||level>100)return null;
+  const {drive,from,edge}=p,rate=100*drive.rate/h[1];
+  const left=m.quantum?.remainingM;
+  const burn=r&&Number.isFinite(left)&&left>=0&&left<1e15?left/1e9*rate:null;
+  return {level,name:drive.name,from,edge,
+    range:level/rate,burn,arrival:burn==null?null:Math.max(0,level-burn),low:burn>level+1e-7}
+ }
  function update(m,r,now){
-  observe(r,m,now,lookup(m));
-  const old=r.forecast,f=estimate(m,r);
+  const h=lookup(m);
+  observe(r,m,now,h);
+  const profileNow=h&&profile(m,r,h);
+  const old=r.forecast,f=estimate(m,r,h,profileNow);
   if(f&&old&&old.name!==f.name&&f.burn!=null&&old.burn!=null){
    r.adjust={at:now,burn:old.burn,edge:old.edge}
   }
   if(f&&r.adjust&&now-r.adjust.at<500)f.adjust=r.adjust;
   r.forecast=f;
-  if(!f||!f.edge||f.burn==null)return;
-  const progress=1-m.quantum.remainingM/r.first;
-  const phase=progress>=1-f.edge?2:progress>=f.edge?1:0;
+  const left=m.quantum?.remainingM;
+  const edge=r.profileEdge=profileNow?.edge??null;
+  if(!edge||!Number.isFinite(left)||left<0||left>r.first||left>=1e15)return;
+  const progress=1-left/r.first;
+  const phase=progress>=1-edge?2:progress>=edge?1:0;
   if(r.phase==null||phase>r.phase){
    r.lastPhase=r.phase;r.phase=phase;r.phaseAt=now
   }

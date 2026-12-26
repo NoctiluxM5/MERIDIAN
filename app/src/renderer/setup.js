@@ -1,6 +1,17 @@
 'use strict';
 (()=>{
 const api=window.meridianSetup,el=id=>document.getElementById(id);
+// @flight
+// Preview batch only. The application version remains the package version.
+const previewBatch='QT2';
+if(document.title.endsWith(' 1.6.0-dev')){
+ const identity=document.querySelector('header .identity'),version=identity.querySelector('small');
+ version.dataset.batch=previewBatch;
+ version.append(' · '+previewBatch);
+ document.title+=' · '+previewBatch;
+ identity.setAttribute('aria-label',document.title)
+}
+// @endflight
 const buildTitle=document.title;
 const word=el('word');
 word.setAttribute('viewBox','0 0 '+Meridian.length(2)+' 100');

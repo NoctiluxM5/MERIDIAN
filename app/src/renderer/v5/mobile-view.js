@@ -191,10 +191,9 @@ function orbitalPlanet(x,y,p,t){
  if(t>=0)isolate(soft(t,0,.42),()=>dot2(x+rx*cos(a)*cos(incl)-ry*sin(a)*sin(incl),y+rx*cos(a)*sin(incl)+ry*sin(a)*cos(incl),7.9,WHITE,BG))
 }
 function hoops(t,x,y,initial,spool,cal,ign){
- const lock=soft(cal,.895,1),spin=.94*t+.28*sin(1.76*t);
+ const lock=soft(min(spool,cal),.895,.995),spin=.94*t+.28*sin(1.76*t);
  const u=1.045-ign*.1;
  const t0=initial;
- const dash=bell(cal-1,.057);
  for(let i=0;i<32;i++){
    const n=i/31,ang=mix((n-.5)*PI*(1.36-.62*cal)+spin,PI*1.5,lock);
    const r=150-i*2.12,anim=smo(t0,i*.0074,1.05+i*.0074);
@@ -348,8 +347,7 @@ function dest(l,x,y,width){
  })
 }
 function prepBays(s){
- const k=min(1.1,(W-2*LEFT)/860);
- at(X,H-30,k,()=>{ctx.translate(-480,-598);prepReadings(s)})
+ prepReadings(s,LEFT,RIGHT,H)
 }
 function quantum(s,t,previous){
  const l=content(s,t),q=s.v.model.quantum,r=s.v.transit;
@@ -357,19 +355,20 @@ function quantum(s,t,previous){
  const cue=cruise?ignitionLights(s,t):null;
  const cy=Y-17;
  const stack=H>=845?1:0;
- const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+(tall?H*.079:103)*stack-(lock&&!stack?min(21,max(0,650-H)*.42):0);
+ const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+(tall?H*.079:103)*stack;
  const zoom=tall?cl(H/970,1.18,1.55):1,head=tall?cy-H*.278:cy-234;
- const u=smo(d,0,.885),angle=quiet?0:t;
+ const u=smo(d,0,.885),angle=quiet?0:d;
  const target=(block,progress)=>{
   if(progress<=0)return;
   const limit=min(.75*W,RIGHT-193)-LEFT-241;
   if(block.prep){
     const frame=lock?s:previous;
     const room=stack?W-2*LEFT:limit+30;
-    const k=min(room/445,stack?min(1.46,(baseY-190*zoom-105)/265):1.16);
-    const y=stack?mix(115,baseY-190*zoom-264*k,.46):cy-k*155;
-    shift(progress,-24*(1-progress),0,()=>at(stack?X-215*k:LEFT,y,k,()=>{
-     ctx.translate(-50,-153);prepSpeed(frame,block,t)
+    const cap=stack?baseY-192*zoom-106:H-245;
+    const k=min(room/456,cap/310,stack?1.53:1.14);
+    const y=stack?mix(106,baseY-192*zoom-310*k,.5):cy-k*155;
+    shift(progress,-24*(1-progress),0,()=>at(stack?X-227*k:LEFT,y,k,()=>{
+     ctx.translate(-50,-116);prepSpeed(frame,block,!!stack)
     }));
     return
   }
@@ -393,14 +392,9 @@ function quantum(s,t,previous){
    const y=lock?mix(tall?bay.two+180*bay.k:b.yy+270*b.scale,baseY,enter):mix(cy,baseY,k);
    const spool=cl(q.spool||0),cal=cl(q.calibration||0);
    const z=quiet||done?1:soft(d,0,.415);
-   const dialScale=lock&&!stack?min(zoom,(H-188-y)/183,(y-82)/183):zoom;
-   at(x,y,dialScale,()=>{ctx.translate(-x,-y);
+   at(x,y,zoom,()=>{ctx.translate(-x,-y);
    isolate(z,()=>{
-    if(lock){
-      ctx.save();ctx.translate(x-718,y-267);
-      for(let i=0;i<COUNT;i++)paintLine(form(s,angle,i));
-      ctx.restore();prepDial(s.v.model,angle,x,y)
-    }
+    if(lock)hoops(angle,x,y,-1,spool,cal,0);
     else orbitalPlanet(x,y,k,d)
    });
    if(done&&d<.45){
@@ -747,7 +741,9 @@ function readings(s,t){
  if(!m.flags.hasVehicle)return [
   ['HEALTH',numeric(m.vitals.health),'%'],['BLOOD O2',numeric(m.vitals.oxygen),'%'],
   ['EXT TEMP',numeric(m.vitals.envTemp),'°C'],['PRESSURE',numeric(m.vitals.pressure,2),'atm']];
- return [['H-FUEL',numeric(m.resources.h2),'%'],['Q-FUEL',numeric(m.resources.qf),'%'],
+ // The narrow alarm layout already shows precise Q-FUEL in the alignment footer.
+ return [['H-FUEL',numeric(m.resources.h2),'%'],
+   s.key==='align'?['HULL',numeric(m.defense.hull),'%']:['Q-FUEL',numeric(m.resources.qf,s.key==='tunnel'?1:0),'%'],
    s.adaptive&&!s.extra.layer?['HEALTH',numeric(m.vitals.health),'%']:['BOOST',numeric(m.resources.boost),'%'],
    s.adaptive?.mode==='LOW'?['G-FORCE',numeric(s.adaptive.g,1),'G']:
    ['lift','approach','land','go','depart','gear'].includes(s.extra?.layer?.id)||['park','landing','contact'].includes(s.key)?
@@ -895,7 +891,7 @@ function draw(h,t,ms){
  else if(s.brief?.risk||s.adaptive&&s.key==='flight'&&!e&&!s.overlay&&!nav){
     layout=tall&&!e&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&v.dial==='compass'&&(h.p>=1||h.old?.key==='planet'||h.old?.transfer==='fire')?'stacked':'adaptive'
  }
- else if(plain&&!e&&!nav&&['tunnel','align'].includes(s.key))layout='quantum';
+ else if((plain||!s.overlay&&qtForecastVisible(s))&&!e&&!nav&&['tunnel','align'].includes(s.key))layout='quantum';
  else if(plain&&!e&&!nav&&s.key==='flight'&&(W>=1160||tall)&&v.dial==='compass'&&!v.arrivalBlocked&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&t*1000-s.extra.restore>=1080)layout=tall?'upright':'wide';
  const alarm=v.alarms?.length||v.proxBand||s.extra?.ann?.major||terrainWasVisible||s.brief?.risk||s.brief?.life||s.brief?.fc?.threat||v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
  terrainWasVisible=!!s.brief?.risk;

@@ -293,5 +293,5 @@ test('settings | open panel tracks mobile disconnect and resume without a second
  const next=await connect({resume:first.key});await wait(()=>changes.length===2);
  assert.deepEqual(changes,[false,true]);
  assert.equal((await u.panel(w,'read')).paired,true);
- next.ws.close();await wait(()=>!host.active);assert.deepEqual(changes,[false,true,false])
+ next.ws.close();await wait(()=>!host.active&&changes.length===3);assert.deepEqual(changes,[false,true,false])
 });

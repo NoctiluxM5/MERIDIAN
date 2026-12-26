@@ -16,14 +16,12 @@ const JourneyStrip=(()=>{
   if(h)right=max(right,measure(content({...s,v:h.v,boost:h.boost,extra:{coupled:h.coupled}},t).status));
   if(['align','tunnel'].includes(s.key)){
     const scale=width===960&&margin===50?1:min(1.3,(width-margin*2-335)/548);
-    const estimate=s.v.estimate;
-    if(estimate&&(s.key==='align'||estimate.burn!=null)){
-      // Keep the drive model tag, fuel burn, destination reserve and threshold cues unobstructed.
-      const edge=width-margin-548*scale,tag=margin+(margin===50?212:244);
-      return [max(left,tag+(edge-tag-22>=55?min(164,edge-tag-22):0))+14,edge-18]
+    if(qtForecastVisible(s)){
+      const {edge,tagX,tagW}=qtHeaderLayout(s,t,width-margin,scale,margin);
+      return [max(left,tagX+tagW)+10,edge-20]
     }
   }
-  return [left+13,width-margin-min(right,width===960?453:width*.51)-14]
+  return [left+11,width-margin-min(right,width===960?453:width*.51)-12]
  }
  function rail(a,t,mid,y,space){
  const secs=(a.due??0)/1000-t;
@@ -70,7 +68,7 @@ const JourneyStrip=(()=>{
   if(t<prevTime){blocked=-Infinity;position=null}
   prevTime=t;
   if(!v.model||v.stale||v.cabin||v.notice||s.overlay||s.horizon||b?.risk||b?.life||b?.contract||
-     v.proxBand||criticalAlertsBy(v.alarms)||v.alarms.length&&!b?.gun&&!v.crewQt||e?.ann?.major||e?.layer||e?.qFuel||e?.rim||
+     v.proxBand||criticalAlertsBy(v.alarms)||v.alarms.length&&!b?.gun&&!v.crewQt||(e?.ann?.major||e?.ann&&['align','tunnel'].includes(s.key))||e?.layer||e?.qFuel||e?.rim||
      b?.fc?.threat||b?.fc?.hit||b?.fc?.quad||s.boost?.held||s.boost?.lock>.12||
      e?.flight?.faces?.some(f=>f.broken||f.regen!=null)||
      v.cue!=null||['clock','planet','ended','health','hull','hit','missile','contact','mission'].includes(s.key)||

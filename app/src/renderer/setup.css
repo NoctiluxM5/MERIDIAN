@@ -180,6 +180,8 @@ footer{justify-content:space-between;flex:none;height:var(--foot);border-top:1px
 }
 @media(max-width:700px){
  .identity small{display:none}
+ .identity small[data-batch]{display:block;font-size:0;letter-spacing:0;padding-left:0;border:0;margin:0}
+ .identity small[data-batch]::after{content:attr(data-batch);font-size:11px;letter-spacing:1px}
  .time span:not(#total){margin:0 4px}
 }
 @media(max-width:596px){

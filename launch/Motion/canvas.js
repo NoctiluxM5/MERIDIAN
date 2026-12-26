@@ -1,3 +1,3 @@
 'use strict';
-const canvas=document.getElementById('preview'),ctx=canvas.getContext('2d',{alpha:false}),showcase=true;
-const quiet=false,noFlash=false,min=Math.min,max=Math.max;
+// Use the dashboard's canvas and shared title renderer, including Horizon Light.
+const canvas=c,showcase=true,noFlash=false;
