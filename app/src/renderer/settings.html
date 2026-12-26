@@ -24,7 +24,7 @@ small{display:block;font-size:13px;line-height:1.6;color:#a6afb2;margin:0 0 18px
 <p>In Star Citizen, open <b>Options → Comms, FOIP, VR &amp; Head Tracking</b>.<br>Copy the telemetry passphrase. Never enter your RSI password.</p>
 <form id="form" autocomplete="off">
 <input aria-label="Telemetry passphrase" type="password" id="key" placeholder="Telemetry passphrase" autocomplete="off" maxlength="128" autocapitalize="off" spellcheck="false" required autofocus>
-<small>Encrypted for this Windows account. Automatic detection removes the saved passphrase and reads your local game settings.</small>
+<small id="storage-note">Encrypted for this Windows account. Automatic detection removes the saved passphrase and reads your local game settings.</small>
 <button type="button" id="clear">Use automatic detection</button><button type="submit">Save and reconnect</button></form>
 <div id="result" role="status"></div>
 <script src="settings.js"></script></body></html>

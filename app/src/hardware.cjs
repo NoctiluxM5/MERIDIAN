@@ -21,6 +21,29 @@ function finiteOrNull(text) {
   return Number.isFinite(n) ? n : null;
 }
 
+function isExecutableFile(candidate) {
+  try {
+    fs.accessSync(candidate, fs.constants.X_OK);
+    return fs.statSync(candidate).isFile();
+  } catch { return false; }
+}
+
+function resolveGpuPath(platform = process.platform, env = process.env, isExecutable = isExecutableFile) {
+  if (platform !== 'linux') {
+    return path.join(env.WINDIR || 'C:\\Windows', 'System32', 'nvidia-smi.exe');
+  }
+  // Linux PATH is always colon separated, also when this runs in tests on Windows.
+  const dirs = String(env.PATH || '').split(':').filter(Boolean);
+  for (const fallback of ['/usr/bin', '/usr/local/bin']) {
+    if (!dirs.includes(fallback)) dirs.push(fallback);
+  }
+  for (const dir of dirs) {
+    const candidate = path.posix.join(dir, 'nvidia-smi');
+    if (isExecutable(candidate)) return candidate;
+  }
+  return null;
+}
+
 class HardwareSampler {
   constructor(onSample) {
     this.onSample = onSample;
@@ -31,7 +54,7 @@ class HardwareSampler {
     this.gpuLastTryAt = 0;
     this.gpuLastOkAt = 0;
     this.gpuVals = {};
-    this.gpuPath = path.join(process.env.WINDIR || 'C:\\Windows', 'System32', 'nvidia-smi.exe');
+    this.gpuPath = resolveGpuPath();
     this.tick = this.tick.bind(this);
   }
 
@@ -59,7 +82,7 @@ class HardwareSampler {
   _sampleGpu() {
     const now = Date.now();
     if (this.gpuBusy || now - this.gpuLastTryAt < GPU_MIN_INTERVAL_MS) return;
-    if (!fs.existsSync(this.gpuPath)) return;
+    if (!this.gpuPath || !fs.existsSync(this.gpuPath)) return;
     this.gpuBusy = true;
     this.gpuLastTryAt = now;
     execFile(this.gpuPath, ['--query-gpu=' + GPU_QUERY, '--format=csv,noheader,nounits'], { timeout: 1600, windowsHide: true }, (err, stdout) => {
@@ -144,4 +167,4 @@ class HardwareSampler {
   }
 }
 
-module.exports = { HardwareSampler };
+module.exports = { HardwareSampler, resolveGpuPath };

@@ -1,6 +1,6 @@
 # 隐私、安全与问题反馈
 
-程序使用本机游戏遥测流和本机硬件数据。游戏遥测口令通过设置窗口处理；手动保存时使用 Electron safeStorage，并沿用当前 Windows 用户的本机配置目录。应用程序本身不需要 RSI 账户密码，实时模式只连接本机 `127.0.0.1:2942`。
+程序使用本机游戏遥测流和本机硬件数据。游戏遥测口令通过设置窗口处理；手动保存时使用 Electron safeStorage，并沿用当前用户的本机配置目录（Windows DPAPI 或 Linux 系统密钥环；Linux 未启用密钥环时不保存）。应用程序本身不需要 RSI 账户密码，实时模式只连接本机 `127.0.0.1:2942`。
 
 ## 手机接入
 
@@ -20,7 +20,7 @@
 
 ## Privacy and reporting · English
 
-For live telemetry, MERIDIAN reads the local game service at `127.0.0.1:2942`. The configuration window takes the game's telemetry passphrase. Keep your RSI account password private. Manually saved passphrases use Electron safeStorage under your Windows profile.
+For live telemetry, MERIDIAN reads the local game service at `127.0.0.1:2942`. The configuration window takes the game's telemetry passphrase. Keep your RSI account password private. Manually saved passphrases use Electron safeStorage under your OS profile (Windows DPAPI or a Linux system keyring; on Linux, saving is refused when no keyring is available).
 
 Mobile output is off by default. When enabled, one browser on the same trusted subnet can connect to the selected private IPv4 address. The preferred TCP port is 42880. A single-use QR code expires after two minutes. Turning off mobile output revokes the session and closes the listener. Inactive sessions expire after at most 12 hours.
 
