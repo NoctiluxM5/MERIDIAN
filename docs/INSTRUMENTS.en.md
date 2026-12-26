@@ -8,7 +8,9 @@
 - REF marks a celestial reference time. ETA uses a live reading. EST. is an estimate after leaving a seat and cannot confirm arrival. Changing to a different identifiable vessel clears the previous destination and arrival message.
 - Nyx I supports prime meridian time (REF). A recognized outpost or settlement uses estimated solar time at its centre, without REF. A system name alone or Levski provides no local time. The clock can return during a steady approach or touchdown if the header is clear. Urgent alerts take priority.
 - A shared silhouette does not determine the quantum profile. For example, the Guardian MX Wikelo War Special starts with the XL-1 profile and the standard MX starts with Crossfield. STOCK indicates a factory estimate. Observed drive performance can replace it. Only an unambiguous model can store a learned profile.
-- The standby clock keeps 96 strokes and connects its orange hand to the seconds marker. The CPU column includes sensor status. Missing readings stay as --.
+- An orange check and FULL briefly confirm recovery of health, hydration, nutrition or fuel while parked. When both tanks fill together, a single FUEL FULL appears. Alerts, quantum ETA and the existing clock take priority over the confirmation.
+- A gauge must first stay below 98% for half a second, then rise and hold at least 99.9% for 0.75 seconds. Starting full, switching ships or restoring a lost signal cannot trigger a confirmation on their own. Small top-ups may go unannounced.
+- The standby clock keeps 96 strokes and connects its orange hand to the seconds marker. Normal CPU readings appear without a status label. Connection, retry and error messages remain visible. Missing readings stay as --.
 - Timed contracts use the server UTC clock when available. Local planetary time does not determine a deadline.
 
 A live flight follows telemetry. The times below belong to the built-in demonstrations. Desktop and mobile demos may start at different times. In live mode both displays subscribe to the same flight.

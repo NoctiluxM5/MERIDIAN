@@ -27,10 +27,10 @@ function fixture(){
   ({SystemDisplay,signals,DisplayTheme,Meridian,form,ornament})`,env);
  const {SystemDisplay:display,signals}=api;
  const clock={key:'clock',v:{model:{}},at:0};
- function paint(sec,p=0,width=960,height=640,status='failed',flight=false){
+ function paint(sec,p=0,width=960,height=640,status='failed',flight=false,readings={}){
   text.length=tips.length=dots.length=arcs.length=digits.length=0;
   signals.time=60*60*17+28*60+sec;
-  display.sample({sensorState:status,cpuLoadPct:22,gpuLoadPct:31,mem:.4});
+  display.sample({...readings,sensorState:status,cpuLoadPct:22,gpuLoadPct:31,mem:.4});
   const base=display.select(10000,'clock',false,false,0);
   const f=display.resolve(10000,base,{},false,'clock',null,false);
   if(flight){
@@ -97,5 +97,23 @@ test('Performance wipes directly into the instrument without surfacing a hidden 
   before(t+730,null,'clock',{a:page,b:page,u:1});
   assert.equal(before(t+740,{key:'flight'},'align').old.key,'flight');
   t+=750
+ }
+});
+
+test('Standby | complete CPU readings are quiet, stale values still show the actual fault',()=>{
+ const {paint,DisplayTheme}=fixture(),full={cpuPowerW:119,cpuTempC:63};
+ for(const theme of ['dark','light']){
+  DisplayTheme.set(theme);
+  for(const [w,h] of [[960,640],[845,391],[390,844]]){
+   const text=(state,src=full)=>paint(7.33,0,w,h,state,false,src).text;
+   for(const state of ['ready','shared']){
+    assert.ok(!text(state).some(t=>t==='ONLINE'||t==='PARTIAL'));
+    assert.ok(text(state,{cpuPowerW:119}).includes('PARTIAL'))
+   }
+   for(const [state,label] of Object.entries({pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',
+     denied:'PERMISSION',missing:'HELPER MISSING',failed:'UNAVAILABLE',stale:'NO SIGNAL'})){
+    assert.equal(text(state).filter(t=>t===label).length,1)
+   }
+  }
  }
 });

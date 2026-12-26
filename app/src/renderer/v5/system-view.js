@@ -1681,10 +1681,12 @@ function footerInk(f,channel){
 }
 function sensorBadge(v,x,y){
    if(!v?.sensor)return;
-   const badge={pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
-     missing:'HELPER MISSING',failed:'UNAVAILABLE'}[v.sensor]||
-     (v.power[0]!=='--'&&v.temp[0]!=='--'?'ONLINE':'PARTIAL');
-   type(badge,x,y,17,badge==='ONLINE'?METAL:SIGNAL,'right',1.6,600,'B',191)
+   const issue={pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
+     missing:'HELPER MISSING',failed:'UNAVAILABLE'}[v.sensor];
+   // Both readings already communicate a healthy connection. Keep errors
+   // visible even while a previous power or temperature sample is retained.
+   if(!issue&&v.power[0]!=='--'&&v.temp[0]!=='--')return;
+   type(issue||'PARTIAL',x,y,17,SIGNAL,'right',1.6,600,'B',191)
 }
 function footerText(f,index,channel){
  if(f.nativeShelf&&channel===index)return warp(0,-f.nativeShelf,1120/960,()=>clockSlot(index,f.v.ramCap,false,f.v));

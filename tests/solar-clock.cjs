@@ -136,6 +136,15 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
    Object.assign(m.flight,{speedMps:0,vsi:0,radarAltitude:0})};
   go(planet,seated,135);
   assert.equal(go(planet),'09:51 REF');assert.equal(r.state.v.home,'foot');
+  // The time remains visible throughout the two-second refill cue.
+  go(planet,m=>m.vitals.health=85,24);
+  assert.equal(go(planet,undefined,23),'09:51 REF');
+  assert.equal(r.state.brief.refill?.label,'HEALTH');
+  assert.ok(paint(theme).includes('FULL'));
+  assert.equal(go(planet,m=>m.vitals.oxygen=70,7),'');
+  assert.ok(!paint(theme).includes('FULL'));
+  go(planet,undefined,65);
+  assert.ok(!paint(theme).includes('FULL'));
   assert.equal(go(ground),'09:07');
   assert.equal(go(ground,m=>m.vitals.oxygen=70),'');
   go(ground);assert.equal(go(ground),'09:07');

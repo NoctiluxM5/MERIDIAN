@@ -3,7 +3,7 @@
 const api=window.meridianSetup,el=id=>document.getElementById(id);
 // @flight
 // Preview batch only. The application version remains the package version.
-const previewBatch='QT2-F2';
+const previewBatch='QT2-F3';
 if(document.title.endsWith(' 1.6.0-dev')){
  const identity=document.querySelector('header .identity'),version=identity.querySelector('small');
  version.dataset.batch=previewBatch;

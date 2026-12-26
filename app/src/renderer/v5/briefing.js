@@ -69,10 +69,83 @@ class ContractTrack {
   this.prev=next
  }
 }
+// A full gauge is not itself an event. Only new packets can arm, confirm or
+// re-arm a gauge. All durations below use the renderer's monotonic clock.
+class RefillTrack {
+ constructor(){
+  this.levels=new Map();this.identity=null;this.active=null;this.queue=[]
+ }
+ level(key,value,now){
+  if(!Number.isFinite(value)||value<0||value>100){
+   this.levels.delete(key);return false
+  }
+  let g=this.levels.get(key);
+  if(!g){g={last:value,armed:false};this.levels.set(key,g)}
+  if(value<98){
+   g.low??=now;
+   if(now-g.low>=500)g.armed=true
+  }else g.low=null;
+  // Merge a staircase of small gains into one refill. Discard partial
+  // gains that have stopped, and restart from a lower reading after damage.
+  if(now-g.rise>1500||value<g.base)g.base=null;
+  if(g.armed&&value>g.last){
+   g.base??=g.last;g.rise=now
+  }
+  g.last=value;
+  if(value<99.9||g.base==null||value-g.base<1){g.full=null;return false}
+  g.full??=now;
+  if(now-g.full<750)return false;
+  g.armed=false;g.full=g.base=null;
+  return true
+ }
+ ingest(m,now){
+  const f=m.flags||{},v=m.vitals||{},r=m.resources||{};
+  const ship=f.hasVehicle&&(m.ship?.code||m.ship?.name);
+  const identity=f.onFoot?'foot':ship?'ship:'+ship:null;
+  const unavailable=!identity||m.life||v.health===0||m.source!=='live';
+  if(identity!==this.identity||unavailable){
+   this.identity=identity;this.levels.clear();this.active=null;this.queue.length=0;
+   if(unavailable)return
+  }
+  // A powered-down craft can report H2=0 with no quantum reading. Never
+  // compare that placeholder with the first valid sample after power-up.
+  const parked=ship&&f.landed&&!f.onFoot&&(r.qf>0||r.h2>0);
+  const q=this.level('Q-FUEL',parked?r.qf:null,now);
+  const h=this.level('H-FUEL',parked?r.h2:null,now);
+  const health=this.level('HEALTH',v.health,now);
+  const water=this.level('WATER',v.thirst,now);
+  const food=this.level('FOOD',v.hunger,now);
+  const stillValid=label=>label==='FUEL'?stillValid('Q-FUEL')&&stillValid('H-FUEL'):
+    this.levels.get(label)?.last>=99;
+  if(this.active&&(now-this.active.at>=2000||!stillValid(this.active.label)))this.active=null;
+  if(this.queue.length)this.queue=this.queue.filter(item=>stillValid(item.label)&&now-item.born<4500);
+  if(health)this.queue.push({label:'HEALTH',born:now});
+  if(water)this.queue.push({label:'WATER',born:now});
+  if(food)this.queue.push({label:'FOOD',born:now});
+  if(q||h){
+   const label=q&&h?'FUEL':q?'Q-FUEL':'H-FUEL';
+   const other=q?'H-FUEL':'Q-FUEL';
+   const pending=this.queue.find(item=>item.label===other);
+   if(pending)pending.label='FUEL';
+   else if(this.active?.label===other&&now-this.active.at<750){
+    this.active={...this.active,label:'FUEL'}
+   }else this.queue.push({label,born:now})
+  }
+  if(!this.active&&this.queue.length){
+   const next=this.queue[0];
+   // If both tanks are already at the top, allow the second one to
+   // stabilise before showing one combined acknowledgement.
+   const peer=next.label==='H-FUEL'?'Q-FUEL':next.label==='Q-FUEL'?'H-FUEL':null;
+   if(peer&&this.levels.get(peer)?.full!=null&&now-next.born<750)return;
+   this.active={label:this.queue.shift().label,at:now}
+  }
+ }
+}
 class Briefing {
  constructor(){this.reset()}
  reset(){
   this.last=-Infinity;this.fps=new ServerRate();this.contract=new ContractTrack();
+  this.refills=new RefillTrack();
   this.releaseAt=null;this.risk=false;this.entry=this.clear=-Infinity;this.mode=this.prior=null;
   this.clock=null;this.calm=false;this.calmAt=-Infinity;this.gun=null;this.life=null;this.modeAt=-Infinity;
  }
@@ -80,6 +153,7 @@ class Briefing {
   if(now-this.last>=500)this.reset();
   if(m.context?.game!=='IN_GAME'||m.source==='offline'){this.reset();return}
   this.last=now;
+  this.refills.ingest(m,now);
   const nav=m.nav,minute=nav?.minute;
   const site=nav?.site&&[nav.system,nav.body,nav.site,!!nav.reference].join('|');
   if(!site||!Number.isInteger(minute)||minute<0||minute>=1440)this.clock=null;
@@ -157,7 +231,10 @@ class Briefing {
     !v.notice&&!v.arrivalBlocked&&!v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
   const fps=this.fps.display(now,!steady);
   const releaseAt=steady&&!v.alarms.length&&a?.gearInhibit&&this.releaseAt!=null&&now-this.releaseAt<340?this.releaseAt:null;
-  return {clock:this.clock,life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
+  const cue=this.refills.active;
+  const refill=cue&&now>=cue.at&&now-cue.at<2000&&steady&&!v.alarms.length&&!x.ann&&
+    !v.crewQt&&!v.cabin&&v.cue==null&&['pulse','park','eva'].includes(s.key)?cue:null;
+  return {clock:this.clock,refill,life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
     anchor:this.anchor,calmAt:this.calmAt,calm:this.calm,fps,trace:a?.mode==='DEEP'||this.prior==='DEEP'?adaptive.hist:null}
  }
 }
