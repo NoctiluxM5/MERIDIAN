@@ -35,12 +35,13 @@ function form(state,t,i){
  const x=718,y=267,sub=i%4===0;
  if(key==='clock'){
    t=signals.clockWall??t;
-   const z=signals.time,phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
+   const z=mod(signals.time,60),phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
    const h=sin(a*3-t*.91),index=expBell(ang(a,phi),.22);
    const radius=149+index*7;
    const b=.44+.12*cos(a*3.0+t*.82);
    const col=color(i%8===0?INK:color(themeColor('#515A5D','#9EA9B3'),METAL,.6+.4*h),SIGNAL,active);
-   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5)
+   const blade=Meridian.clockBlade(signals.time,t);
+   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5,Meridian.secondsClearance(a,blade))
  }
  if(key==='pulse'){
    if(!finite(m.vitals.heartRate)||m.vitals.heartRate<=0){

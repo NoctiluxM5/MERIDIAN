@@ -4,9 +4,21 @@
 const JourneyStrip=(()=>{
  const TM=n=>pad(floor(n/60))+':'+pad(n%60);
  let blocked=-Infinity,prevTime=-Infinity,position=null;
- function bounds(s,t,width,margin,adaptive){
+ function bounds(s,t,width,margin,adaptive,compact){
   if(s.brief.gun)return [395,726];
   const l=content(s,t),measure=(text,px=25,gap=2.5)=>metricWidth(text,px,gap,'B',600);
+  if(compact){
+    // Studio's small warning ends at x=488. Never occupy the code, divider
+    // or right status. The flight subtitle is already masked in this state.
+    const alarm=s.extra.ann.keys.slice(0,2).join('  /  ');
+    const start=s.key==='flight'?273:margin+66+min(327,measure(l.page,29,3.55));
+    return [start,488-min(187,measure(alarm,21,1.6))-16]
+  }
+  if(['approach','land'].includes(s.extra?.layer?.id)){
+    // Reserve both labels throughout the roll into TOUCHDOWN and LANDED.
+    return [margin+66+measure('LANDING',29,3.55),
+      width-margin-16-max(measure('TOUCHDOWN'),measure('SCM   /   APPROACH'),measure(l.status))]
+  }
   const left=adaptive?277+measure(s.adaptive?.mode==='LOW'?'LOW ALTITUDE':'PLANETARY',23.3,2.34):
     margin+55+min(327,measure(l.page,29,3.55));
   let right=measure(l.status);
@@ -67,8 +79,18 @@ const JourneyStrip=(()=>{
   const {v,brief:b,extra:e}=s;
   if(t<prevTime){blocked=-Infinity;position=null}
   prevTime=t;
+  const ann=e?.ann,layer=e?.layer;
+  // Only share space after a minor message has finished folding away.
+  // Never change the annunciator state, its priority, duration or artwork.
+  const compact=ann&&!ann.major&&ann.until==null&&!layer&&
+    ['park','flight','road','systems'].includes(s.key)&&
+    (quiet||t-ann.since*.001>=1.87)&&v.alarms.length&&v.alarms.every(k=>ann.keys.includes(k));
+  const deck=layer?.id==='approach'&&t-layer.start*.001>=1.66||
+    layer?.id==='land'&&t-layer.start*.001>=1.31;
   if(!v.model||v.stale||v.cabin||v.notice||s.overlay||s.horizon||b?.risk||b?.life||b?.contract||
-     v.proxBand||criticalAlertsBy(v.alarms)||v.alarms.length&&!b?.gun&&!v.crewQt||(e?.ann?.major||e?.ann&&['align','tunnel'].includes(s.key))||e?.layer||e?.qFuel||e?.rim||
+     v.proxBand||criticalAlertsBy(v.alarms)||v.alarms.length&&!b?.gun&&!v.crewQt&&!compact||
+     ann?.major||ann&&['align','tunnel'].includes(s.key)||ann?.until!=null&&!v.crewQt||
+     layer&&!deck||e?.qFuel||e?.rim||
      b?.fc?.threat||b?.fc?.hit||b?.fc?.quad||s.boost?.held||s.boost?.lock>.12||
      e?.flight?.faces?.some(f=>f.broken||f.regen!=null)||
      v.cue!=null||['clock','planet','ended','health','hull','hit','missile','contact','mission'].includes(s.key)||
@@ -77,7 +99,7 @@ const JourneyStrip=(()=>{
   }
   const a=v.crewQt,clock=b?.clock;
   if(!a&&!clock){position=null;return}
-  const [lo,hi]=bounds(s,t,width,margin,adaptive),space=hi-lo;
+  const [lo,hi]=bounds(s,t,width,margin,adaptive,compact),space=hi-lo;
   if(a){
    blocked=t;position=null;
    if(space>=119)rail(a,t,(lo+hi)/2,y-1,space);

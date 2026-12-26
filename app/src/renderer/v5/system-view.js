@@ -205,27 +205,20 @@ function form(state,t,i){
  const u=i/(COUNT-1),a=i*TAU/COUNT,odd=i%2,k=floor(i/2),w=k/47;
  const x=718,y=267,sub=i%4===0;
  if(key==='clock'){
-   const z=dialState.time,phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
+   const z=mod(dialState.time,60),phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
    const h=sin(a*3-t*.91),index=expBell(ang(a,phi),.22);
    const radius=149+index*7;
    const b=.44+.12*cos(a*3.0+t*.82);
    const col=color(i%8===0?INK:color(themeColor('#515A5D','#9EA9B3'),METAL,.6+.4*h),SIGNAL,active);
-   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5)
+   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5,Meridian.secondsClearance(a,dialState.blade))
  }
 
 }
 const expBell=bell;
-function ornament(s,t,amount=1){
- const {key:k,v}=s,m=v.model,f=m?.flight;
- let d=Math.max(0,t-s.at/1000),x=718,y=267;
- if(k==='clock'){
-   const a=dialState.time*TAU/60;
-   const sec=mod(dialState.time,60),n=floor(sec);
-   roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,244.5,47,INK,10.4,10);
-   Meridian.secondsTrail(ctx,746,268,a,SIGNAL);
-   dot(...mp(746,268,a,168),7,SIGNAL);
- }}
-
+function secondsReadout(time,offset=0){
+ const sec=mod(time,60),n=floor(sec);
+ roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,244.5-offset,47,INK,10.4,10)
+}
 'use strict';
 const S={key:'clock',v:{model:{}},at:0};
 const {hypot,exp}=Math;
@@ -316,8 +309,11 @@ function director(){
  return {tick,rows,get page(){return page}}
 }
 function standby(){
- for(let i=0;i<96;i++)paintLine(form(S,dialState.animationTime,i));
- ornament(S,0)
+ dialState.blade=Meridian.clockBlade(dialState.time,dialState.animationTime);
+ for(let i=0;i<COUNT;i++)paintLine(form(S,dialState.animationTime,i));
+ secondsReadout(dialState.time);
+ Meridian.secondsTrail(ctx,dialState.blade,SIGNAL);
+ dot(...dialState.blade.head,7,SIGNAL)
 }
 
 
@@ -388,7 +384,7 @@ function config(e={}){
    board=e.suite; if(board==='sc')active=null
  }
  if(typeof e.pin==='boolean')pin=e.pin;
- if(e.visible===false){handover=null;previousKind='';forgetReadings();active=null;rows.length=0;latestAt=fpsSeen=-1e5}
+ if(e.visible===false){handover=null;hiddenClock=null;previousKind='';forgetReadings();active=null;rows.length=0;latestAt=fpsSeen=-1e5}
 }
 function start(t){
  if(!sharedClock)forgetReadings();
@@ -567,7 +563,7 @@ function geometry(f){
 function unwind(f){
  const {t,p}=f;
  const g=geometry(f);
- const {head,z,blade,line,curve,phi}=g;
+ const {head,z,blade}=g;
  const fill=smo(z,.823,1);
  const show=smo(z,.481,.709);
  const path=[];
@@ -588,11 +584,16 @@ function unwind(f){
  if(fill>0&&path.length){
     isolate(fill,()=>chain([...path,[RX,HZ],[X,HZ]],null,0,fade(0,Y,0,HZ,[[0,'#FF612D6B'],[1,'#FF612D05']])));
  }
+ const strength=1-smo(p,.01,.16);
+ const needle=strength>.001?Meridian.secondsBlade(746,268,head,f.wall):null;
  for(let i=95;i>=0;i--){
-   const l=blade(i); ln(...l.I,...l.A,l.color,l.w);
+   const l=blade(i);
+   const alpha=needle?mix(1,Meridian.secondsClearance(i*TAU/96,needle),strength):1;
+   if(alpha===1)ln(...l.I,...l.A,l.color,l.w);
+   else isolate(alpha,()=>ln(...l.I,...l.A,l.color,l.w));
  }
  if(path.length>1)isolate(show,()=>chain(path,SIGNAL,2.5));
- if(p<.16)Meridian.secondsTrail(ctx,746,268,phi,SIGNAL,1-smo(p,.01,.16));
+ if(needle)Meridian.secondsTrail(ctx,needle,SIGNAL,strength);
  dot(...head,7,SIGNAL);
 }
 
@@ -636,7 +637,7 @@ function standbyGraphic(f){
    if(f.p===0)standby();
    else{
     const a=smo(f.p,.213,.402);
-    isolate(1-a,()=>nums(pad(floor(mod(f.sec,60))),746,245-8*a,47,INK,'center',10.4));
+    isolate(1-a,()=>secondsReadout(f.sec,8*a));
     if(!f.demo&&f.p>=1&&!f.fallback){
       if(f.v.ms!=='--'&&rows.length){
         // Do not fill the left side of a 4 s trace with the previous source.
@@ -1678,18 +1679,20 @@ function footerInk(f,channel){
  const charge=s?cl((mix(s.from,s.to,smoother(s.p))-86)/8):0;
  return color(DIM,SIGNAL,charge)
 }
+function sensorBadge(v,x,y){
+   if(!v?.sensor)return;
+   const badge={pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
+     missing:'HELPER MISSING',failed:'UNAVAILABLE'}[v.sensor]||
+     (v.power[0]!=='--'&&v.temp[0]!=='--'?'ONLINE':'PARTIAL');
+   type(badge,x,y,17,badge==='ONLINE'?METAL:SIGNAL,'right',1.6,600,'B',191)
+}
 function footerText(f,index,channel){
- if(f.nativeShelf&&channel===index)return warp(0,-f.nativeShelf,1120/960,()=>clockSlot(index,f.v.ramCap,false));
+ if(f.nativeShelf&&channel===index)return warp(0,-f.nativeShelf,1120/960,()=>clockSlot(index,f.v.ramCap,false,f.v));
  const {v}=f,x=LEFT+index*footerGap;
  let size=channel===3?43:46+room*7.5;
  const y=526-room*18;
  label(nameOf[channel],x,460-room*30,footerInk(f,channel),'left',23+room*3,2.3);
- if(channel===0&&v.sensor){
-   const badge={pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
-     missing:'HELPER MISSING',failed:'UNAVAILABLE'}[v.sensor]||
-     (v.power[0]!=='--'&&v.temp[0]!=='--'?'ONLINE':'PARTIAL');
-   type(badge,x+footerW,460-room*30,17,badge==='ONLINE'?METAL:SIGNAL,'right',1.6,600,'B',191)
- }
+ if(channel===0)sensorBadge(v,x+footerW,460-room*30);
  if(channel===3){
    const w=reading(channel,x,y-size,size,'left',10.7,9);
    type('FPS',x+w+9,y-1,23,SIGNAL)
@@ -2174,10 +2177,11 @@ function percentage(key,x,y,h,unitSize,native=false){
 
 // Native 960 × 640 shelf. Also used by the flight animator when a clock
 // turns into a character page so that the last live readings move with it.
-function clockSlot(i,capacity,curve=true){
+function clockSlot(i,capacity,curve=true,values=readingSource){
  if(!linkedFooter||i>2)return false;
  const x=50+302*i;
  label(nameOf[i],x,464,footerInk(null,i),'left',23,2.4);
+ if(i===0)sensorBadge(values,x+253,464);
  percentage(i,x,484,46,31,true);
  if(i<2){
    detail('watts'+i,x+253,490,24,'W');
@@ -2192,13 +2196,22 @@ function clockSlot(i,capacity,curve=true){
 }
 
 let joinDuration=330,prevWidth=0,prevHeight=0,previousFace='';
-let previousLight;
+let previousLight,hiddenClock=null;
+const monitor=['performance','combined','cpu','gpu','ram','systemPanel'];
 function before(canvas,ms,on,urgent,standby=false,history,face){
  const themeChanged=previousLight!==DisplayTheme.light;previousLight=DisplayTheme.light;
  const s=history?.current,v=s?.v,b=s?.brief;
  const kind=face?nameOfPose(face):s?.overlay?.kind||b?.life?.phase||b?.gun&&'gun'||b?.contract&&'mission'||
     s?.extra?.layer?.id||s?.horizon?.kind||s?.key||(on?'systemPanel':'instrument');
  const prior=previousKind;
+ // Motion may still be leaving its standby clock while a performance page
+ // owns the screen. Reveal the live instrument directly under the wipe.
+ // Each sample is a fresh wrapper. Only this transition reuses the old pose.
+ if(!face&&s&&s.key!=='clock'&&history.old?.key==='clock'){
+   if(monitor.includes(prior))hiddenClock=history.old;
+   if(hiddenClock===history.old){history.old=null;history.p=1}
+   else hiddenClock=null
+ }else hiddenClock=null;
  const resized=prevWidth!==canvas.width||prevHeight!==canvas.height;
  const recovery=kind==='RESPAWN'&&!v?.proxBand&&!v?.alarms?.length&&!b?.risk&&!b?.fc?.threat&&!s?.overlay;
  const priority=urgent&&!recovery||v?.stale||s?.extra?.ann?.major||b?.fc?.hit?.end>ms||
@@ -2210,7 +2223,6 @@ function before(canvas,ms,on,urgent,standby=false,history,face){
  }
  if(!prior||prior===kind)return;
  const crew=['gun','mission','DOWNED','DEAD','RESPAWN'];
- const monitor=['performance','combined','cpu','gpu','ram','systemPanel'];
  const special=crew.includes(prior)||crew.includes(kind)||monitor.includes(prior)||on||
    kind==='land'||prior==='interrupt'||kind==='align'&&prior!=='tunnel'||kind==='tunnel'&&prior!=='align'||prior==='tunnel'||
    prior==='clock'&&kind!=='pulse'||kind==='clock'&&prior!=='pulse';

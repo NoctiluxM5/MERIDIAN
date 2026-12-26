@@ -6,6 +6,9 @@
 - Tap the mobile dashboard to open display options. Narrow screens place version and diagnostic information below the heading. Desktop and mobile themes remain independent.
 - Fire control follows the active loadout. Severe faults and low health replace the seat label. Missile alerts remain visible during a seat change on the same ship. SYNC means the display is waiting for new data.
 - REF marks a celestial reference time. ETA uses a live reading. EST. is an estimate after leaving a seat and cannot confirm arrival. Changing to a different identifiable vessel clears the previous destination and arrival message.
+- Nyx I supports prime meridian time (REF). A recognized outpost or settlement uses estimated solar time at its centre, without REF. A system name alone or Levski provides no local time. The clock can return during a steady approach or touchdown if the header is clear. Urgent alerts take priority.
+- A shared silhouette does not determine the quantum profile. For example, the Guardian MX Wikelo War Special starts with the XL-1 profile and the standard MX starts with Crossfield. STOCK indicates a factory estimate. Observed drive performance can replace it. Only an unambiguous model can store a learned profile.
+- The standby clock keeps 96 strokes and connects its orange hand to the seconds marker. The CPU column includes sensor status. Missing readings stay as --.
 - Timed contracts use the server UTC clock when available. Local planetary time does not determine a deadline.
 
 A live flight follows telemetry. The times below belong to the built-in demonstrations. Desktop and mobile demos may start at different times. In live mode both displays subscribe to the same flight.

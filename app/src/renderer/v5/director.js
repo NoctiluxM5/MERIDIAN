@@ -750,7 +750,117 @@ const rows=[
   for(const key of h[3].split(';').map(norm).filter(Boolean))
    aliases.set(key,aliases.has(key)&&aliases.get(key)!==h?null:h)
  }
- const lookup=m=>byHull.get(norm(m.ship?.code))||aliases.get(norm(m.ship?.name));
+ // Q01. These are independent propulsion records, never inferred from artwork.
+ // Columns: edition class, corresponding base class, tank SCU, stock drive, exact title.
+ // See docs/QUANTUM-EDITIONS.md for provenance and the two unpowered snubs.
+ const editions=[
+  ["aegs_gladius_dunlevy", "aegs_gladius", 0.6, "Beacon", "Gladius Dunlevy"],
+  ["aegs_idris_p_collector_military", "aegs_idris_p", 31.5, "Idris (TEMP)", "Idris-P Wikelo War Special"],
+  ["aegs_reclaimer_teach", "aegs_reclaimer", 21.8, "Kama", "Reclaimer Teach's Special"],
+  ["aegs_sabre_firebird_collector_milt", "aegs_sabre_firebird", 0.9, "VK-00", "Sabre Firebird Wikelo War Special"],
+  ["aegs_sabre_peregrine_collector_competition", "aegs_sabre_peregrine", 0.9, "FoxFire", "Sabre Peregrine Wikelo Speedy Special"],
+  ["aegs_tiburon_collector_military", "aegs_tiburon", 19, "Balandin", "Tiburon Wikelo War Special"],
+  ["anvl_asgard_collector_military", "anvl_asgard", 7.7, "Yeager", "Asgard Wikelo War Special"],
+  ["anvl_hornet_f7_mk2_collector_mod", "anvl_hornet_f7cm_mk2", 0.9, "VK-00", "F7 Hornet Mk Wikelo"],
+  ["anvl_hornet_f7a_mk2_exec_military", "anvl_hornet_f7a_mk2", 0.9, "Colossus", "Hornet F7A Mk II PYAM Exec"],
+  ["anvl_hornet_f7a_mk2_exec_stealth", "anvl_hornet_f7a_mk2", 0.9, "Colossus", "Hornet F7A Mk II PYAM Exec"],
+  ["anvl_hornet_f7cm_mk2_heartseeker", "anvl_hornet_f7cm_mk2", 0.9, "Eos", "F7C-M Hornet Heartseeker Mk II"],
+  ["anvl_lightning_f8c_collector_military", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning Wikelo War Special"],
+  ["anvl_lightning_f8c_collector_stealth", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning Wikelo Sneak Special"],
+  ["anvl_lightning_f8c_exec_military", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning PYAM Exec"],
+  ["anvl_lightning_f8c_exec_stealth", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning PYAM Exec"],
+  ["anvl_terrapin_medic_collector_medic", "anvl_terrapin_medic", 1.4, "Hyperion", "Terrapin Medic Wikelo Savior Special"],
+  ["anvl_valkyrie_citizencon", "anvl_valkyrie", 7.7, "Odyssey", "Valkyrie Liberator"],
+  ["argo_mole_btala", "argo_mole", 6.4, "Huracan", "MOLE Alliance"],
+  ["argo_mole_teach", "argo_mole", 6.4, "Huracan", "MOLE Teach's Special"],
+  ["argo_raft_collector_indust", "argo_raft", 7.2, "Huracan", "RAFT Wikelo Work Special"],
+  ["cnou_mustang_alpha_citizencon2018", "cnou_mustang_alpha", 0.6, "Rush", "Mustang CitizenCon 2948 Edition"],
+  ["cnou_nomad_teach", "cnou_nomad", 1.0, "Expedition", "Nomad Teach's Special"],
+  ["crus_intrepid_collector_indust", "crus_intrepid", 0.9, "Atlas", "Intrepid Wikelo Work Special"],
+  ["crus_spirit_c1_civilian", "crus_spirit_c1", 5.9, "Hemera", "C1 Spirit Wikelo Special"],
+  ["crus_starfighter_inferno_collector_military", "crus_starfighter_inferno", 5.9, "Yeager", "Ares Star Fighter Inferno Wikelo War Special"],
+  ["crus_starfighter_ion_collector_stealth", "crus_starfighter_ion", 5.9, "Bolt", "Ares Star Fighter Ion Wikelo Sneak Special"],
+  ["crus_starlifter_a2_collector_military", "crus_starlifter_a2", 20.9, "Balandin", "A2 Hercules Starlifter Wikelo War Special"],
+  ["drak_caterpillar_pirate", "drak_caterpillar", 18.8, "Pontes", "Caterpillar Pirate"],
+  ["drak_clipper_collector_military", "drak_clipper", 1.0, "Siren", "Clipper Wikelo War Special"],
+  ["drak_corsair_exec_military", "drak_corsair", 8.1, "Huracan", "Corsair PYAM Exec"],
+  ["drak_corsair_exec_stealthindustrial", "drak_corsair", 8.1, "Huracan", "Corsair PYAM Exec"],
+  ["drak_cutlass_black_exec_military", "drak_cutlass_black", 4.6, "Huracan", "Cutlass Black PYAM Exec"],
+  ["drak_cutlass_black_exec_stealth", "drak_cutlass_black", 4.6, "Odyssey", "Cutlass Black PYAM Exec"],
+  ["drak_golem_btala", "drak_golem", 1.0, "Colossus", "Golem Alliance"],
+  ["drak_golem_collector_indust", "drak_golem", 1.0, "Goliath", "Golem Wikelo Work Special"],
+  ["drak_golem_teach", "drak_golem", 1.0, "Atlas", "Golem Teach's Special"],
+  ["drak_ironclad_assault_collector_military", "drak_ironclad_assault", 20.9, "Balandin", "Ironclad Assault Wikelo War Special"],
+  ["drak_ironclad_collector_industrial", "drak_ironclad", 20.9, "Agni", "Ironclad Wikelo Work Special"],
+  ["drak_vulture_teach", "drak_vulture", 0.9, "Goliath", "Vulture Teach's Special"],
+  ["espr_prowler_utility_collector_indust", "espr_prowler_utility", 7.5, "Huracan", "Prowler Utility Wikelo Work Special"],
+  ["gama_syulen_exec_military", "gama_syulen", 0.9, "Colossus", "Syulen PYAM Exec"],
+  ["gama_syulen_exec_stealth", "gama_syulen", 0.9, "Colossus", "Syulen PYAM Exec"],
+  ["krig_l21_wolf_collector_military", "krig_l21_wolf", 0.6, "VK-00", "L-21 Wolf Wikelo War Special"],
+  ["krig_l21_wolf_collector_stealth", "krig_l21_wolf", 0.6, "Zephyr", "L-21 Wolf Wikelo Sneak Special"],
+  ["krig_l22_alphawolf_collector_military", "krig_l22_alphawolf", 0.6, "VK-00", "L-22 Alpha Wolf Wikelo War Special"],
+  ["misc_fortune_collector_industrial", "misc_fortune", 0.9, "Atlas", "Fortune Wikelo Special"],
+  ["misc_fortune_teach", "misc_fortune", 0.9, "Goliath", "Fortune Teach's Special"],
+  ["misc_prospector_btala", "misc_prospector", 0.9, "Colossus", "Prospector Alliance"],
+  ["misc_prospector_collector_indust", "misc_prospector", 0.9, "Colossus", "Prospector Wikelo Work Special"],
+  ["misc_starfarer_teach", "misc_starfarer", 19.0, "Kama", "Starfarer Teach's Special"],
+  ["misc_starlancer_max_collector_indust", "misc_starlancer_max", 8.6, "Hemera", "Starlancer MAX Wikelo Work Special"],
+  ["misc_starlancer_tac_collector_military", "misc_starlancer_tac", 8.6, "Yeager", "Starlancer TAC Wikelo War Special"],
+  ["misc_starlite_collector_industrial", "misc_starlite", 1, "Colossus", "Starlite Wikelo Work Special"],
+  ["mrai_guardian_military", "mrai_guardian", 4.6, "VK-00", "Guardian Wikelo War Special"],
+  ["mrai_guardian_mx_collector_military", "mrai_guardian_mx", 4.6, "XL-1", "Guardian MX Wikelo War Special"],
+  ["mrai_guardian_qi_collector_indust", "mrai_guardian_qi", 4.6, "SunFire", "Guardian QI Wikelo Special"],
+  ["orig_m80_collector_stealth", "orig_m80", 4.6, "Bolt", "M80 Wikelo Sneak Special"],
+  ["rsi_apollo_triage_collector_stealth", "rsi_apollo_triage", 9.4, "Bolt", "Apollo Triage Wikelo Sneak Special"],
+  ["rsi_constellation_taurus_gs_military", "rsi_constellation_taurus_gs", 7.7, "XL-1", "Constellation Mk IV Taurus Wikelo War Special"],
+  ["rsi_meteor_collector_military", "rsi_meteor", 0.9, "Siren", "Meteor PYAM Exec"],
+  ["rsi_meteor_collector_stealth", "rsi_meteor", 0.9, "Zephyr", "Meteor Wikelo Sneak Special"],
+  ["rsi_polaris_collector_military", "rsi_polaris", 21.6, "Erebos", "Polaris Wikelo Special"],
+  ["rsi_zeus_cl_collector_indust", "rsi_zeus_cl", 6.4, "Hemera", "Zeus Mk II CL Wikelo Work Special"],
+  ["rsi_zeus_es_collector_indust", "rsi_zeus_es", 6.7, "Hemera", "Zeus Mk II ES Wikelo Work Special"]
+ ];
+ const prefixes={
+  aegs:['Aegis','Aegis Dynamics'],anvl:['Anvil','Anvil Aerospace'],argo:['Argo Astronautics'],
+  cnou:['CO','Consolidated Outland'],crus:['Crusader','Crusader Industries'],
+  drak:['Drake','Drake Interplanetary'],espr:['Esperia'],gama:['Gatac','Gatac Manufacture'],
+  krig:['Kruger','Kruger Intergalactic'],misc:['Musashi Industrial and Starflight Concern'],
+  mrai:['Mirai','MISC'],orig:['Origin','Origin Jumpworks'],rsi:['Roberts Space Industries']
+ };
+ const otherTitles={
+  anvl_valkyrie_citizencon:['Valkyrie Liberator Edition'],
+  drak_caterpillar_pirate:['Caterpillar Pirate Edition'],
+  anvl_hornet_f7cm_mk2_heartseeker:['F7C-M Super Hornet Heartseeker Mk II','F7CM Heartseeker Mk II']
+ };
+ const editionNames=new Map();
+ for(const [id,base,tank,drive,title] of editions){
+  const parent=byHull.get(norm(base)),index=rows.findIndex(d=>d[0]===drive);
+  if(!parent||index<0||!(tank>0)||byHull.has(norm(id)))throw Error('Invalid QT edition '+id);
+  const profile=[id,tank,index],maker=id.split('_')[0];
+  byHull.set(norm(id),profile);
+  for(const label of [title,...(otherTitles[id]||[])]){
+   for(const prefix of new Set(['',maker,...prefixes[maker]].map(norm))){
+    const key=prefix+norm(label),prior=editionNames.get(key);
+    if(!prior)editionNames.set(key,{parent,profile});
+    else if(prior.profile!==profile){
+     // PYAM pairs may share a title. A common stock configuration is safe
+     // without a class ID, but learned drives must never cross between variants.
+     const same=prior.parent===parent&&prior.profile?.[1]===tank&&prior.profile[2]===index;
+     prior.profile=same?[null,tank,index]:null
+    }
+   }
+  }
+ }
+ const noDrive=new Set(['drakpitbullcollectorstealth','krigp72archimedesemerald']);
+ const classKey=value=>norm(value).replace(/^vehicle/,'');
+ function lookup(m){
+  const code=classKey(m.ship?.code);
+  if(noDrive.has(code))return null;
+  const direct=byHull.get(code),key=norm(m.ship?.name);
+  const edition=editionNames.get(key);
+  // An exact edition title may refine its own base class, never another class.
+  if(edition&&(!direct||direct===edition.parent))return edition.profile;
+  return direct||aliases.get(key)||byHull.get(classKey(key))
+ }
  const models=rows.map(([name,size,v,a,b,e,rate],index)=>{
    const first=e/a,ramp=2*(v-e)/(a+b),time=first+ramp;
    function dist(t){
@@ -771,7 +881,7 @@ const rows=[
    return {index,name,size,rate,edge,seconds}
  });
  function remembered(h,live){
-  if(!live)return;
+  if(!live||!h[0])return;
   if(!history.has(h[0])){
    let d;
    try{const value=window.localStorage.getItem('meridian.qt.v1.'+h[0]);
@@ -837,7 +947,7 @@ const rows=[
     f.votes=f.candidate===d?f.votes+1:1;f.candidate=d;
     if(f.votes>=(f.lock?5:3)&&f.lock!==d){
      f.lock=d;f.lockedAt=t;f.poor=false;
-     if(m.source==='live')save(h,d)
+     if(m.source==='live'&&h[0])save(h,d)
     }
    }else{
     f.votes=0;

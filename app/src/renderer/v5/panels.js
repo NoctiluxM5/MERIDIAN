@@ -237,11 +237,11 @@ function ornament(s,t,amount=1){
  const {key:k,v}=s,m=v.model,f=m?.flight;
  let d=Math.max(0,t-s.at/1000),x=718,y=267;
  if(k==='clock'){
-   const a=signals.time*TAU/60;
+   const blade=Meridian.clockBlade(signals.time,signals.clockWall??t);
    const sec=mod(signals.time,60),n=floor(sec);
-   roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,245,47,INK,10.4,10);
-   Meridian.secondsTrail(ctx,746,268,a,SIGNAL);
-   dot(...mp(746,268,a,168),7,SIGNAL);
+   roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,244.5,47,INK,10.4,10);
+   Meridian.secondsTrail(ctx,blade,SIGNAL);
+   dot(...blade.head,7,SIGNAL);
  }else if(k==='health'){
    const u=1+.08*bell(d-.37,.14)+.05*bell(d-.81,.13);
    rect(x-58*u,y-18*u,116*u,36*u,WHITE);rect(x-18*u,y-58*u,36*u,116*u,WHITE)
