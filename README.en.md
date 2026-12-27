@@ -12,11 +12,12 @@ How long until you drop out of quantum? How much ground clearance do you have? W
 
 MERIDIAN is a read-only second display for Star Citizen. There are no buttons on the flight display, no keys to bind and no pages to flip through. Game telemetry tells MERIDIAN when to bring a reading into view and when to give you back your flight instruments.
 
-[▶ 1.6 trailer (Dev Only) ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[1.2 setup guide ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
+[▶ 1.6 trailer ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[▶ 1.6 walkthrough ↗](https://www.youtube.com/watch?v=T4w896d3gvw)<br>
+[1.2 setup guide ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=kwl0AwXuBJo"><img src="docs/meridian-1.6-youtube.jpg" width="640" alt="Watch the MERIDIAN 1.6 trailer. An orange chip bears the twin peaks of MERIDIAN."></a><br>
-  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 trailer</a></strong> · Dev Only · YouTube · 0:46 · 4K60
+  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 trailer</a></strong> · YouTube · 0:46 · 4K60
 </p>
 
 > **Windows x64 · 1.6.0**　[Flight + PC monitoring](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-1.6.0-LIVE-win-x64.zip)　·　[PC monitoring only](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip)　·　[Release notes](docs/releases/1.6.0.md)
@@ -76,6 +77,19 @@ The FPS counter has already recovered. The spike is still on the frame time grap
 There are two editions of 1.6. **MERIDIAN** combines flight instruments and PC monitoring. **MERIDIAN Performance** focuses on PC monitoring. Both include the standby clock.
 
 Choose a screen and theme in the English or Chinese setup window, then scrub through the timeline to preview each scene. Double-click `MERIDIAN.exe` in the top folder to open or focus settings. Closing settings leaves active displays running. Windows sign-in restores saved displays without opening settings or a pairing window. To pair again, enable the phone in settings and save.
+
+## From setup to touchdown
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=T4w896d3gvw"><img src="docs/meridian-1.6-walkthrough.jpg" width="640" alt="Watch the MERIDIAN 1.6 walkthrough with the Origin 400i and the Orison sunset display"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=T4w896d3gvw">▶ MERIDIAN 1.6 full walkthrough</a></strong><br>
+  YouTube · 11:01 · 4K60 · English CC
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/T4w896d3gvw?t=40">00:40 Pairing</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=288">04:48 Quantum fuel</a><br>
+  <a href="https://youtu.be/T4w896d3gvw?t=447">07:27 Shields</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=586">09:46 Landing</a>
+</p>
 
 ## Run from source
 

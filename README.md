@@ -12,11 +12,12 @@
 
 MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上没有按钮，不用绑键，也不用手动翻页。它从游戏遥测中判断你正在做什么，让最要紧的信息先出现，等这一刻过去，再把画面还给飞行仪表。
 
-[▶ 1.6 预告片（Dev Only） ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[1.2 连接教程 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
+[▶ 1.6 预告片 ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[▶ 1.6 完整教程 ↗](https://www.youtube.com/watch?v=T4w896d3gvw)<br>
+[1.2 连接教程 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=kwl0AwXuBJo"><img src="docs/meridian-1.6-youtube.jpg" width="640" alt="观看 MERIDIAN 1.6 预告片，封面为带有双峰标志的橙色芯片"></a><br>
-  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 预告片</a></strong> · Dev Only · YouTube · 0:46 · 4K60
+  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 预告片</a></strong> · YouTube · 0:46 · 4K60
 </p>
 
 > **Windows x64 · 1.6.0**　[完整版 · 飞行与性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-1.6.0-LIVE-win-x64.zip)　·　[Performance · 纯性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip)　·　[更新说明](docs/releases/1.6.0.md)
@@ -76,6 +77,19 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 1.6 分为两个版本。**MERIDIAN** 包含飞行仪表与电脑性能监控，**MERIDIAN Performance** 专注电脑性能监控。两版都保留待机时钟。
 
 在中英文设置窗口中选好显示器和主题，拖动时间轴就能预览各个场景。手动双击根目录的 `MERIDIAN.exe` 会打开或唤回设置窗口。关闭设置后，已有仪表继续运行。开机自启动只恢复已保存的输出，不弹出设置或配对窗口。需要配对时，请在设置中启用手机并保存。
+
+## 从连接副屏到着陆
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=T4w896d3gvw"><img src="docs/meridian-1.6-walkthrough.jpg" width="640" alt="观看子午线 1.6 完整教程，封面为 400i 登舰画面和奥里森日落仪表"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=T4w896d3gvw">▶ MERIDIAN 1.6 完整教程</a></strong><br>
+  YouTube · 11:01 · 4K60 · 英语旁白及字幕
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/T4w896d3gvw?t=40">00:40 手机配对</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=288">04:48 量子油耗</a><br>
+  <a href="https://youtu.be/T4w896d3gvw?t=447">07:27 护盾受击</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=586">09:46 进近着陆</a>
+</p>
 
 ## 从源码运行
 
