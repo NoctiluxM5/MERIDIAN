@@ -2,6 +2,122 @@
 // Shared logical header. On mobile the caller supplies exactly the transform used by
 // the active instrument. No canvas readback, wall clock or telemetry extrapolation.
 const JourneyStrip=(()=>{
+ const drop=new Path2D('M0 -151C-27 -99 -114 -24 -114 39C-114 104 -63 149 0 149C63 149 114 104 114 39C114 -24 27 -99 0 -151Z');
+ const apple=new Path2D('M0 -72C-35 -75 -59 -102 -106 -74C-177 -29 -122 103 -69 139C-42 157 -25 138 0 138C25 138 42 157 69 139C122 103 177 -29 106 -74C59 -102 35 -75 0 -72Z');
+ const leaf=new Path2D('M4 -92C4 -140 39 -162 83 -161C75 -114 49 -93 4 -92Z');
+ function reserveIcon(food,x,y,scale,age,value,p){
+  const phase=quiet?0:age;
+  const turn=quiet?0:(1-p)*.57;
+  const level=150-300*value/100;
+  isolate(1,()=>{
+   ctx.translate(x,y);ctx.scale(scale,scale);
+   const path=food?apple:drop;
+   for(let i=0;i<20;i++){
+    const k=i/19,enter=quiet?1:smo(p,.14*(1-k),.8+.14*(1-k));
+    isolate((.39+.61*k)*enter,()=>{
+     const size=(.16+.84*k)*(.82+.18*enter);
+     ctx.translate((1-k)*sin(phase*1.7+k*2)*15,(1-k)*(food?36:35)+7*(1-k)*cos(phase*1.86));
+     ctx.rotate((1-k)*sin(phase*2.2+k*3.4)*.25+(1-k)*turn);
+     ctx.scale(size,size);
+     const z=(level-(1-k)*35)/size;
+     let g=ctx.createLinearGradient(0,z-2,0,z+2);
+     g.addColorStop(0,color(METAL,INK,.08+.84*k));g.addColorStop(1,SIGNAL);
+     ctx.lineWidth=(i===19?2.9:1.7)/size;ctx.strokeStyle=g;ctx.stroke(path);
+    })
+   }
+   if(food)isolate(p,()=>{
+    for(let i=0;i<5;i++){
+     const k=1-i*.16;
+     isolate(1-i*.13,()=>{
+      ctx.translate(42,-126);ctx.rotate(.04*sin(phase*2));ctx.scale(k,k);ctx.translate(-42,126);
+      ctx.lineWidth=1.9/k;ctx.strokeStyle=INK;ctx.stroke(leaf)
+     })
+    }
+    shape('M0 -73Q2 -119 -31 -138',0,0,1,INK,3)
+   });
+   isolate(p,()=>{
+    ctx.clip(path);
+    for(let j=0;j<2;j++){
+     ctx.beginPath();
+     for(let u=-160;u<=160;u+=2){
+      const v=level+sin(u*.032+phase*3.8+j*2.3)*(food?2:6)+cos(u*.054-phase*2)*2;
+      if(u===-160)ctx.moveTo(u,v);else ctx.lineTo(u,v)
+     }
+     ctx.lineWidth=2;ctx.strokeStyle=SIGNAL;ctx.stroke();
+     ctx.lineTo(160,170);ctx.lineTo(-160,170);ctx.closePath();
+     ctx.fillStyle=SIGNAL+(j?'94':'50');ctx.fill()
+    }
+   });
+   for(const d of [-1,1])isolate(p,()=>{
+    for(let i=0;i<=10;i++){
+     const yy=-150+i*30;
+     if(abs(yy-level)>8)ln(d*181,yy,d*(i%5?174:167),yy,i%5?MID:METAL,i%5?1.6:2.3)
+    }
+    const swell=quiet?1:1+.10*sin(phase*5);
+    shape('M-8 -7L7 0L-8 7Z',d*174,level,swell,SIGNAL,0,d<0?0:PI)
+   })
+  })
+ }
+ function reservePage(s,event,t){
+  const age=t-event.at/1000,left=event.end/1000-t;
+  const p=quiet?1:min(smo(age,0,.45),smo(left,0,.38));
+  if(p<=0)return;
+  const a=quiet?1.2:age,v=s.v.model.vitals;
+  const dual=event.mask===3,food=event.mask===2;
+  const level=n=>max(0,min(19,floor(n)));
+  const liquid=level(v.thirst),meal=level(v.hunger);
+  const orange=themeColor(SIGNAL,'#CA4111');
+  const name=dual?'LOW RESERVES':food?'LOW FOOD':'LOW WATER';
+  const pulse=quiet?1:1+.65*bell(a-.42,.16)+.35*bell(a-.88,.14);
+  isolate(smo(p,0,.72),()=>rect(0,0,960,640,BG));
+  isolate(smo(p,.18,.86),()=>{
+   Meridian.emblem(ctx,66,60,18,SIGNAL,1,0);pageTitle('SURVIVAL',101,69);
+   const tw=metricWidth(name,25,2.5,'B',600);
+   dot(910-tw-21,60,5*pulse,SIGNAL);
+   type(name,910,69,25,orange,'right',2.5,600,'B');
+   rect(50,465,860,1.7,HAIR);
+   rect(50,465,860*cl(left/3.3),2.5,SIGNAL)
+  });
+  const large=(k,z,x,y,h)=>{
+   const str=String(z),gap=9;
+   isolate(p,()=>{
+    ctx.translate(x,y+23*(1-p));
+    type(k,2,-35,dual?23:26,orange,'left',2.55,600,'B');
+    const w=numw(str,h,gap);
+    clip(-9,-5,w+18,h+10,()=>{
+     for(let i=0;i<str.length;i++){
+      const r=quiet?1:smo(p,.09*i,.85+.09*i);
+      dig(str[i],h*.75*i,(1-r)*h,h,INK,8.8)
+     }
+    });
+    type('%',w+16,h-2,h*.4,METAL,'left',-.6,400,'M');
+   })
+  };
+  if(dual){
+   large('WATER',liquid,49,222,100);large('FOOD',meal,505,222,100);
+   reserveIcon(false,367,263,.55,a,liquid,p);reserveIcon(true,818,263,.55,a,meal,p);
+   isolate(p,()=>ln(478,151,478,388,HAIR,1.5))
+  }else{
+   large(food?'NUTRITION':'HYDRATION',food?meal:liquid,47,176,167);
+   isolate(p,()=>{
+    const offset=quiet?0:18*(1-p);
+    for(let i=0;i<3;i++)dot(55+i*18,401+offset,4.8,SIGNAL);
+    type(food?'EAT FOOD':'DRINK WATER',117,410+offset,27,INK,'left',2.5,600,'B')
+   });
+   reserveIcon(food,716,273,1,a,food?meal:liquid,p)
+  }
+  for(const [i,[key,val,unit]] of [['WATER',v.thirst,'%'],['FOOD',v.hunger,'%'],['HEALTH',v.health,'%'],['BLOOD O2',v.oxygen,'%']].entries()){
+   const hot=i<2&&Number.isFinite(val)&&val<20,col=hot?orange:INK;
+   const text=Number.isFinite(val)?String(hot?level(val):round(val)):'--';
+   isolate(smo(p,i*.045,.85+i*.045),()=>{
+    ctx.translate([50,278,506,735][i],26*(1-p));
+    label(key,0,520,hot?orange:DIM,'left',23,2.4);
+    const w=nums(text,0,540,46,col,'left',11,10);
+    type(unit,w+8,585,28,hot?orange:METAL,'left',0,400,'M')
+   })
+  }
+ }
+
  const TM=n=>pad(floor(n/60))+':'+pad(n%60);
  let blocked=-Infinity,prevTime=-Infinity,position=null;
  function bounds(s,t,width,margin,adaptive,compact){
@@ -91,7 +207,9 @@ const JourneyStrip=(()=>{
   }
  }
  function refillMark(cue,t,lo,hi,y,center){
-  const now=t*1000,age=now-cue.at,left=cue.end-now;
+  const now=t*1000;
+  RefillTrack.present(cue,now);
+  const age=now-cue.at,left=cue.end-now;
   if(age<0||left<=0)return;
   // Fit once for the widest outcome, even if this packet only says 99.
   // Keep label, unit and digit weights tied to the live instrument theme.
@@ -102,7 +220,10 @@ const JourneyStrip=(()=>{
   const base=arrow+(tight?22:29)+numw('00',h,gap),cell=h*(.66+gap/100);
   const unit=tight?22:26,tick=tight?22:28;
   const zoom=min(1,room/(base+cell+unit+tick));
-  if(zoom<.69)return;
+  if(zoom<.69){
+   if(y<85)refillMark(cue,t,center-135,center+135,98,center);
+   return
+  }
   const third=cue.to===100?(quiet?1:smo(now-cue.start,0,min(180,cue.duration))):0;
   const check=cue.full?(quiet?1:smo(now-cue.start-cue.duration,0,220)):0;
   const edge=base+cell*third,span=edge+unit+check*tick;
@@ -131,6 +252,7 @@ const JourneyStrip=(()=>{
   const {v,brief:b,extra:e}=s;
   if(t<prevTime){blocked=-Infinity;position=null}
   prevTime=t;
+  if(b?.warn&&!s.horizon&&!s.overlay&&!v.stale){reservePage(s,b.warn,t);return}
   const ann=e?.ann,layer=e?.layer;
   // Only share space after a minor message has finished folding away.
   // Never change the annunciator state, its priority, duration or artwork.
@@ -152,10 +274,11 @@ const JourneyStrip=(()=>{
      v.cue!=null||['clock','planet','ended','health','hull','hit','missile','contact','mission'].includes(s.key)||
      b?.gun&&!b.gun.interrupted&&!quiet&&t-b.gun.entered/1000<3.4){
    // Leave the clock blocked as usual. Reserve the actual oxygen warning width.
-   if(s.key==='pulse'&&b?.refill&&v.alarms.length===1&&/^O2 [0-9]+%$/.test(v.alarms[0])&&
+   if(['pulse','eva'].includes(s.key)&&b?.refill&&v.alarms.length&&v.alarms.every(k=>/^(O2|FOOD|WATER) /.test(k))&&
       !e?.layer&&!ann&&!s.horizon&&!e?.rim&&!e?.qFuel&&!s.overlay&&!v.stale){
      const [l,r]=bounds(s,t,width,margin,adaptive,false);
-     refillMark(b.refill,t,l,min(r,oxygenEdge),y,width/2)
+     const alertWidth=min(453,metricWidth(v.alarms.slice(0,2).join('   /   '),25,2.5,'B',600));
+     refillMark(b.refill,t,l,min(r,oxygenEdge,width-margin-alertWidth-22),y,width/2)
    }
    blocked=t;position=null;return
   }
@@ -180,7 +303,8 @@ const JourneyStrip=(()=>{
   position=cl(position==null||quiet?target:mix(position,target,.28),lo+side,hi-side);
   if(refill){
    const left=position-side-20,right=position+side+20,end=min(hi,oxygenEdge);
-   if(end-right>=left-lo)refillMark(refill,t,right,end,y,(right+end)/2);
+   if(max(end-right,left-lo)<179)refillMark(refill,t,width*.5-143,width*.5+143,98,width*.5);
+   else if(end-right>=left-lo)refillMark(refill,t,right,end,y,(right+end)/2);
    else refillMark(refill,t,lo,left,y,(lo+left)/2)
   }
   const opacity=quiet?1:smo(t-blocked,.4,.67);

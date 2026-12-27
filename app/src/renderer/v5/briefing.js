@@ -73,6 +73,14 @@ class ContractTrack {
 // another refresh rate must never advance a target or confirm a full tank.
 class RefillTrack {
  constructor(){this.levels=new Map();this.identity=null;this.active=null;this.queue=[]}
+ static pendingMs=20000;
+ // Start the roll once the renderer has a free slot. Sampling alone is not a paint.
+ static present(c,now){
+  if(c.painted)return;
+  c.painted=true;c.at=now;c.start=now+215;c.origin=c.from;c.follow=false;
+  c.duration=Math.min(2700,280+28*(c.to-c.from));
+  c.end=c.start+c.duration+1430
+ }
  static identity(m){
   if(m.flags?.onFoot)return 'foot';
   const ship=m.flags?.hasVehicle&&(m.ship?.code||m.ship?.name);
@@ -147,7 +155,7 @@ class RefillTrack {
    this.identity=identity;this.levels.clear();this.active=null;this.queue.length=0;
    if(unavailable)return
   }
-  if(this.active&&now>=this.active.end){
+  if(this.active&&(this.active.painted?now>=this.active.end:now-this.active.updated>=RefillTrack.pendingMs)){
    const g=this.levels.get(this.active.label);
    g.base=g.peak;
    this.active=null
@@ -156,7 +164,10 @@ class RefillTrack {
   // several seconds later must not inherit a stale origin or timestamp.
   for(let i=this.queue.length-1;i>=0;i--){
    const c=this.queue[i];
-   if(now-c.updated<6000)continue;
+   const next=({'Q-FUEL':r.qf,'H-FUEL':r.h2,HEALTH:v.health,WATER:v.thirst,FOOD:v.hunger})[c.label];
+   const age=now-c.updated;
+   // Keep a blocked result, but a new service after six idle seconds starts afresh.
+   if(age<RefillTrack.pendingMs&&!(age>=6000&&next>=c.progress+.5))continue;
    const g=this.levels.get(c.label);
    g.base=g.peak;
    this.queue.splice(i,1)
@@ -175,11 +186,41 @@ class RefillTrack {
   }
  }
 }
+// Once per low episode. Merge the two gauges and back off on recovery.
+class VitalReserve {
+ constructor(){this.gauges={thirst:{},hunger:{}}}
+ ingest(m,now){
+  if(m.source!=='live'||m.life||m.vitals?.health===0){
+   this.gauges={thirst:{},hunger:{}};this.open=null;return
+  }
+  for(const key of ['thirst','hunger']){
+   const g=this.gauges[key],x=m.vitals?.[key];
+   if(!Number.isFinite(x)||x<0||x>100){g.low=g.ok=null;continue}
+   if(x>=25){
+    g.ok??=now;
+    if(now-g.ok>=2000)g.shown=false
+   }else g.ok=null;
+   if(x<20)g.low??=now;else g.low=null
+  }
+ }
+ sample(now,canShow){
+  const {thirst:a,hunger:b}=this.gauges;
+  const settled=g=>g.low!=null&&now-g.low>=650;
+  const mask=(settled(a)?1:0)|(settled(b)?2:0);
+  if(this.open&&(!canShow||now>=this.open.end||(mask&this.open.mask)!==this.open.mask))this.open=null;
+  if(canShow&&((mask&1)&&!a.shown||(mask&2)&&!b.shown)){
+   if(mask&1)a.shown=true;
+   if(mask&2)b.shown=true;
+   this.open={mask,at:now,end:now+3300}
+  }
+  return this.open
+ }
+}
 class Briefing {
  constructor(){this.reset()}
  reset(){
   this.last=-Infinity;this.fps=new ServerRate();this.contract=new ContractTrack();
-  this.refills=new RefillTrack();
+  this.refills=new RefillTrack();this.reserve=new VitalReserve();
   this.releaseAt=null;this.risk=false;this.entry=this.clear=-Infinity;this.mode=this.prior=null;
   this.clock=null;this.calm=false;this.calmAt=-Infinity;this.gun=null;this.life=null;this.modeAt=-Infinity;
  }
@@ -187,7 +228,7 @@ class Briefing {
   if(now-this.last>=500)this.reset();
   if(m.context?.game!=='IN_GAME'||m.source==='offline'){this.reset();return}
   this.last=now;
-  this.refills.ingest(m,now);
+  this.refills.ingest(m,now);this.reserve.ingest(m,now);
   const nav=m.nav,minute=nav?.minute;
   const site=nav?.site&&[nav.system,nav.body,nav.site,!!nav.reference].join('|');
   if(!site||!Number.isInteger(minute)||minute<0||minute>=1440)this.clock=null;
@@ -261,21 +302,26 @@ class Briefing {
   const life=this.life,gun=v.home==='gunner'?this.gun:null;
   const risk=!!a&&(this.risk||now-this.clear<690);
   const contract=this.contract.cue?.end>now/1000?this.contract.cue:null;
-  const clear=!s.overlay&&!x.layer&&!life&&!gun&&!contract&&!v.notice&&
-    !v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held&&!v.model.context.menuOpen;
+  const free=!s.overlay&&!x.layer&&!life&&!gun&&!contract&&!v.notice&&
+    !v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held;
+  const clear=free&&!v.model.context.menuOpen;
   const steady=['pulse','park','eva','flight'].includes(s.key)&&clear&&!v.arrivalBlocked;
   const fps=this.fps.display(now,!steady);
   const releaseAt=steady&&!v.alarms.length&&a?.gearInhibit&&this.releaseAt!=null&&now-this.releaseAt<340?this.releaseAt:null;
   const cue=this.refills.active;
-  // Only the on-foot oxygen readout can coexist, in its own status slot.
-  const oxygenOnly=s.key==='pulse'&&v.alarms.length===1&&/^O2 [0-9]+%$/.test(v.alarms[0])&&
-    v.model.vitals?.oxygen>=85;
+  const basic=v.alarms.length>0&&v.alarms.every(k=>/^(FOOD|WATER) /.test(k)||/^O2 /.test(k)&&v.model.vitals?.oxygen>=85);
+  // Only landed tank readings may bypass the menu gate.
+  const maintenance=free&&s.key==='park'&&v.model.flags?.landed&&cue?.label.endsWith('-FUEL');
   // A candidate seat packet can arrive before the displayed page changes.
-  const refill=cue&&now>=cue.at&&now<cue.end&&clear&&!x.ann&&!v.crewQt&&!v.cabin&&v.cue==null&&
-    (oxygenOnly||!v.arrivalBlocked&&!v.alarms.length)&&!(now-x.restore<1080)&&
+  const refill=cue&&now>=cue.at&&(!cue.painted||now<cue.end)&&(clear||maintenance)&&!x.ann&&!v.crewQt&&!v.cabin&&v.cue==null&&
+    (basic||!v.arrivalBlocked&&!v.alarms.length)&&!(now-x.restore<1080)&&
     this.refills.identity===RefillTrack.identity(v.model)&&
     (s.key==='park'||!cue.label.endsWith('-FUEL')&&(s.key==='pulse'||s.key==='eva'))?cue:null;
-  return {clock:this.clock,refill,life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
+  const warn=this.reserve.sample(now,!refill&&clear&&!x.ann&&!x.lowO2&&!x.rim&&!x.qFuel&&
+    !v.crewQt&&!v.cabin&&v.cue==null&&!(now-x.restore<1080)&&
+    ['pulse','park','eva'].includes(s.key)&&v.alarms.every(k=>/^(FOOD|WATER) /.test(k))&&
+    this.refills.identity!=null&&this.refills.identity===RefillTrack.identity(v.model)&&now-s.at>700);
+  return {clock:this.clock,refill,warn,life,contract,gun,releaseAt,fc:gun?fc:null,risk,entry:this.entry,clear:this.clear,prior:this.prior,modeAt:this.modeAt,
     anchor:this.anchor,calmAt:this.calmAt,calm:this.calm,fps,trace:a?.mode==='DEEP'||this.prior==='DEEP'?adaptive.hist:null}
  }
 }

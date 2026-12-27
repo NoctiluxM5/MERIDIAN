@@ -137,7 +137,9 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
     m.ship=null;m.flags.hasVehicle=false;m.flags.onFoot=true;
     Object.assign(m.context,{role:'UNSPECIFIED',motion:'ON_FOOT',op:'NONE',kind:undefined});
     Object.assign(m.vitals,{health:100,pressure:1,breathable:true,oxygen:100});
-    changes(m);r.state=sim.tick(r.now+=50,m)
+    changes(m);r.state=sim.tick(r.now+=50,m);
+    // The animation clock starts only when a frame actually has space.
+    if(r.state.brief.refill&&!r.state.brief.refill.painted)paint(theme)
    }
    return paint(theme).filter(t=>/^\d\d:\d\d$|^REF$/.test(t)).join(' ')
   };
@@ -166,7 +168,7 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
   assert.equal(r.state.brief.refill,null);
   assert.ok(!paint(theme).includes('85'));
   // A single oxygen status leaves room for the water reading but
-  // keeps the clock suppressed. A second alarm suppresses both.
+  // keeps the clock suppressed. A food reminder can share this header too.
   const water=(oxygen,thirst,hunger=85)=>m=>Object.assign(m.vitals,{oxygen,thirst,hunger});
   go(planet,water(87,39),24);
   assert.equal(go(planet,water(87,83),14),'');
@@ -174,6 +176,10 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
   assert.ok(paint(theme).includes('LOW BLOOD O2'));
   assert.ok(r.fonts.has('WATER'));
   assert.equal(go(planet,water(87,83,12),4),'');
+  assert.ok(r.fonts.has('WATER'));
+  assert.ok(paint(theme).includes('LOW BLOOD O2'));
+  assert.equal(go(planet,water(70,83,12),4),'');
+  assert.equal(r.state.brief.refill,null);
   assert.ok(!r.fonts.has('WATER'));
   go(planet,water(100,83),80);
   assert.equal(go(ground),'09:07');
@@ -187,5 +193,39 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
   assert.equal(go(planet,m=>{seated(m);m.context.lamps.wpn='MAJOR_ON'},4),'');
   assert.ok(r.state.extra.ann.major);
   assert.equal(go(planet,m=>{seated(m);m.context.lamps.prox='MINOR_ON'},6),'')
+ })
+}
+
+for(const mobile of [false,true])for(const theme of ['dark','light']){
+ const id=(mobile?'mobile':'desktop')+' '+theme;
+ test(id+' | survival reminders replace the header once, yield to a drink and release REF',()=>{
+  const sim=driver(mobile),r={sim,now:0},paint=recorder(r,mobile);
+  function go(thirst,hunger,frames){
+   for(let i=0;i<frames;i++){
+    const m=sim.frame();
+    m.context.lamps={};m.nav=navigation(planet,epoch);m.location={hierarchy:planet};
+    m.ship=null;m.flags.hasVehicle=false;m.flags.onFoot=true;
+    Object.assign(m.context,{role:'UNSPECIFIED',motion:'ON_FOOT',op:'NONE',kind:undefined});
+    Object.assign(m.vitals,{health:100,pressure:1,breathable:true,oxygen:100,thirst,hunger});
+    r.state=sim.tick(r.now+=50,m);
+    if(r.state.brief.refill&&!r.state.brief.refill.painted)paint(theme)
+   }
+   return paint(theme)
+  }
+  assert.ok(go(30,30,90).includes('REF'));
+  assert.ok(!go(20,20,30).includes('LOW RESERVES'));
+  const alert=go(9,16,33);
+  assert.ok(alert.includes('LOW RESERVES')&&!alert.includes('REF'));
+  assert.equal(r.state.brief.warn.mask,3);
+  go(17,16,12);
+  assert.ok(!r.state.brief.warn);
+  const c=r.state.brief.refill;
+  assert.deepEqual([c.label,c.from,c.to],['WATER',9,17]);
+  assert.ok(c.painted);
+  assert.ok(!go(17,16,100).includes('LOW RESERVES'));
+  assert.ok(go(40,40,160).includes('REF'));
+  assert.ok(go(40,18,28).includes('LOW FOOD'));
+  go(40,40,96);
+  assert.ok(go(18,40,28).includes('LOW WATER'))
  })
 }

@@ -4,7 +4,7 @@ const app=path.resolve(process.env.MERIDIAN_TEST_APP||path.join(__dirname,'../ap
 const {Briefing}=require(path.join(app,'src/renderer/v5/briefing.js'));
 const {gauges}=require(path.join(app,'src/mobile-model.cjs'));
 
-function run(mobile){
+function run(mobile,paint=true){
  const b=new Briefing(),project=mobile?gauges():m=>m;
  let time=0,prev=null;
  const events=[];
@@ -16,6 +16,8 @@ function run(mobile){
    edit(m,i);time+=50;b.ingest(project(m),time);
    const c=b.refills.active;
    if(!c){prev=null;continue}
+   // Model a free header unless this case explicitly blocks first paint.
+   if(paint)b.refills.constructor.present(c,time);
    if(c.at!==prev?.at)events.push([c.label,c.from,c.at]);
    const n=b.refills.constructor.value(c,time);
    assert.ok(n>=c.from&&n<=c.to&&c.from<c.to);
@@ -27,7 +29,7 @@ function run(mobile){
   }
   return b.refills.active
  }
- return {tick,skip:ms=>time+=ms,events}
+ return {tick,skip:ms=>time+=ms,events,b,now:()=>time}
 }
 for(const mobile of [false,true]){
  const id=mobile?'Mobile':'Desktop';
@@ -123,5 +125,58 @@ for(const mobile of [false,true]){
   assert.equal(tick({h2:39}).to,39);
   assert.equal(tick({h2:39},80),null);
   assert.equal(events.length,1)
+ })
+
+ test(id+' | a blocked cue starts at first paint, expires if unseen, and never restarts',()=>{
+  const {tick,now,b}=run(mobile,false);
+  tick({thirst:9},24);
+  const c=tick({thirst:17},145),Track=b.refills.constructor;
+  assert.equal(c.painted,undefined);
+  Track.present(c,now());
+  assert.equal(Track.value(c,now()),9);
+  const end=c.end;
+  tick({thirst:17},10);
+  Track.present(c,now());
+  assert.equal(c.end,end);
+  assert.equal(tick({thirst:17},60),null);
+  assert.equal(tick({thirst:77,hunger:99},402),null);
+  assert.equal(b.refills.queue.length,0)
+ });
+ test(id+' | landed fuel bypasses the menu only on a clear parked page',()=>{
+  const {b,tick,now}=run(mobile,false);
+  tick({qf:79},18);
+  const c=tick({qf:100},147,m=>m.context.menuOpen=true);
+  const model={flags:{hasVehicle:true,landed:true},ship:{code:'A'},context:{menuOpen:true}};
+  const s={key:'park',v:{model,alarms:[]},extra:{},boost:{}};
+  const get=()=>b.sample(s,now()).refill;
+  assert.equal(get(),c);assert.equal(c.label,'Q-FUEL');
+  s.extra.ann={major:true};s.v.alarms=['WPN'];assert.equal(get(),null);
+  s.extra.ann=null;s.v.alarms=[];s.overlay={kind:'welcome'};assert.equal(get(),null);
+  s.overlay=null;s.key='tunnel';assert.equal(get(),null);
+  s.key='park';model.flags.landed=false;assert.equal(get(),null)
+ });
+ test(id+' | low reserves debounce, merge, yield and require a stable recovery',()=>{
+  const {b,tick,now}=run(mobile,false);
+  const step=(thirst,hunger,n,free=true)=>{
+   tick({thirst,hunger},n);
+   return b.reserve.sample(now(),free)
+  };
+  assert.ok(!step(20,20,60));
+  assert.ok(!step(19,16,13));
+  assert.ok(!step(19,16,4,false));
+  const both=step(19,16,1);
+  assert.equal(both.mask,3);assert.equal(both.end-both.at,3300);
+  assert.equal(step(19,16,65),both);
+  assert.ok(!step(19,16,1));
+  assert.ok(!step(24,24,80));assert.ok(!step(18,15,20));
+  step(25,25,40);assert.ok(!step(19,19,40));
+  step(25,25,41);assert.equal(step(0,25,14).mask,1);
+  assert.ok(!step(0,25,1,false));assert.ok(!step(0,25,10));
+  step(50,50,42);assert.equal(step(35,19.99,14).mask,2);
+  assert.ok(!step(null,null,30));assert.ok(!step(-1,NaN,30));
+  step(42,42,42);step(15,27,13);step(15,14,1);
+  assert.equal(step(15,14,1).mask,1);
+  assert.equal(step(15,14,12).mask,3);
+  tick({health:0,thirst:3,hunger:2},20);assert.ok(!b.reserve.sample(now(),true))
  })
 }
