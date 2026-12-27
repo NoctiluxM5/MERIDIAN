@@ -79,3 +79,18 @@ for(const mobile of [false,true]){
  test(name+' reseat preserves departure distance',()=>{const x=run('return');assert.equal(x[150].home,'quantum');assert.equal(x[150].first,x[70].first);assert.ok(!x[150].cabin)});
  test(name+' EVA removes cabin strip',()=>assert.ok(!run('eva')[135].cabin))
 }
+test('distance markers survive fuel dropout without inventing fuel or an unknown drive',()=>{
+ const r={at:0,first:12.5e9,fit:{lock:xl}},a=m();
+ a.resources.qf=null;
+ for(const [p,phase] of [[.2,0],[.4,1],[.8,2]]){
+  a.quantum.remainingM=r.first*(1-p);
+  qt.update(a,r,p*1e5);
+  assert.equal(r.forecast,null);
+  assert.equal(r.phase,phase);
+  assert.equal((r.profileEdge*100).toFixed(1),'27.4')
+ }
+ const unknown={first:r.first};
+ qt.update({...a,ship:{name:'UNKNOWN'}},unknown,0);
+ assert.equal(unknown.profileEdge,null);
+ assert.equal(unknown.phase,undefined)
+});

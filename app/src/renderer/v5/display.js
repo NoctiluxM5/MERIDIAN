@@ -97,8 +97,8 @@ function instrumentPanel(history,t){
     const danger=ss.v.alarms[0];
     let txt=l.status,hot=ss.key==='flight'&&ss.boost?.held||l.alarm||l.complete||l.prep||l.contact||ss.key==='eva'||ss.key==='systems'&&danger;
     if(danger&&criticalAlertsBy(ss.v.alarms)&&!['health','missile','hull'].includes(ss.key)){txt=ss.v.alarms.slice(0,2).join('   /   ');hot=true}
-    if(!danger&&['align','tunnel'].includes(ss.key)&&qtFuelStrip(ss,t,910,58,1))return;
-    if(ss.key==='tunnel'&&!danger)return quantumStatus(ss,t,910,69,453,INK);
+    if(['align','tunnel'].includes(ss.key)&&qtFuelStrip(ss,t,910,58,1))return;
+    if(ss.key==='tunnel'&&(!danger||ss.extra?.qFuel&&!ss.extra.ann?.major&&!criticalAlertsBy(ss.v.alarms)))return quantumStatus(ss,t,910,69,453,INK);
     if(ss.key==='flight'&&!old&&!danger)return rollStatus(ss,t,txt,910,69,416,hot?SIGNAL:INK);
     type(txt,910,69,25,color(hot?SIGNAL:INK,WHITE,white),'right',2.5,600,'B',453)
  };
@@ -110,7 +110,7 @@ function instrumentPanel(history,t){
  if(k==='tunnel')dialFace(s,t);
  if(old&&prev==='planet')isolate(1-soft(p,0,.57),()=>orbital(old,t,1,true));
  jet(s,t,old,p);
- if(old&&old.alignSource==null)isolate(1-soft(p,.05,.47),()=>ornament(old,t));
+ if(old&&old.alignSource==null&&!(prev==='align'&&k==='tunnel'))isolate(1-soft(p,.05,.47),()=>ornament(old,t));
  isolate(soft(p,.48,1),()=>ornament(s,t));
  const main=(ss,l)=>primary(ss,l,t,white);
  if((k==='health'&&prev==='pulse')||(k==='pulse'&&prev==='health'))main(s,b);

@@ -12,9 +12,9 @@ How long until you drop out of quantum? How much ground clearance do you have? W
 
 MERIDIAN is a read-only second display for Star Citizen. There are no buttons on the flight display, no keys to bind and no pages to flip through. Game telemetry tells MERIDIAN when to bring a reading into view and when to give you back your flight instruments.
 
-[Watch the HORIZON film ↗](https://www.youtube.com/watch?v=xNdNS-euIqo)　·　[Connect a phone ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
+[▶ 1.6 trailer (Dev Only) ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[Connect a phone ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
 
-> **1.6 development preview**　This branch tracks `1.6.0-dev`. Windows testing is underway. For everyday use, download the [latest stable release](https://github.com/NoctiluxM5/MERIDIAN/releases/latest).
+> **Linux source preview · hardware testing pending**　This branch includes the latest 1.6 resupply and alert fixes. Linux support is separate from the Windows 1.6.0 release. [Linux test checklist](#linux-test-checklist) · [Stable Windows downloads](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)
 
 ## Take your seat
 
@@ -68,7 +68,7 @@ The FPS counter has already recovered. The spike is still on the frame time grap
 
 Two editions are planned for 1.6. **MERIDIAN** combines flight instruments and PC monitoring. **MERIDIAN Performance** focuses on PC monitoring. Both include the standby clock.
 
-Choose a screen and theme in the English or Chinese setup window, then scrub through the timeline to preview each scene. The portable Windows build can start at sign-in.
+Choose a screen and theme in the English or Chinese setup window, then scrub through the timeline to preview each scene. Double-click `MERIDIAN.exe` in the top folder to open or focus settings. Closing settings leaves active displays running. Windows sign-in restores saved displays without opening settings or a pairing window. To pair again, enable the phone in settings and save.
 
 ## Run from source
 
@@ -81,7 +81,7 @@ npm test
 npm run demo
 ```
 
-On Windows, `npm start` opens setup or uses saved preferences. The source app shares local preferences with the portable build. See the [Windows launcher](launch/LauncherSource) and [frame reader](app/tools/frames). The stable ZIP builder is disabled for this development version.
+On Windows, `npm start` opens settings and restores configured displays. The source app shares local preferences with the portable build. See the [Windows launcher](launch/LauncherSource) and [frame reader](app/tools/frames). The stable ZIP builder is disabled for this development version.
 
 ## Linux · source preview
 
@@ -92,7 +92,17 @@ npm --prefix app ci --ignore-scripts
 ./launch/linux/meridian.sh
 ```
 
-The first launch opens setup. Choose **Save & demo** to preview without a game. [Wine and Proton, GPU readings and known limits](docs/START-HERE.en.md#linux-notes)
+Launching without arguments opens setup. Choose **Save & demo** to preview without a game. [Wine and Proton, GPU readings and known limits](docs/START-HERE.en.md#linux-notes)
+
+### Linux test checklist
+
+**This merge has not yet been tested with Star Citizen running on Linux.** Automated checks cover the application logic and simulated telemetry reconnects. When convenient, please try the latest `feature/linux` checkout on Ubuntu with KDE Wayland and Wine. No rush, and thank you for helping with the Linux port.
+
+- Start with the standard Electron sandbox enabled. Check setup, **Save & demo**, second-screen placement and whether the saved display returns on relaunch.
+- Enable telemetry in the game. Check that the Wine profile is found automatically, then quit and restart the game with MERIDIAN still running. Confirm that live readings resume without re-entering credentials.
+- Check NVIDIA readings against `nvidia-smi`, and look for the game’s own FPS in flight. If convenient, try refuelling with the service menu open and drinking water on foot.
+
+For any issue, please note the tested commit, desktop session, Wine version and what you expected to see. Please leave out personal paths, credentials, pairing codes and raw telemetry.
 
 MERIDIAN is an independent fan project for Star Citizen. It has no affiliation with or endorsement from Cloud Imperium Games or Roberts Space Industries. It reads telemetry and never sends commands to the game. Before reporting a problem, remove pairing codes, local addresses, passphrases and personal information.
 

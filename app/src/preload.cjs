@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('monitor', {
     ipcRenderer.on('hardware', handler);
     return () => ipcRenderer.removeListener('hardware', handler);
   },
+  // @flight
   onTelemetry(callback) {
     const handler = (_event, model) => callback(model);
     ipcRenderer.on('telemetry', handler);
@@ -23,6 +24,7 @@ contextBridge.exposeInMainWorld('monitor', {
     ipcRenderer.on('telemetry-status', handler);
     return () => ipcRenderer.removeListener('telemetry-status', handler);
   },
+  // @endflight
   report(status) {
     ipcRenderer.send('renderer-status', status);
   },

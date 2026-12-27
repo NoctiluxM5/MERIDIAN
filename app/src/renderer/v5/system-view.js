@@ -1,6 +1,6 @@
 // MERIDIAN preview • SYSTEM R7 • renders in the existing canvas and scheduler.
 'use strict';
-if(document.title&&!document.getElementById?.('preview'))document.title='MERIDIAN 1.6.0-dev · '+(showcase?'DEMO':'LIVE');
+if(document.title&&!document.getElementById?.('preview'))document.title=document.title.replace(/ (LIVE|DEMO|· Mobile)$/, '')+' · '+(showcase?'DEMO':'LIVE');
 const SystemDisplay=((ctx)=>{
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,pow=Math.pow,floor=Math.floor,round=Math.round,sqrt=Math.sqrt;
 const PEARL='#FFE5D8',WHITE='#FFFCF7',finite=Number.isFinite;
@@ -89,11 +89,13 @@ function scheduleReadings(f,reduced){
  }
  take(0,v.loads[0],cadence.load,true);take(1,v.loads[1],cadence.load,true);
  take(2,v.loads[2],cadence.memory);take(4,v.loads[4],cadence.memory);
+ // @flight
  take('server',v.server,[.65,.24,.12]);
  const server=readings.get('server');
  if(server&&((server.to<=15)!==(v.server<=15)||v.server>=17&&server.to<17)){
    server.to=server.from=server.target=v.server;server.p=1;server.at=server.beat=t
  }
+ // @endflight
  take(3,v.fps,cadence.fps);take('ms',v.ms,cadence.frameTime);take('low',v.low,cadence.fps);
  take('gb',v.gb,cadence.memory);take('vr',v.vr,cadence.memory);take('free',v.free,cadence.memory);
  for(let i=0;i<2;i++){
@@ -203,27 +205,20 @@ function form(state,t,i){
  const u=i/(COUNT-1),a=i*TAU/COUNT,odd=i%2,k=floor(i/2),w=k/47;
  const x=718,y=267,sub=i%4===0;
  if(key==='clock'){
-   const z=dialState.time,phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
+   const z=mod(dialState.time,60),phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
    const h=sin(a*3-t*.91),index=expBell(ang(a,phi),.22);
    const radius=149+index*7;
    const b=.44+.12*cos(a*3.0+t*.82);
    const col=color(i%8===0?INK:color(themeColor('#515A5D','#9EA9B3'),METAL,.6+.4*h),SIGNAL,active);
-   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5)
+   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5,Meridian.secondsClearance(a,dialState.blade))
  }
 
 }
 const expBell=bell;
-function ornament(s,t,amount=1){
- const {key:k,v}=s,m=v.model,f=m?.flight;
- let d=Math.max(0,t-s.at/1000),x=718,y=267;
- if(k==='clock'){
-   const a=dialState.time*TAU/60;
-   const sec=mod(dialState.time,60),n=floor(sec);
-   roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,244.5,47,INK,10.4,10);
-   Meridian.secondsTrail(ctx,746,268,a,SIGNAL);
-   dot(...mp(746,268,a,168),7,SIGNAL);
- }}
-
+function secondsReadout(time,offset=0){
+ const sec=mod(time,60),n=floor(sec);
+ roll(pad(mod(n-1,60)),pad(n),quiet?1:(sec-n)/.235,746-numw('00',47,10)/2,244.5-offset,47,INK,10.4,10)
+}
 'use strict';
 const S={key:'clock',v:{model:{}},at:0};
 const {hypot,exp}=Math;
@@ -314,8 +309,11 @@ function director(){
  return {tick,rows,get page(){return page}}
 }
 function standby(){
- for(let i=0;i<96;i++)paintLine(form(S,dialState.animationTime,i));
- ornament(S,0)
+ dialState.blade=Meridian.clockBlade(dialState.time,dialState.animationTime);
+ for(let i=0;i<COUNT;i++)paintLine(form(S,dialState.animationTime,i));
+ secondsReadout(dialState.time);
+ Meridian.secondsTrail(ctx,dialState.blade,SIGNAL);
+ dot(...dialState.blade.head,7,SIGNAL)
 }
 
 
@@ -336,10 +334,13 @@ function present(s,time){
           read(s.gameFps,9999),gMax&&gUse!==null?min(100,100*gUse/gMax):null];
  const cap=read(s.memTotalGB),used=read(s.memUsedGB);
  const freq=[read(s.cpuMHz,20000),read(s.gpuMHz,20000)].map(x=>x?fixed(x/1000,2):'--');
- const server=read(s.serverFps,9999);
- const v={server:server>0?server:null,serverLow:s.serverLow===true,u:a.map(integer),loads:a,gb:fixed(used),ramCap:String(integer(cap)),free:fixed(cap&&used!=null?max(0,cap-used):null),
+ const server=read(s.serverFps,9999); // @flight-only
+ const v={
+ server:server>0?server:null,serverLow:s.serverLow===true, // @flight-only
+ u:a.map(integer),loads:a,gb:fixed(used),ramCap:String(integer(cap)),free:fixed(cap&&used!=null?max(0,cap-used):null),
  vr:fixed(gUse!=null?gUse/1024:null),vrCap:String(integer(gMax?gMax/1024:null)),fps:integer(a[3]),
  low:integer(read(s.lowFps,9999)),ms:fixed((s.frameMs>0?read(s.frameMs,2000):null)),freq,
+ sensor:['pending','retry1','retry2','stale','failed','missing','denied','ready','shared'].includes(s.sensorState)?s.sensorState:'',
  power:[s.cpuPowerW,s.gpuPowerW].map(x=>integer(read(x,5000))),
  temp:[s.cpuTempC,s.gpuTempC].map(x=>integer(read(x,200)))};
  return {time,v,ms:(s.frameMs>0?read(s.frameMs,2000):null),a}
@@ -383,7 +384,7 @@ function config(e={}){
    board=e.suite; if(board==='sc')active=null
  }
  if(typeof e.pin==='boolean')pin=e.pin;
- if(e.visible===false){handover=null;previousKind='';forgetReadings();active=null;rows.length=0;latestAt=fpsSeen=-1e5}
+ if(e.visible===false){handover=null;hiddenClock=null;previousKind='';forgetReadings();active=null;rows.length=0;latestAt=fpsSeen=-1e5}
 }
 function start(t){
  if(!sharedClock)forgetReadings();
@@ -445,7 +446,7 @@ function frame(t){
  const edge=back?e.t+e.duration:e.t;
  const dialSec=mod(sec-(t-edge),60)-60+(t-edge);
  const fallback=!(loads[3]>0);
- if(t-latestAt>.86){v.server=null;v.serverLow=false}
+ if(t-latestAt>.86){v.server=null;v.serverLow=false} // @flight-only
  const chart=loads[1]!=null&&loads[1]>=(loads[0]??0)?1:loads[0]!=null?0:2;
  if(!fallback||current?.demo||current?.fallback!==fallback||chartType===undefined||loads[chartType]==null||b==='stand'||loads[chart]>loads[chartType]+20)chartType=chart;
  return {a,b,u,mode:u>=1?b:a,t,sec,world,stamp,wall:t,back,sleep,p,v,d:{loads:loads.map(n=>n??0)},e,epoch,
@@ -479,7 +480,9 @@ function preview(override){
 }
 function timeline(ms,base,kind){
  if(!kind)return {study:false,age:0,base};
- const time=max(0,(ms-base)/1000),span=kind==='system'?41:41+DURATION;
+ const time=max(0,(ms-base)/1000);
+ let span=41;
+ if(kind!=='system')span+=DURATION; // @flight-only
  const elapsed=time%span;
  return {age:elapsed,study:elapsed<41,base:ms-max(0,elapsed-41)*1000}
 }
@@ -560,7 +563,7 @@ function geometry(f){
 function unwind(f){
  const {t,p}=f;
  const g=geometry(f);
- const {head,z,blade,line,curve,phi}=g;
+ const {head,z,blade}=g;
  const fill=smo(z,.823,1);
  const show=smo(z,.481,.709);
  const path=[];
@@ -581,11 +584,16 @@ function unwind(f){
  if(fill>0&&path.length){
     isolate(fill,()=>chain([...path,[RX,HZ],[X,HZ]],null,0,fade(0,Y,0,HZ,[[0,'#FF612D6B'],[1,'#FF612D05']])));
  }
+ const strength=1-smo(p,.01,.16);
+ const needle=strength>.001?Meridian.secondsBlade(746,268,head,f.wall):null;
  for(let i=95;i>=0;i--){
-   const l=blade(i); ln(...l.I,...l.A,l.color,l.w);
+   const l=blade(i);
+   const alpha=needle?mix(1,Meridian.secondsClearance(i*TAU/96,needle),strength):1;
+   if(alpha===1)ln(...l.I,...l.A,l.color,l.w);
+   else isolate(alpha,()=>ln(...l.I,...l.A,l.color,l.w));
  }
  if(path.length>1)isolate(show,()=>chain(path,SIGNAL,2.5));
- if(p<.16)Meridian.secondsTrail(ctx,746,268,phi,SIGNAL,1-smo(p,.01,.16));
+ if(needle)Meridian.secondsTrail(ctx,needle,SIGNAL,strength);
  dot(...head,7,SIGNAL);
 }
 
@@ -608,8 +616,13 @@ function chartScale(f,factor=1){
  isolate(z,()=>{
    const delta=10*(1-z);
    ctx.save();ctx.translate(X,0);ctx.scale(1/factor,1);ctx.translate(-X,0);
-   label(f.fallback?nameOf[f.chart]+' LOAD':'FRAME TIME',X,160-delta,METAL,'left',22,2.2);
+   type(f.fallback?nameOf[f.chart]+' LOAD':'GAME FRAME',X,160-delta,22,METAL,'left',2.2,600,'B',190);
    type('−4 s',X,384+delta,21,DIM,'left',.7);ctx.restore();
+   if(!f.fallback){
+     ctx.save();ctx.translate(X+GW/2,0);ctx.scale(1/factor,1);
+     type('60 FPS REF   /   16.7 ms',0,384+delta,17,DIM,'center',.55,500,'B',174);
+     ctx.restore()
+   }
    ctx.save();ctx.translate(RX,0);ctx.scale(1/factor,1);ctx.translate(-RX,0);
    reading(f.fallback?f.chart:'ms',RX-46,126-delta,34,'right',10.6,9.5,f.fallback?0:1);
    type(f.fallback?'%':'ms',RX,160-delta,24,METAL,'right',.5);
@@ -624,7 +637,7 @@ function standbyGraphic(f){
    if(f.p===0)standby();
    else{
     const a=smo(f.p,.213,.402);
-    isolate(1-a,()=>nums(pad(floor(mod(f.sec,60))),746,245-8*a,47,INK,'center',10.4));
+    isolate(1-a,()=>secondsReadout(f.sec,8*a));
     if(!f.demo&&f.p>=1&&!f.fallback){
       if(f.v.ms!=='--'&&rows.length){
         // Do not fill the left side of a 4 s trace with the previous source.
@@ -1666,12 +1679,22 @@ function footerInk(f,channel){
  const charge=s?cl((mix(s.from,s.to,smoother(s.p))-86)/8):0;
  return color(DIM,SIGNAL,charge)
 }
+function sensorBadge(v,x,y){
+   if(!v?.sensor)return;
+   const issue={pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
+     missing:'HELPER MISSING',failed:'UNAVAILABLE'}[v.sensor];
+   // Both readings already communicate a healthy connection. Keep errors
+   // visible even while a previous power or temperature sample is retained.
+   if(!issue&&v.power[0]!=='--'&&v.temp[0]!=='--')return;
+   type(issue||'PARTIAL',x,y,17,SIGNAL,'right',1.6,600,'B',191)
+}
 function footerText(f,index,channel){
- if(f.nativeShelf&&channel===index)return warp(0,-f.nativeShelf,1120/960,()=>clockSlot(index,f.v.ramCap,false));
+ if(f.nativeShelf&&channel===index)return warp(0,-f.nativeShelf,1120/960,()=>clockSlot(index,f.v.ramCap,false,f.v));
  const {v}=f,x=LEFT+index*footerGap;
  let size=channel===3?43:46+room*7.5;
  const y=526-room*18;
  label(nameOf[channel],x,460-room*30,footerInk(f,channel),'left',23+room*3,2.3);
+ if(channel===0)sensorBadge(v,x+footerW,460-room*30);
  if(channel===3){
    const w=reading(channel,x,y-size,size,'left',10.7,9);
    type('FPS',x+w+9,y-1,23,SIGNAL)
@@ -1744,12 +1767,13 @@ function clockLarge(f){
  roll(hm(base-1),hm(base),quiet?1:mod(f.world,60)/.49,dock?.x??50,dock?.y??185,165*k,INK,8.6,9.7,SIGNAL)
 }
 function gameLarge(f){
- if(!portraitLayout)serverRate(f,false);
+ if(!portraitLayout)serverRate(f,false); // @flight-only
  if(f.fallback){bigLoad(f,f.chart,51,140,(f.v.server&&!portraitLayout)?151:165);return}
  const {a,b,p}=faces(3),size=mix(a.length>3?130:156,b.length>3?130:156,smoother(p));
  const w=reading(3,42,304-size,size,'left',8.88,10);
  label('FPS',42+w+22,303,SIGNAL,'left',38,2.2)
 }
+// @flight
 function serverRate(f,compact){
  if(f.previewServer!=null&&f.previewServer<1){
   isolate(f.previewServer,()=>shift(0,9*(1-f.previewServer),()=>paintServer(f,compact)));
@@ -1772,8 +1796,9 @@ function paintServer(f,compact){
  if(f.v.serverLow){nums(fixed(val),x,268-h,h,SIGNAL,'right',10,9);ln(x-24,286,x,286,SIGNAL,3)}
  else reading('server',x,268-h,h,'right',10,9,1)
 }
+// @endflight
 function gameSub(f){
- if(portraitLayout)serverRate(f,true);
+ if(portraitLayout)serverRate(f,true); // @flight-only
  if(f.fallback){
     label(nameOf[f.chart]+' LOAD',55,384,METAL,'left',23,1.6);
     label('FPS   —',337,384,DIM,'left',22,1.6);return
@@ -2059,7 +2084,8 @@ function draw(f,w,h,landing){
 // the same pose, timebase, running reading scheduler and chart history.
 let sharedClock=false,linkedFooter=false;
 function resolve(ms,system,clock,full,scene,h,urgent){
- const relay=full?bridgeDemoStandby(clock,ms):null;
+ let relay=null;
+ if(full)relay=bridgeDemoStandby(clock,ms); // @flight-only
  signals.clockWall=relay?.wall;
  const live=!showcase,now=ms/1000;
  linkedFooter=live||full;
@@ -2153,10 +2179,11 @@ function percentage(key,x,y,h,unitSize,native=false){
 
 // Native 960 × 640 shelf. Also used by the flight animator when a clock
 // turns into a character page so that the last live readings move with it.
-function clockSlot(i,capacity,curve=true){
+function clockSlot(i,capacity,curve=true,values=readingSource){
  if(!linkedFooter||i>2)return false;
  const x=50+302*i;
  label(nameOf[i],x,464,footerInk(null,i),'left',23,2.4);
+ if(i===0)sensorBadge(values,x+253,464);
  percentage(i,x,484,46,31,true);
  if(i<2){
    detail('watts'+i,x+253,490,24,'W');
@@ -2171,23 +2198,33 @@ function clockSlot(i,capacity,curve=true){
 }
 
 let joinDuration=330,prevWidth=0,prevHeight=0,previousFace='';
+let previousLight,hiddenClock=null;
+const monitor=['performance','combined','cpu','gpu','ram','systemPanel'];
 function before(canvas,ms,on,urgent,standby=false,history,face){
+ const themeChanged=previousLight!==DisplayTheme.light;previousLight=DisplayTheme.light;
  const s=history?.current,v=s?.v,b=s?.brief;
  const kind=face?nameOfPose(face):s?.overlay?.kind||b?.life?.phase||b?.gun&&'gun'||b?.contract&&'mission'||
     s?.extra?.layer?.id||s?.horizon?.kind||s?.key||(on?'systemPanel':'instrument');
  const prior=previousKind;
+ // Motion may still be leaving its standby clock while a performance page
+ // owns the screen. Reveal the live instrument directly under the wipe.
+ // Each sample is a fresh wrapper. Only this transition reuses the old pose.
+ if(!face&&s&&s.key!=='clock'&&history.old?.key==='clock'){
+   if(monitor.includes(prior))hiddenClock=history.old;
+   if(hiddenClock===history.old){history.old=null;history.p=1}
+   else hiddenClock=null
+ }else hiddenClock=null;
  const resized=prevWidth!==canvas.width||prevHeight!==canvas.height;
  const recovery=kind==='RESPAWN'&&!v?.proxBand&&!v?.alarms?.length&&!b?.risk&&!b?.fc?.threat&&!s?.overlay;
  const priority=urgent&&!recovery||v?.stale||s?.extra?.ann?.major||b?.fc?.hit?.end>ms||
     ['pressure','thermal','oxygen','missile','health','hull','quad','DOWNED','DEAD'].includes(kind);
  const continuous=standby&&sharedClock||on&&face?.a===previousFace&&face.u<1;
  sharedClock=standby;previousFace=face?.b||'';previousKind=kind;prevWidth=canvas.width;prevHeight=canvas.height;
- if(priority||quiet||resized||ms<passAt||['arrival','exit','interrupt','system'].includes(kind)){
+ if(priority||quiet||resized||themeChanged||ms<passAt||['arrival','exit','interrupt','system'].includes(kind)){
     handover=null;return
  }
  if(!prior||prior===kind)return;
  const crew=['gun','mission','DOWNED','DEAD','RESPAWN'];
- const monitor=['performance','combined','cpu','gpu','ram','systemPanel'];
  const special=crew.includes(prior)||crew.includes(kind)||monitor.includes(prior)||on||
    kind==='land'||prior==='interrupt'||kind==='align'&&prior!=='tunnel'||kind==='tunnel'&&prior!=='align'||prior==='tunnel'||
    prior==='clock'&&kind!=='pulse'||kind==='clock'&&prior!=='pulse';

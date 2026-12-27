@@ -162,6 +162,7 @@ function rollStatus(s,t,txt,x,y,w,ink=INK){
 function arrivalBar(eta,hot){
  let p=lengthFor(eta);
  if(p<.0002)return;
+ let join;
  let level=soft(2.9-eta,0,1.58),locked=soft(1.67-eta,0,.32);
  const [y0,h]=lampBand(8-5*level,14+11*level),shift=5+5*level;
  for(const direction of [1,-1]){
@@ -179,6 +180,7 @@ function arrivalBar(eta,hot){
        if(locked>.001&&!noFlash&&!quiet)col=color(col,'#A4320B',.36*locked*(1-hot));
        col=color(col,themeColor('#FFFCF2','#1E2936'),hot);
        if(i===n-1&&locked>=.999){
+         join=col;
          patch([[x+shift*.5,y0],[x-shift*.5,y0+h],[0,y0+h],[0,y0]],col);continue
        }
        if(i===n-1)w+=locked*(shift+4.3);
@@ -187,6 +189,8 @@ function arrivalBar(eta,hot){
     });
     ctx.restore()
  }
+ // One continuous centre strip avoids opposing half-pixel clip edges.
+ if(join)rect(477,y0,6,h,join)
 }
 function wings(eta,q){
  let age=2.13-eta;
@@ -485,28 +489,61 @@ function thermalView(current,t,o){
 }
 
 // Shared calibrated range, live forecast and flight-phase track.
+// The annunciator already distinguishes minor faults from warnings. Only share
+// its header when every active code is accounted for by that minor annunciator.
+function qtForecastVisible(s){
+ const {v,key}=s,a=s.extra?.ann,f=v.estimate;
+ if(!f||v.stale||v.arrivalBlocked||a?.major||!['align','tunnel'].includes(key))return false;
+ if(key==='tunnel'&&f.burn==null)return false;
+ return !v.alarms?.length||!!a&&v.alarms.every(k=>Object.hasOwn(systemNames,k)&&a.keys.includes(k)&&
+   !/^MAJOR/.test(v.model?.context?.lamps?.[k.toLowerCase()]))
+}
+// Share the exact moving left edge with JourneyStrip, including at ignition.
+function qtHeaderLayout(s,t,right,scale,origin){
+ const f=s.v.estimate,a=s.extra?.ann,clock=s.brief?.clock;
+ const tagX=origin+(origin===50?229:251),px=min(21,18*scale);
+ const marker=f.from==='stock'?'STOCK':(f.from==='history'?'~ ':'')+f.name.toUpperCase();
+ const tagW=min(98,metricWidth(marker,px,1,'B',600)+2);
+ const code=a?.keys?.length?(a.keys.length>2?a.keys[0]+' +'+(a.keys.length-1):a.keys.join(' / ')):'';
+ const warnW=code?min(103,metricWidth(code,19,1,'B',600)+3):0;
+ const reserve=code?warnW+26:clock&&!s.v.cue&&!s.extra?.qFuel?(clock.ref?111:80):0;
+ const gap=s.extra?.qFuel?.band===25?48:20;
+ const age=t-s.at/1000,u=s.key==='tunnel'?(quiet?1:smo(age,.03,.68)):0;
+ const width=393+155*u;
+ const sx=min(scale,(right-tagX-tagW-gap-10-reserve)/width);
+ return {u,marker,px,tagX,tagW,code,warnW,sx,edge:right-width*sx}
+}
 function qtFuelStrip(s,t,right,y,scale,origin=50){
- const f=s.v.estimate;
- if(!f||s.v.stale||s.v.arrivalBlocked||s.v.alarms?.length)return false;
- const travel=s.key==='tunnel',fuel=f.level;
- if(travel&&f.burn==null)return false;
- const tagX=origin+(origin===50?212:244),space=right-548*scale-tagX-22;
- if(space>=55){
-  const lock=s.v.transit?.fit?.lockedAt;
-  const marker=f.from==='stock'?'STOCK':(f.from==='history'?'~ ':'')+f.name.toUpperCase();
-  const appear=quiet||lock==null?1:soft(t-s.v.transit.at/1000-lock,0,.35);
-  isolate(appear,()=>type(marker,tagX,y+9+7*(1-appear),min(21,18*scale),METAL,'left',1,600,'B',min(164,space)))
+ if(!qtForecastVisible(s))return false;
+ const f=s.v.estimate,travel=s.key==='tunnel',fuel=f.level;
+ const {u,marker,px,tagX,tagW,code,warnW,sx}=qtHeaderLayout(s,t,right,scale,origin);
+ const lock=s.v.transit?.fit?.lockedAt;
+ const appear=quiet||lock==null?1:soft(t-s.v.transit.at/1000-lock,0,.35);
+ isolate(appear,()=>type(marker,tagX,y+9+7*(1-appear),px,METAL,'left',1,600,'B',tagW));
+ if(code){
+  const x=tagX+tagW+13;
+  type(code,x,y+8,19,themeColor('#FFB265','#C85218'),'left',1,600,'B',warnW);
+  for(let j=0;j<2;j++)ln(x+warnW+6+j*9,y+10,x+warnW+14+j*9,y-9,SIGNAL,3.5)
  }
- const age=t-s.at/1000,u=travel?(quiet?1:smo(age,.03,.68)):0;
+ const age=t-s.at/1000;
  const blend=!quiet&&f.adjust&&!f.low?soft(t*1000-f.adjust.at,0,500):1;
  const x=-393-155*u,burn=blend<1?mix(f.adjust.burn,f.burn,blend):f.burn||0;
- ctx.save();ctx.translate(right,y);ctx.scale(scale,scale);
+ ctx.save();ctx.translate(right,y);ctx.scale(sx,scale);
  const grad=ctx.createLinearGradient(0,20,0,46);
  grad.addColorStop(0,BG);grad.addColorStop(1,BG+'00');rect(x-17,-24,34-x,70,grad);
  const text=(str,xx,width,col=METAL,number=false)=>type(str,xx,5,number?26:18,col,number?'right':'left',0,600,'B',width);
  const unit=v=>v>0&&v<.05?'<0.1%':v.toFixed(1)+'%';
  const cue=s.extra?.qFuel,flash=cue?min(soft(t*1000-cue.start,0,225),soft(cue.end-t*1000,0,325)):0;
- if(flash)isolate(flash,()=>rect(x-5,-18,152,29,SIGNAL));
+ if(flash)isolate(flash,()=>{
+   const low=cue.band===25;
+   rect(x-6,low?-22:-18,154,low?35:29,SIGNAL);
+   if(low){
+     // Use the spare space beside Q-FUEL, leaving the burn and arrival numbers unobstructed.
+     const cx=x-24;
+     for(let j=0;j<4;j++)polar(cx,-4,3,j*PI/2,14,j*PI/2,SIGNAL,3.4);
+     dot(cx,-4,2.5,SIGNAL)
+   }
+ });
  const hot=flash>.52?ON_SIGNAL:null;
  text('Q-FUEL',x,60,hot||METAL);text(unit(fuel),x+143,79,hot||INK,true);
  isolate(1-(travel?(quiet?1:soft(age,0,.31)):0),()=>{
@@ -539,16 +576,17 @@ function qtFuelStrip(s,t,right,y,scale,origin=50){
 }
 function qtTrack(s,t,p,left,right,y,baseline,percentY,scale=1){
  const r=s.v.transit,f=s.v.estimate;
- if(!r||!f?.edge||r.phase==null||s.v.stale)return false;
+ const split=f?.edge??r?.profileEdge;
+ if(!r||!split||r.phase==null||s.v.stale||s.v.arrivalBlocked)return false;
  const w=right-left;
  type((min(99.9,floor(1000*p)/10)).toFixed(1)+'%',right,percentY,39*scale,INK,'right',0,600,'B',151*scale);
  progressLine(left,y-2,w,p,SIGNAL);
  // Very short legs have a single apex, no synthetic cruise.
- const edge=!quiet&&f.adjust?.edge?mix(f.adjust.edge,f.edge,soft(t*1000-f.adjust.at,0,500)):f.edge;
+ const edge=!quiet&&f?.adjust?.edge?mix(f.adjust.edge,split,soft(t*1000-f.adjust.at,0,500)):split;
  const markers=edge>=.5?[.5]:[edge,1-edge];
  for(const u of markers){
   const x=left+u*w;rect(x-4,y-10,8,20,BG);rect(x-1.5,y-10,3,20,p>=u?SIGNAL:METAL);
-  if(Math.abs(u-.5)*w>165*scale)
+  if(Math.abs(u-.5)*w>146*scale)
    type((u*100).toFixed(1)+'%',cl(x,left+36*scale,right-36*scale),baseline,22*scale,p>=u?INK:METAL,'center',0,600,'B',77*scale)
  }
  dot(left+p*w,y,10,BG);dot(left+p*w,y,7,SIGNAL);

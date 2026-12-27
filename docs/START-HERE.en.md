@@ -11,7 +11,7 @@ npm --prefix app ci --ignore-scripts
 ./launch/linux/meridian.sh
 ```
 
-- No arguments opens setup on first launch and restores saved preferences later. Launch again to reopen settings. For a direct demo run `./launch/linux/meridian.sh --demo --full-demo --windowed`. Explicit `--live` bypasses setup.
+- Launching without arguments opens setup every time and restores any saved displays. Running the script again brings settings to the front. For a direct demo run `./launch/linux/meridian.sh --demo --full-demo --windowed`. Explicit `--live` bypasses setup.
 - MERIDIAN runs natively. For Star Citizen under Wine or Proton, enable Game Telemetry. The app looks for `attributes.xml` in common Wine, Lutris, Bottles and Steam prefixes. For a custom library, set `SC_TELEMETRY_PROFILE_ROOT` to the game channel directory containing the user folder. The connection stays on `127.0.0.1:2942`.
 - Automatic detection works without a keyring. Saving manually requires an unlocked GNOME Keyring or KWallet backend. Use a sandbox-enabled Electron installation. If startup fails, check your distribution’s Electron and AppArmor configuration.
 - CPU load and memory come from the OS. NVIDIA metrics require `nvidia-smi`. The 1.6 performance view can show fresh game-reported FPS and server FPS while in game, even when tabbed out. It cannot measure other Linux applications, 1% lows, CPU temperature or CPU power. Windows login startup and SensorBridge are Windows-only.

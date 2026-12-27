@@ -11,7 +11,7 @@ const criticalAlertsBy=dangers=>dangers.some(d=>/^(MISSILE|HP|HULL|O2|KEEP HELME
 const inside=(x,a,b)=>finite(x)&&x>=a&&x<=b;
 const CFG=Object.freeze({
   stable:300, approachIn:400, approachOut:800, minAGL:0, enterAGL:250, leaveAGL:350,
-  slow:45, stale:500, offline:2500, drop:0.75, hit:2450, planet:2960, tint:1200,
+  slow:45, stale:500, gunHold:1050, offline:2500, drop:0.75, hit:2450, planet:2960, tint:1200,
   gap:3000, tintGap:10000, hp:40, hpRearm:45, hpRecovery:2000, hull:30, hullClear:35
 });
 // A completed quantum leg and a first city visit are separate events.
@@ -45,7 +45,7 @@ class AutoDirector {
   this.last=-Infinity;this.seq=null;this.clean();
  }
  clean(){
-  this.cabin=null;this.lastAlign=null;this.home='standby';this.since=0;this.candidate=null;this.count=0;
+  this.crewQt=null;this.cabin=null;this.lastAlign=null;this.home='standby';this.since=0;this.candidate=null;this.count=0;
   this.page=null;this.previous=null;this.transit=null;this.exitCandidate=null;this.notice=null;
   this.quietUntil=0;this.tintUntil=0;this.armed=true;this.healthyAt=null;
   this.low=false;this.hull=false;this.air=false;this.alarms=[];this.alarmAt=-Infinity;
@@ -170,9 +170,14 @@ class AutoDirector {
       now-last.at<CFG.stale&&last.eta>=q.etaSeconds&&last.left>q.remainingM}
   }
   if(finite(q.etaSeconds)&&q.etaSeconds>=0){
+    // A fresh packet is not a new digit. Animate only an observed one-second
+    // decrease, starting at the fractional crossing. Zero settles immediately.
+    const seconds=Math.ceil(q.etaSeconds),prior=Math.ceil(r.eta);
+    if(seconds!==prior)r.etaRollAt=seconds>0&&prior===seconds+1&&now-r.etaAt<CFG.stale?
+      now-1000*(seconds-q.etaSeconds):null;
     if(q.etaSeconds>0&&finite(r.eta)&&r.eta>q.etaSeconds&&now-r.etaAt<CFG.stale)r.etaClosingAt=now;
-      if(finite(r.eta)&&q.etaSeconds>r.eta+.35)r.etaClosingAt=undefined;
-      r.eta=q.etaSeconds;r.etaAt=now;
+    if(finite(r.eta)&&q.etaSeconds>r.eta+.35)r.etaClosingAt=undefined;
+    r.eta=q.etaSeconds;r.etaAt=now;
     if(q.etaSeconds<=4.5){
       if(r.pulses==null)r.pulses=now;
       r.minETA=Math.min(r.minETA??4.5,q.etaSeconds);
@@ -192,7 +197,8 @@ class AutoDirector {
   if(!q.state&&target&&r.launched&&!r.silenced&&qtHull(m)===r.hull){
     this.exitCandidate={r,until:now+1000};return null;
   }
-  if(qtHull(m)!==r.hull||(r.replaced&&now-r.at<250))return reject;
+  if(qtHull(m)!==r.hull)return null;
+  if(r.replaced&&now-r.at<250)return reject;
   // The exit sample may already be pointing at the next marker. Only the
   // previous leg can prove arrival. Never use the new marker's measurements.
   if(q.state==='ALIGNING'||name&&target&&name!==target){
@@ -303,6 +309,7 @@ class AutoDirector {
   if(this.notice&&now>=this.notice.end)this.cancel(now);
   const want=this.desired(m);
   qtCabin(this,m,want,now,gap);
+  this.crewQt=crewJourney(gap?null:this.crewQt,m,want,now);
   if(want==='standby'){this.clean();return}
   if(!want){
    if(this.stable('missing',true,now,CFG.stale))this.clean();
@@ -340,7 +347,19 @@ class AutoDirector {
      this.near=false;this.readyDial=false;this.gates={};
      this.readyStamp=-Infinity;this.page=m;this.dialAt=now
    } else {
-     // Hold a coherent last frame for a seat change, but discard any outgoing tint immediately.
+     // During seat debounce the previous instrument stays intact. Only the
+     // missile lamp can cross that boundary, and only on the same vehicle.
+     const armed=this.page?.flags?.hasVehicle&&m.flags?.hasVehicle&&
+       ['pilot','gunner','crew','surface'].includes(current)&&
+       ['pilot','gunner','crew','surface'].includes(want);
+     this.candidate.watchMissile=!!(armed&&!gap&&qtHull(m)&&qtHull(m)===qtHull(this.page));
+     if(this.candidate.watchMissile){
+       const incoming=isFault(x.lamps?.misl);
+       if(incoming!==this.alarms.includes('MISSILE')){
+         this.alarms=incoming?['MISSILE',...this.alarms]:this.alarms.filter(z=>z!=='MISSILE');
+         this.alarmAt=now
+       }
+     }
      this.cancel(now);return
    }
   }else this.candidate=null;
@@ -365,7 +384,13 @@ class AutoDirector {
   if(!vehicle||!m.flags?.hasVehicle||changed)this.proxBand=null;
   if(vehicle&&m.flags?.hasVehicle)this.proximity(lamps.prox,now);
   if(isPilot){
-    if(changed)this.resetDeck();
+    if(changed){
+      this.resetDeck();
+      this.lastAlign=null;this.readyDial=false;this.readyStamp=-Infinity;
+      delete this.gates.prep;delete this.gates.prepLost
+    }
+    // Arrival and interruption notices are leased to the hull that exited.
+    if(this.notice?.exitHull!=null&&this.notice.exitHull!==qtHull(m))this.cancel(now);
     this.deckState(m,now)
   }
   const dangers=[];
@@ -379,6 +404,9 @@ class AutoDirector {
   if(vehicle){
    for(const key of ['pwr','thr','shld','cool','qdrv','wpn','radr']){
     if(key==='shld'&&(m.flags?.shieldPowered===false||f.masterMode==='NAV'))continue;
+    // Crew stay on their own panels during travel. Treat the normal drive
+    // cutout just like the pilot tunnel without muting unrelated faults.
+    if(key==='thr'&&q.state==='TRAVELING'&&(this.home==='gunner'||this.home==='crew'))continue;
     if(isFault(lamps[key]))dangers.push(key.toUpperCase())
    }
   }
@@ -393,7 +421,7 @@ class AutoDirector {
   }
   if(isPilot){
     const nav=f.masterMode==='NAV'||x.op==='QUANTUM_NAVIGATION'||q.state==='ALIGNING';
-    const changes=finite(q.calibration)&&q.calibration>(prev?.quantum?.calibration??0)+.0001;
+    const changes=finite(q.calibration)&&q.calibration>(changed?0:prev?.quantum?.calibration??0)+.0001;
     if(changes||q.state==='ALIGNING')this.readyStamp=now;
     const locked=q.calibration>=.995&&q.spool>=.995&&qtName(q.dest);
     const hasTarget=q.state==='ALIGNING'||(q.state==='IDLE'&&(locked&&this.readyDial||q.calibration>0&&now-this.readyStamp<4000));
@@ -464,6 +492,8 @@ class AutoDirector {
   const cue=!stale&&!arrivalBlocked&&this.home==='quantum'&&
     inside(eta,0,5.1)&&!this.transit?.silenced?this.transit?.pulses:null;
   return {home:this.home,since:this.since,dial:this.dial,dialAt:this.dialAt,notice,stale,
+   crewQt:!stale&&['crew','foot','gunner'].includes(this.home)&&
+     (!this.crewQt?.est||now<this.crewQt.due)?this.crewQt:null,
    cabin:!stale&&['crew','foot'].includes(this.home)?this.cabin:null,
    estimate:stale?null:this.home==='quantum'?r?.forecast:this.dial==='calibration'?QTDrive.estimate(model,null):null,
    model,alarms:stale?['LINK HOLD']:this.alarms,alarmAt:this.alarmAt,
@@ -720,7 +750,117 @@ const rows=[
   for(const key of h[3].split(';').map(norm).filter(Boolean))
    aliases.set(key,aliases.has(key)&&aliases.get(key)!==h?null:h)
  }
- const lookup=m=>byHull.get(norm(m.ship?.code))||aliases.get(norm(m.ship?.name));
+ // Q01. These are independent propulsion records, never inferred from artwork.
+ // Columns: edition class, corresponding base class, tank SCU, stock drive, exact title.
+ // See docs/QUANTUM-EDITIONS.md for provenance and the two unpowered snubs.
+ const editions=[
+  ["aegs_gladius_dunlevy", "aegs_gladius", 0.6, "Beacon", "Gladius Dunlevy"],
+  ["aegs_idris_p_collector_military", "aegs_idris_p", 31.5, "Idris (TEMP)", "Idris-P Wikelo War Special"],
+  ["aegs_reclaimer_teach", "aegs_reclaimer", 21.8, "Kama", "Reclaimer Teach's Special"],
+  ["aegs_sabre_firebird_collector_milt", "aegs_sabre_firebird", 0.9, "VK-00", "Sabre Firebird Wikelo War Special"],
+  ["aegs_sabre_peregrine_collector_competition", "aegs_sabre_peregrine", 0.9, "FoxFire", "Sabre Peregrine Wikelo Speedy Special"],
+  ["aegs_tiburon_collector_military", "aegs_tiburon", 19, "Balandin", "Tiburon Wikelo War Special"],
+  ["anvl_asgard_collector_military", "anvl_asgard", 7.7, "Yeager", "Asgard Wikelo War Special"],
+  ["anvl_hornet_f7_mk2_collector_mod", "anvl_hornet_f7cm_mk2", 0.9, "VK-00", "F7 Hornet Mk Wikelo"],
+  ["anvl_hornet_f7a_mk2_exec_military", "anvl_hornet_f7a_mk2", 0.9, "Colossus", "Hornet F7A Mk II PYAM Exec"],
+  ["anvl_hornet_f7a_mk2_exec_stealth", "anvl_hornet_f7a_mk2", 0.9, "Colossus", "Hornet F7A Mk II PYAM Exec"],
+  ["anvl_hornet_f7cm_mk2_heartseeker", "anvl_hornet_f7cm_mk2", 0.9, "Eos", "F7C-M Hornet Heartseeker Mk II"],
+  ["anvl_lightning_f8c_collector_military", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning Wikelo War Special"],
+  ["anvl_lightning_f8c_collector_stealth", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning Wikelo Sneak Special"],
+  ["anvl_lightning_f8c_exec_military", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning PYAM Exec"],
+  ["anvl_lightning_f8c_exec_stealth", "anvl_lightning_f8c", 0.9, "Colossus", "F8C Lightning PYAM Exec"],
+  ["anvl_terrapin_medic_collector_medic", "anvl_terrapin_medic", 1.4, "Hyperion", "Terrapin Medic Wikelo Savior Special"],
+  ["anvl_valkyrie_citizencon", "anvl_valkyrie", 7.7, "Odyssey", "Valkyrie Liberator"],
+  ["argo_mole_btala", "argo_mole", 6.4, "Huracan", "MOLE Alliance"],
+  ["argo_mole_teach", "argo_mole", 6.4, "Huracan", "MOLE Teach's Special"],
+  ["argo_raft_collector_indust", "argo_raft", 7.2, "Huracan", "RAFT Wikelo Work Special"],
+  ["cnou_mustang_alpha_citizencon2018", "cnou_mustang_alpha", 0.6, "Rush", "Mustang CitizenCon 2948 Edition"],
+  ["cnou_nomad_teach", "cnou_nomad", 1.0, "Expedition", "Nomad Teach's Special"],
+  ["crus_intrepid_collector_indust", "crus_intrepid", 0.9, "Atlas", "Intrepid Wikelo Work Special"],
+  ["crus_spirit_c1_civilian", "crus_spirit_c1", 5.9, "Hemera", "C1 Spirit Wikelo Special"],
+  ["crus_starfighter_inferno_collector_military", "crus_starfighter_inferno", 5.9, "Yeager", "Ares Star Fighter Inferno Wikelo War Special"],
+  ["crus_starfighter_ion_collector_stealth", "crus_starfighter_ion", 5.9, "Bolt", "Ares Star Fighter Ion Wikelo Sneak Special"],
+  ["crus_starlifter_a2_collector_military", "crus_starlifter_a2", 20.9, "Balandin", "A2 Hercules Starlifter Wikelo War Special"],
+  ["drak_caterpillar_pirate", "drak_caterpillar", 18.8, "Pontes", "Caterpillar Pirate"],
+  ["drak_clipper_collector_military", "drak_clipper", 1.0, "Siren", "Clipper Wikelo War Special"],
+  ["drak_corsair_exec_military", "drak_corsair", 8.1, "Huracan", "Corsair PYAM Exec"],
+  ["drak_corsair_exec_stealthindustrial", "drak_corsair", 8.1, "Huracan", "Corsair PYAM Exec"],
+  ["drak_cutlass_black_exec_military", "drak_cutlass_black", 4.6, "Huracan", "Cutlass Black PYAM Exec"],
+  ["drak_cutlass_black_exec_stealth", "drak_cutlass_black", 4.6, "Odyssey", "Cutlass Black PYAM Exec"],
+  ["drak_golem_btala", "drak_golem", 1.0, "Colossus", "Golem Alliance"],
+  ["drak_golem_collector_indust", "drak_golem", 1.0, "Goliath", "Golem Wikelo Work Special"],
+  ["drak_golem_teach", "drak_golem", 1.0, "Atlas", "Golem Teach's Special"],
+  ["drak_ironclad_assault_collector_military", "drak_ironclad_assault", 20.9, "Balandin", "Ironclad Assault Wikelo War Special"],
+  ["drak_ironclad_collector_industrial", "drak_ironclad", 20.9, "Agni", "Ironclad Wikelo Work Special"],
+  ["drak_vulture_teach", "drak_vulture", 0.9, "Goliath", "Vulture Teach's Special"],
+  ["espr_prowler_utility_collector_indust", "espr_prowler_utility", 7.5, "Huracan", "Prowler Utility Wikelo Work Special"],
+  ["gama_syulen_exec_military", "gama_syulen", 0.9, "Colossus", "Syulen PYAM Exec"],
+  ["gama_syulen_exec_stealth", "gama_syulen", 0.9, "Colossus", "Syulen PYAM Exec"],
+  ["krig_l21_wolf_collector_military", "krig_l21_wolf", 0.6, "VK-00", "L-21 Wolf Wikelo War Special"],
+  ["krig_l21_wolf_collector_stealth", "krig_l21_wolf", 0.6, "Zephyr", "L-21 Wolf Wikelo Sneak Special"],
+  ["krig_l22_alphawolf_collector_military", "krig_l22_alphawolf", 0.6, "VK-00", "L-22 Alpha Wolf Wikelo War Special"],
+  ["misc_fortune_collector_industrial", "misc_fortune", 0.9, "Atlas", "Fortune Wikelo Special"],
+  ["misc_fortune_teach", "misc_fortune", 0.9, "Goliath", "Fortune Teach's Special"],
+  ["misc_prospector_btala", "misc_prospector", 0.9, "Colossus", "Prospector Alliance"],
+  ["misc_prospector_collector_indust", "misc_prospector", 0.9, "Colossus", "Prospector Wikelo Work Special"],
+  ["misc_starfarer_teach", "misc_starfarer", 19.0, "Kama", "Starfarer Teach's Special"],
+  ["misc_starlancer_max_collector_indust", "misc_starlancer_max", 8.6, "Hemera", "Starlancer MAX Wikelo Work Special"],
+  ["misc_starlancer_tac_collector_military", "misc_starlancer_tac", 8.6, "Yeager", "Starlancer TAC Wikelo War Special"],
+  ["misc_starlite_collector_industrial", "misc_starlite", 1, "Colossus", "Starlite Wikelo Work Special"],
+  ["mrai_guardian_military", "mrai_guardian", 4.6, "VK-00", "Guardian Wikelo War Special"],
+  ["mrai_guardian_mx_collector_military", "mrai_guardian_mx", 4.6, "XL-1", "Guardian MX Wikelo War Special"],
+  ["mrai_guardian_qi_collector_indust", "mrai_guardian_qi", 4.6, "SunFire", "Guardian QI Wikelo Special"],
+  ["orig_m80_collector_stealth", "orig_m80", 4.6, "Bolt", "M80 Wikelo Sneak Special"],
+  ["rsi_apollo_triage_collector_stealth", "rsi_apollo_triage", 9.4, "Bolt", "Apollo Triage Wikelo Sneak Special"],
+  ["rsi_constellation_taurus_gs_military", "rsi_constellation_taurus_gs", 7.7, "XL-1", "Constellation Mk IV Taurus Wikelo War Special"],
+  ["rsi_meteor_collector_military", "rsi_meteor", 0.9, "Siren", "Meteor PYAM Exec"],
+  ["rsi_meteor_collector_stealth", "rsi_meteor", 0.9, "Zephyr", "Meteor Wikelo Sneak Special"],
+  ["rsi_polaris_collector_military", "rsi_polaris", 21.6, "Erebos", "Polaris Wikelo Special"],
+  ["rsi_zeus_cl_collector_indust", "rsi_zeus_cl", 6.4, "Hemera", "Zeus Mk II CL Wikelo Work Special"],
+  ["rsi_zeus_es_collector_indust", "rsi_zeus_es", 6.7, "Hemera", "Zeus Mk II ES Wikelo Work Special"]
+ ];
+ const prefixes={
+  aegs:['Aegis','Aegis Dynamics'],anvl:['Anvil','Anvil Aerospace'],argo:['Argo Astronautics'],
+  cnou:['CO','Consolidated Outland'],crus:['Crusader','Crusader Industries'],
+  drak:['Drake','Drake Interplanetary'],espr:['Esperia'],gama:['Gatac','Gatac Manufacture'],
+  krig:['Kruger','Kruger Intergalactic'],misc:['Musashi Industrial and Starflight Concern'],
+  mrai:['Mirai','MISC'],orig:['Origin','Origin Jumpworks'],rsi:['Roberts Space Industries']
+ };
+ const otherTitles={
+  anvl_valkyrie_citizencon:['Valkyrie Liberator Edition'],
+  drak_caterpillar_pirate:['Caterpillar Pirate Edition'],
+  anvl_hornet_f7cm_mk2_heartseeker:['F7C-M Super Hornet Heartseeker Mk II','F7CM Heartseeker Mk II']
+ };
+ const editionNames=new Map();
+ for(const [id,base,tank,drive,title] of editions){
+  const parent=byHull.get(norm(base)),index=rows.findIndex(d=>d[0]===drive);
+  if(!parent||index<0||!(tank>0)||byHull.has(norm(id)))throw Error('Invalid QT edition '+id);
+  const profile=[id,tank,index],maker=id.split('_')[0];
+  byHull.set(norm(id),profile);
+  for(const label of [title,...(otherTitles[id]||[])]){
+   for(const prefix of new Set(['',maker,...prefixes[maker]].map(norm))){
+    const key=prefix+norm(label),prior=editionNames.get(key);
+    if(!prior)editionNames.set(key,{parent,profile});
+    else if(prior.profile!==profile){
+     // PYAM pairs may share a title. A common stock configuration is safe
+     // without a class ID, but learned drives must never cross between variants.
+     const same=prior.parent===parent&&prior.profile?.[1]===tank&&prior.profile[2]===index;
+     prior.profile=same?[null,tank,index]:null
+    }
+   }
+  }
+ }
+ const noDrive=new Set(['drakpitbullcollectorstealth','krigp72archimedesemerald']);
+ const classKey=value=>norm(value).replace(/^vehicle/,'');
+ function lookup(m){
+  const code=classKey(m.ship?.code);
+  if(noDrive.has(code))return null;
+  const direct=byHull.get(code),key=norm(m.ship?.name);
+  const edition=editionNames.get(key);
+  // An exact edition title may refine its own base class, never another class.
+  if(edition&&(!direct||direct===edition.parent))return edition.profile;
+  return direct||aliases.get(key)||byHull.get(classKey(key))
+ }
  const models=rows.map(([name,size,v,a,b,e,rate],index)=>{
    const first=e/a,ramp=2*(v-e)/(a+b),time=first+ramp;
    function dist(t){
@@ -741,7 +881,7 @@ const rows=[
    return {index,name,size,rate,edge,seconds}
  });
  function remembered(h,live){
-  if(!live)return;
+  if(!live||!h[0])return;
   if(!history.has(h[0])){
    let d;
    try{const value=window.localStorage.getItem('meridian.qt.v1.'+h[0]);
@@ -807,7 +947,7 @@ const rows=[
     f.votes=f.candidate===d?f.votes+1:1;f.candidate=d;
     if(f.votes>=(f.lock?5:3)&&f.lock!==d){
      f.lock=d;f.lockedAt=t;f.poor=false;
-     if(m.source==='live')save(h,d)
+     if(m.source==='live'&&h[0])save(h,d)
     }
    }else{
     f.votes=0;
@@ -818,28 +958,37 @@ const rows=[
    f.samples.push({t,left});if(f.samples.length>12)f.samples.splice(4,1)
   }
  }
- function estimate(m,r){
-  const h=lookup(m),level=m.resources?.qf??m.quantum?.fuel;
-  if(!h||!Number.isFinite(level)||level<0||level>100)return null;
+ // Propulsion depends on the drive and distance, independently of the fuel gauge.
+ function profile(m,r,h){
   const lock=r?.fit?.lock,saved=remembered(h,m.source==='live');
-  const drive=lock||(!r?.fit?.poor&&saved)||models[h[2]],rate=100*drive.rate/h[1];
-  const left=m.quantum?.remainingM;
-  const burn=r&&Number.isFinite(left)&&left>=0&&left<1e15?left/1e9*rate:null;
-  return {level,name:drive.name,from:lock?'matched':drive===saved?'history':'stock',
-    range:level/rate,burn,arrival:burn==null?null:Math.max(0,level-burn),low:burn>level+1e-7,
+  const drive=lock||(!r?.fit?.poor&&saved)||models[h[2]];
+  return {drive,from:lock?'matched':drive===saved?'history':'stock',
     edge:r?.first>0?Math.min(.5,drive.edge/r.first):null}
  }
+ function estimate(m,r,h=lookup(m),p=h&&profile(m,r,h)){
+  const level=m.resources?.qf??m.quantum?.fuel;
+  if(!p||!Number.isFinite(level)||level<0||level>100)return null;
+  const {drive,from,edge}=p,rate=100*drive.rate/h[1];
+  const left=m.quantum?.remainingM;
+  const burn=r&&Number.isFinite(left)&&left>=0&&left<1e15?left/1e9*rate:null;
+  return {level,name:drive.name,from,edge,
+    range:level/rate,burn,arrival:burn==null?null:Math.max(0,level-burn),low:burn>level+1e-7}
+ }
  function update(m,r,now){
-  observe(r,m,now,lookup(m));
-  const old=r.forecast,f=estimate(m,r);
+  const h=lookup(m);
+  observe(r,m,now,h);
+  const profileNow=h&&profile(m,r,h);
+  const old=r.forecast,f=estimate(m,r,h,profileNow);
   if(f&&old&&old.name!==f.name&&f.burn!=null&&old.burn!=null){
    r.adjust={at:now,burn:old.burn,edge:old.edge}
   }
   if(f&&r.adjust&&now-r.adjust.at<500)f.adjust=r.adjust;
   r.forecast=f;
-  if(!f||!f.edge||f.burn==null)return;
-  const progress=1-m.quantum.remainingM/r.first;
-  const phase=progress>=1-f.edge?2:progress>=f.edge?1:0;
+  const left=m.quantum?.remainingM;
+  const edge=r.profileEdge=profileNow?.edge??null;
+  if(!edge||!Number.isFinite(left)||left<0||left>r.first||left>=1e15)return;
+  const progress=1-left/r.first;
+  const phase=progress>=1-edge?2:progress>=edge?1:0;
   if(r.phase==null||phase>r.phase){
    r.lastPhase=r.phase;r.phase=phase;r.phaseAt=now
   }
@@ -848,6 +997,27 @@ const rows=[
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports.QTDrive=QTDrive;
 // Leave-seat continuation is advisory only. An ETA alone never creates a landing.
+// A passenger cannot establish an arrival or trigger pilot alerts. Only a confirmed
+// loss of the seat on a continuous stream may turn the last ETA into an estimate.
+function crewJourney(prev,m,want,now){
+ const q=m.quantum||{},x=m.context||{},ship=qtHull(m),system=m.nav?.system;
+ if(m.life||m.vitals?.health<CFG.hp||x.game!=='IN_GAME'||x.motion==='EVA'||m.source==='offline'||
+    !['foot','gunner','crew'].includes(want)||q.state&&q.state!=='TRAVELING')return null;
+ const name=qtName(q.dest);
+ if(prev&&(ship&&prev.ship!==ship||system&&prev.system&&prev.system!==system||
+    name&&prev.name&&name!==prev.name||x.epoch!==prev.epoch))prev=null;
+ if(want!=='foot'&&ship&&q.state==='TRAVELING'){
+  const seconds=finite(q.etaSeconds)&&q.etaSeconds>0&&q.remainingM!==0?q.etaSeconds:null;
+  const total=seconds==null?null:Math.max(prev?.total||0,seconds);
+  return {ship,system:system||prev?.system,epoch:x.epoch,name,seen:now,born:prev?.born??now,
+    total,due:seconds==null?null:now+1000*seconds,est:false}
+ }
+ if(!prev||!prev.due||prev.total<1||now>=prev.due||ship||m.flags?.hasVehicle||want!=='foot'||
+    !['SEATED','ON_FOOT'].includes(x.motion)||!['UNSPECIFIED','NONE',undefined,''].includes(x.role))return null;
+ if(prev.est)return prev;
+ if(now-prev.seen>=CFG.stale)return null;
+ return {...prev,est:true,cut:now}
+}
 function qtCabin(d,m,want,now,gap){
  const q=m.quantum||{},r=d.transit;
  if(gap||m.life||!['foot','crew','quantum'].includes(want)){d.cabin=null;return}

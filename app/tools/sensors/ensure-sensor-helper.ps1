@@ -46,7 +46,9 @@ try {
     $owned = Start-Process -FilePath $exe -WorkingDirectory $runtime -Verb RunAs -WindowStyle Hidden -PassThru
     if ($OwnerId) {
         # Bind shutdown to this exact child. Never signal a pre-existing helper.
-        $owner.WaitForExit()
+        while (-not $owner.WaitForExit(1000)) {
+            if ($owned.HasExited) { exit 5 }
+        }
         if (!$owned.HasExited) {
             [IO.File]::WriteAllText((Join-Path $runtime 'sensor-stop.flag'), 'stop')
         }

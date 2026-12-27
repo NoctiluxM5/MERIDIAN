@@ -11,7 +11,7 @@ npm --prefix app ci --ignore-scripts
 ./launch/linux/meridian.sh
 ```
 
-- 不带参数时，首次启动进入设置，之后按保存的偏好启动。运行期间再次启动脚本可打开设置。直接演示用 `./launch/linux/meridian.sh --demo --full-demo --windowed`，显式传入 `--live` 会跳过设置。
+- 不带参数时，每次启动都会打开设置，并恢复已保存的显示输出。运行期间再次启动脚本可打开设置。直接演示用 `./launch/linux/meridian.sh --demo --full-demo --windowed`，显式传入 `--live` 会跳过设置。
 - MERIDIAN 原生运行。请在 Wine 或 Proton 中的游戏里启用遥测。程序会在 Wine、Lutris、Bottles 和 Steam 常见目录中查找 `attributes.xml`。自定义安装路径可将 `SC_TELEMETRY_PROFILE_ROOT` 设为包含用户目录的游戏版本目录。遥测仅连接本机 `127.0.0.1:2942`。
 - 自动检测无需密钥环。手动保存需要已解锁的 GNOME Keyring 或 KWallet。请使用支持沙箱的 Electron，启动失败时检查发行版的 Electron 和 AppArmor 配置。
 - CPU 负载和内存由系统提供，NVIDIA 指标依赖 `nvidia-smi`。性能页可显示游戏内最新的客户端和服务器帧率，切到后台时仍可能显示游戏读数。暂不测量其他 Linux 应用的帧率、1% Low、CPU 温度或功耗。开机自启和 SensorBridge 仅用于 Windows。
@@ -41,7 +41,7 @@ npm --prefix app ci --ignore-scripts
 
 ### 在演示中查看舰船和城市
 
-登舰现支持 192 个型号。600i 和 F8C 行政版共用五套专属构图，其余 190 个型号沿用两套常规构图。可在托盘中按厂商选择并定格。原名单补入 78 款俯视图，加上八款新变体，炮手与四面盾现支持 188 个型号。Carrack Expedition、F8A Lightning、MPUV Personnel 和 Scorpius Wikelo Sneak Special 暂用通用俯视图。
+登舰现支持 192 个型号。600i 和 F8C 行政版共用五套专属构图，其余 190 个型号沿用两套常规构图。可在托盘中按厂商选择并定格。炮手与四面护盾均可显示这 192 个型号的俯视图。Carrack Expedition、F8A Lightning、MPUV Personnel 和 Scorpius Wikelo Sneak Special 分别沿用 Carrack、F8C Lightning、MPUV Cargo 和 Scorpius 的俯视轮廓。另有 61 个特别版船名（66 条型号代码）按对应舰体显示，登舰和炮手入座保留特别版全名。
 
 - **行政版登舰**　运行 `Start-Random-Boarding.cmd`，在电脑托盘的「登舰演示控制 → 选择舰船并定格」里选择 Origin 的 600i Executive-Edition 或 Anvil 的 F8C Lightning Executive Edition。按 V 依次切换 A Horizon、B Section、C1 Shadow、C2 Ribbon、C3 Fineline，按 R 播放当前版本。实机每次登舰独立随机抽取，两端同步，可能连续抽中同一版。紧急提醒优先。
 

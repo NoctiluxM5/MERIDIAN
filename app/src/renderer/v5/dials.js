@@ -99,6 +99,10 @@ function tunnelBackdrop(s,t){
  fly(t,x,y,d,eta,soft(d,0,.54)*soft(eta,0,.33));
  zoneShade(0,126);zoneShade(435,149,true);rect(0,584,960,56,BG)
 }
+// Shared by the desktop and mobile clocks and the frozen interruption frame.
+function qtEtaPhase(r,ms){
+ return quiet||r?.etaRollAt==null?1:cl((ms-r.etaRollAt)/185)
+}
 function dialFace(s,t){
  const m=s.v.model,r=s.v.transit,q=m.quantum,d=t-s.at/1000;
  const p=smo(d,0,.76),x=mix(718,480,p),y=mix(267,299,p);
@@ -111,10 +115,10 @@ function dialFace(s,t){
    arc(x,y,187,0,TAU,MID,1.65);
    type(shorten(r?.dest||'IN TRANSIT',22).toUpperCase(),x,y-81,24,METAL,'center',2.5,600,'B',284);
    const clock=n=>pad(floor(n/60))+':'+pad(n%60);
-   const n=Math.ceil(eta||0),slide=s.key==='closing'?1:cl((n-eta+(t*1000-(r?.etaAt??0))/1000)/.185);
+   const n=Math.ceil(eta||0),slide=s.key==='closing'?1:qtEtaPhase(r,t*1000);
    if(finite(eta)&&n>=5999){
      const str=clock(n),h=min(76,29600/numw(str,100,9.5));nums(str,x,y-h*.5,h,INK,'center',9.8,9.5,SIGNAL)
-   }else if(finite(eta))roll(clock(n+1),clock(n),quiet?1:slide,x-numw('00:00',84,9.5)/2,y-43,84,INK,9.8,9.5,SIGNAL,true);
+   }else if(finite(eta))roll(clock(n+1),clock(n),slide,x-numw('00:00',84,9.5)/2,y-43,84,INK,9.8,9.5,SIGNAL,true);
    else nums('--:--',x,y-43,84,MID,'center');
    if(cue)arrivalText(x,y+105,cue.eta,cue.hot);
    else etaCaption(s,t,x,y+105);

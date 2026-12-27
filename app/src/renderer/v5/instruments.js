@@ -1,8 +1,10 @@
 'use strict';
 const showcase=document.body.dataset.mode==='demo';
 const mon=window.monitor;
+// @flight
 const transportNames={idle:'STANDBY',connected:'LINKED',connecting:'CONNECTING',waiting_game:'STANDBY',
  waiting_auth:'SET PASSPHRASE',auth_error:'CHECK PASSPHRASE',error:'LINK ERROR',demo:'DEMO'};
+ // @endflight
 const signals={status:showcase?'demo':'idle',phase:'',last:-Infinity,hardware:[],frames:[],time:0,date:'',road:0,speed:0,turn:0,
  lastHeading:null,lastRoad:0,latest:null};
 function localClock(){
@@ -55,6 +57,7 @@ function trace(index,t,x,y,w,h){
   prev=pt
  }
 }
+// @flight
 function standbyName(t){
  if(showcase)return 'STANDBY';
  if(signals.status==='connected'){
@@ -97,3 +100,4 @@ function headingText(n){return finite(n)?pad(mod(round(n),360),3)+'°':'--'}
 function gearLabel(x){
  return ({DEPLOYED:'GEAR DEPLOYED',DEPLOYING:'DEPLOYING',RETRACTED:'GEAR RETRACTED',RETRACTING:'RETRACTING'})[x]||'GEAR  --'
 }
+// @endflight

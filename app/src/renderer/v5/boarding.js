@@ -12,7 +12,8 @@ const Boarding=(()=>{
  const makerNames=new Map([['Aegis',['AEGIS','DYNAMICS']],['RSI',['ROBERTS','SPACE INDUSTRIES']]]);
  function layout(ship,style,height){
    const two=style==='02',h=height,short=min(1,h/640),extra=max(0,h-640);
-   const key=ship.model+'/'+style+'/'+h+'/'+DisplayTheme.light;
+   const titleName=ship.displayName||ship.model;
+   const key=titleName+'/'+style+'/'+h+'/'+DisplayTheme.light;
    if(cache.has(key))return cache.get(key);
    const [,w0,h0]=ship.side;
    // Calibrate the fleet's existing size groups. For wide hulls leave enough
@@ -20,7 +21,7 @@ const Boarding=(()=>{
    const stops=[[432,292],[487,384],[530,461],[566,520],[639,619],[752,755],[816,837],[856,889],[862,906],[903,929]];
    const i=max(1,stops.findIndex(a=>a[0]>=ship.span)),[a,A]=stops[i-1],[z,Z]=stops[i];
    const desired=ship.span>903?929:mix(A,Z,cl((ship.span-a)/(z-a)));
-   const label=HorizonFace.model(ship.model);
+   const label=HorizonFace.model(titleName);
    const track=two?-.029:-.025;
    ctx.save();ctx.font='500 100px B, sans-serif';ctx.letterSpacing='0px';
    const outlined=DisplayTheme.light&&Number.isFinite(HorizonFace.width(label));

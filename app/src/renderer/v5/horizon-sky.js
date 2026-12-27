@@ -644,7 +644,7 @@ function levski(t,f,z,L,now,bay){
  const steel=themeColor('#111416','#263344'),light='#FFA168',lamp='#FFCA8A',rim='#CE6A3D';
  // Keep the bottom telemetry deck and the live speed. Only the two main bays move.
  if(!bay)top(f,z,q(.78,1.46,.03),'ARRIVAL',nav.body);
- rect(0,88,960,375,BG);
+ rect(0,88,960,358,BG);
  if(bay!=='left')clip(404,89,556,374,()=>{
    function glow(x,y,r,ink){
      const g=ctx.createRadialGradient(x,y,0,x,y,r);
@@ -668,19 +668,14 @@ function levski(t,f,z,L,now,bay){
    ctx.save();ctx.beginPath();ctx.rect(468,96,482,353);ctx.clip();
    // Backlight, ridges, then the low inhabited rim. Parallax increases toward the shaft.
    isolate(land,()=>{
-     const x=768-6*drift,y=232+9*drift+21*(1-land),r=84;
+     const x=768-6*drift,y=232+9*drift+21*(1-land);
      const g=ctx.createRadialGradient(x,y+53,14,x,y+53,248);
      g.addColorStop(0,themeColor('#FA652D','#FEB67B'));g.addColorStop(.45,themeColor('#8E341C','#FFD1B1'));g.addColorStop(.69,themeColor('#3D1A13','#F2E3DD'));g.addColorStop(1,BG);
-     dot(x,y+53,248,g);
+     isolate(.35,()=>dot(x,y+53,248,g));
      for(let i=0;i<69;i++){
        const sx=457+sample(i+571)*515,sy=92+sample(i+908)*164;
        dot(sx,sy,i%9?.83:1.23,color(BG,INK,.19+.44*sample(i+165)))
      }
-     dot(x,y,r,gradient(x,y-r,x,y+r,[0,'#FFA059'],[.47,'#FF662E'],[1,'#DD421B']));
-     for(let i=-15;i<r;i+=5.25){
-       const a=sqrt(r*r-i*i);ln(x-a,y+i,x+a,y+i,'#BC411E',.41+1.61*soft(i,-15,r))
-     }
-     arc(x,y,r,PI,TAU,'#FFDB99',1.58);
      rect(401,89,563,52,gradient(0,89,0,141,[0,BG],[1,BG+'00']));
      ctx.save();ctx.translate(0,(1-land)*49);
      ridge([[391,300],[478,224],[511,242],[545,210],[580,241],[620,222],[688,265],[701,260],[747,285],[786,256],[813,265],[854,226],[871,234],[902,204],[932,229],[994,196]],themeColor('#75341F','#A7B3C1'),themeColor('#D8723A','#F0C8AB'),themeColor('#9A4929','#D4DFE8'),-6);

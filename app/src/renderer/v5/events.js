@@ -70,7 +70,7 @@ class Events {
    }
    // Never carry a fading pre-jump THR banner into the tunnel.
    if(!id&&this.ann?.until&&this.ann.keys.includes('THR')&&
-      (v.home==='quantum'||v.notice?.id==='planet'||v.notice?.showExit))this.ann=null;
+      (v.home==='quantum'||m.quantum?.state==='TRAVELING'||v.notice?.id==='planet'||v.notice?.showExit))this.ann=null;
  }
  thrust(old,m,now){
    const b=m.flight.boost||{},r=m.resources?.boost,prior=old?.resources?.boost;
@@ -87,7 +87,7 @@ class Events {
    if(r>0&&b.engaged)this.emptyAt=-Infinity;
    if(r>=99.5&&!b.engaged)this.boostSession=false;
  }
- observe(v,now,accepted,key,overlay){
+ observe(v,now,accepted,key,overlay,seatPacket){
    const m=v.model;
    if(v.home==='standby'||!m){if(this.own!==null||this.old)this.reset();return}
    if(v.stale){
@@ -95,7 +95,13 @@ class Events {
      return
    }
    if(this.page&&now>=this.page.end)this.page=null;
-   if(!accepted)return;
+   if(!accepted){
+     // One update per new packet, never a render tick. A candidate's weapons
+     // and decoy inventory are not valid for the held instrument.
+     if(seatPacket&&(v.home==='gunner'||v.home==='pilot'))
+       this.instrument.missile(seatPacket,v,now);
+     return
+   }
    const id=vehicleKey(m),pilot=v.home==='pilot',space=pilot||v.home==='quantum';
    const other=this.own!==null&&this.own!==id,held=this.staleAt!=null||now-this.lastMS>=CFG.stale&&this.old;
    if(other||held){

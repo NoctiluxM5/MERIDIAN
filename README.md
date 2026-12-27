@@ -12,9 +12,9 @@
 
 MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上没有按钮，不用绑键，也不用手动翻页。它从游戏遥测中判断你正在做什么，让最要紧的信息先出现，等这一刻过去，再把画面还给飞行仪表。
 
-[观看 HORIZON 宣传片 ↗](https://www.youtube.com/watch?v=xNdNS-euIqo)　·　[手机连接演示 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
+[▶ 1.6 预告片（Dev Only） ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[手机连接演示 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
 
-> **1.6 开发预览**　当前分支为 `1.6.0-dev`，Windows 实机测试仍在进行。1.6 尚未正式发布，日常使用请前往 [Releases](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)。
+> **Linux 源码预览 · 待实机验证**　本分支已同步 Windows 1.6 的补给与告警修复，尚未在真实 Linux 游戏环境中验证本次合并。Linux 支持不随 Windows 1.6.0 发布。[实机验证清单 / Linux test checklist](README.en.md#linux-test-checklist) · [稳定版下载](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)
 
 ## 从坐进驾驶席的那一刻起
 
@@ -68,7 +68,7 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 
 1.6 计划提供两个版本。**MERIDIAN** 包含飞行仪表与电脑性能监控，**MERIDIAN Performance** 专注电脑性能监控。两版都保留待机时钟。
 
-在中英文设置窗口中选好显示器和主题，拖动时间轴就能预览各个场景。Windows 便携版可选择登录时自动启动。
+在中英文设置窗口中选好显示器和主题，拖动时间轴就能预览各个场景。手动双击根目录的 `MERIDIAN.exe` 会打开或唤回设置窗口。关闭设置后，已有仪表继续运行。开机自启动只恢复已保存的输出，不弹出设置或配对窗口。需要配对时，请在设置中启用手机并保存。
 
 ## 从源码运行
 
@@ -81,7 +81,7 @@ npm test
 npm run demo
 ```
 
-在 Windows 上运行 `npm start` 可进入启动设置或按已保存的偏好启动。源码运行与便携版共用本机偏好。原生入口源码在 [LauncherSource](launch/LauncherSource)，帧率采集在 [frames](app/tools/frames)。开发分支暂不生成正式便携包。
+在 Windows 上运行 `npm start` 会打开设置并恢复已配置的输出。源码运行与便携版共用本机偏好。原生入口源码在 [LauncherSource](launch/LauncherSource)，帧率采集在 [frames](app/tools/frames)。开发分支暂不生成正式便携包。
 
 ## Linux · 源码预览
 
@@ -92,7 +92,7 @@ npm --prefix app ci --ignore-scripts
 ./launch/linux/meridian.sh
 ```
 
-首次启动会打开设置。未运行游戏时可选「保存并演示」。[查看 Wine、Proton、显卡读数与使用限制](docs/START-HERE.md#linux-说明)
+不带参数启动会打开设置。未运行游戏时可选「保存并演示」。[查看 Wine、Proton、显卡读数与使用限制](docs/START-HERE.md#linux-说明)
 
 MERIDIAN 是独立的《星际公民》玩家项目，与 Cloud Imperium Games 和 Roberts Space Industries 无隶属或背书关系。仪表只读取遥测，不向游戏发送控制指令。提交反馈前请遮住配对码、局域网地址、口令和个人信息。
 

@@ -35,12 +35,13 @@ function form(state,t,i){
  const x=718,y=267,sub=i%4===0;
  if(key==='clock'){
    t=signals.clockWall??t;
-   const z=signals.time,phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
+   const z=mod(signals.time,60),phi=z*TAU/60,dist=mod(phi-a,TAU),active=(1-soft(dist,.04,1.2));
    const h=sin(a*3-t*.91),index=expBell(ang(a,phi),.22);
    const radius=149+index*7;
    const b=.44+.12*cos(a*3.0+t*.82);
    const col=color(i%8===0?INK:color(themeColor('#515A5D','#9EA9B3'),METAL,.6+.4*h),SIGNAL,active);
-   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5)
+   const blade=Meridian.clockBlade(signals.time,t);
+   return segment(mp(746,268,a-b,radius*(.60-.08*h)),mp(746,268,a,radius-(i%8?6:0)),col,i%8?2.5:3.5,Meridian.secondsClearance(a,blade))
  }
  if(key==='pulse'){
    if(!finite(m.vitals.heartRate)||m.vitals.heartRate<=0){
@@ -88,7 +89,7 @@ function form(state,t,i){
    let col=jj/23>n||n===0?HAIR:target&&hit?SIGNAL:INK;
    if(key==='weapons'){
      const ix=min(items.length-1,floor(u*items.length)),gun=items[ix];
-     col=gun?.ready?INK:gun?.powered?MID:HAIR;
+     col=gun?.ready&&gun.powered!==false?INK:gun?.powered?MID:HAIR;
      if(items.length>1&&i>0&&ix!==floor((i-1)/95*items.length))col=BG
    }
    if(missile)col=SIGNAL;
@@ -96,13 +97,15 @@ function form(state,t,i){
    return lineCircle(x,y,A+delta,r-16-jj*.25,r,col,hit||missile?5.2:4.1)
  }
  if(key==='align'){
-   const j=floor(i/3),u=j/31,sp=q.spool,cal=q.calibration;
-   const lock=soft(cal,.915,1),spin=d*.47+.27*sin(d*1.6);
+   // One live contour per three compass marks. At READY only the seven
+   // launchRings radii remain, in the very same order as ignition.
+   const j=floor(i/3),u=j/31,sp=cl(q.spool||0),cal=cl(q.calibration||0);
+   const lock=soft(min(cal,sp),.915,.995),spin=quiet?0:d*.47+.27*sin(d*1.6);
    const tilt=mix((u-.5)*PI*(1.22-.7*cal)+spin,PI*1.5,lock),r=150-2.12*j;
    const rx=mix(152-30*sin(PI*u),r,lock),ry=mix(32+53*sin(PI*u)+25*sp+17*cal,r,lock);
    const tint=j<5?SIGNAL:color(themeColor('#414649','#B2B9C1'),INK,.59+.41*cos(TAU*u+1.65*spin));
    const keep=j%6===0||j===1;
-   return hoop(x,y,rx,ry,tilt,color(tint,j===1?SIGNAL:INK,lock),j===0||j===31?2.9:1.68,i%3===0?(keep?1:1-lock):0)
+   return hoop(x,y,rx,ry,tilt,color(tint,j===1?SIGNAL:INK,lock),j===0?2.9:mix(j===31?2.9:1.68,1.55,lock),i%3===0?(keep?1:1-lock):0)
  }
  if(key==='tunnel'){
    const theta=TAU*i/COUNT,pt=smo(d,0,.74);

@@ -1,10 +1,19 @@
-MERIDIAN 1.6.0-dev  /  Windows x64 launcher  /  Apache-2.0
+MERIDIAN  /  Windows x64 launcher  /  Apache-2.0
 
-Source for the native bootstrap. Build from this directory with a MinGW-w64 x64 toolchain.
-The .rc provides equivalent Windows resources. Compilers and linkers can produce different binary layouts.
+From the repository root, install the locked dependencies with
+npm --prefix app ci --ignore-scripts
+and put MinGW-w64 x64 gcc and windres on PATH (x86_64-w64-mingw32- prefix
+when cross-compiling). Python 3.10+ is required.
 
-x86_64-w64-mingw32-windres meridian.rc -O coff -o metadata.o
-x86_64-w64-mingw32-gcc -Os -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -nostdlib -mwindows -Wl,--entry,MeridianStart -o MERIDIAN.exe meridian.c metadata.o -lkernel32 -luser32
+python tools/package.py BASE.zip --preview
+python tools/verify.py dist/MERIDIAN-1.6.0-dev-PREVIEW-win-x64.zip
 
-Place the resulting GUI executable next to the runtime folder. No installation is needed.
-The application source, including the preferences and renderer, is under app/ in this checkout and runtime/resources/app in the portable layout.
+Use the verified Windows base ZIP specified in the preview workflow.
+Omit --preview for a checkout with a stable X.Y.Z version. Development
+versions must end in -dev. Neither command publishes or installs anything.
+
+The .rc and .manifest are templates. tools/windows_version.py checks the
+app and lockfile versions, fills in the Windows resources and compiles
+meridian.c with the app icon in a temporary directory. The GUI executable
+belongs next to runtime and Tools. Only launch MERIDIAN.exe from the root
+of the fully extracted package.

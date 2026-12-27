@@ -1,4 +1,19 @@
-# MERIDIAN 1.5.0 LIVE · Instrument guide
+# MERIDIAN 1.6.0-dev PREVIEW · Instrument guide
+
+## Using the 1.6 preview
+
+- Double-click MERIDIAN.exe to open settings. Windows sign-in restores saved displays silently when enabled. Connection changes update the open panel without resetting pending choices.
+- Tap the mobile dashboard to open display options. Narrow screens place version and diagnostic information below the heading. Desktop and mobile themes remain independent.
+- Fire control follows the active loadout. Severe faults and low health replace the seat label. Missile alerts remain visible during a seat change on the same ship. SYNC means the display is waiting for new data.
+- REF marks a celestial reference time. ETA uses a live reading. EST. is an estimate after leaving a seat and cannot confirm arrival. Changing to a different identifiable vessel clears the previous destination and arrival message.
+- Nyx I supports prime meridian time (REF). A recognized outpost or settlement uses estimated solar time at its centre, without REF. A system name alone or Levski provides no local time. The clock can return during a steady approach or touchdown if the header is clear. Urgent alerts take priority.
+- A shared silhouette does not determine the quantum profile. For example, the Guardian MX Wikelo War Special starts with the XL-1 profile and the standard MX starts with Crossfield. STOCK indicates a factory estimate. Observed drive performance can replace it. Only an unambiguous model can store a learned profile.
+- The header shows the starting value and rolls up to the new reading for water, food, health and refuelling while landed. Continued gains update the same indicator. Quantum and hydrogen fuel have separate readings. Reduced motion shows the new value directly.
+- A gain needs at least half a percentage point and a change in the displayed integer. A reading of at least 99.9% for 0.75 seconds earns 100% and a check mark. Connecting, changing ships or restoring a lost signal establishes a new baseline.
+- While landed, both fuel readings can appear with the service menu open. The roll starts at first display. Unseen readings expire 20 seconds after the last update. On foot or in EVA, refills can share space with food, water and mild oxygen warnings (oxygen at least 85%). The local clock, quantum ETA and urgent alerts retain priority.
+- On foot, in EVA or while parked, water or food below 20% for 0.65 seconds triggers a reminder for up to 3.3 seconds when the display is free. Low readings appear together. Each gauge must recover to at least 25% for two seconds before another reminder.
+- The standby clock keeps 96 strokes and connects its orange hand to the seconds marker. Normal CPU readings appear without a status label. Connection, retry and error messages remain visible. Missing readings stay as --.
+- Timed contracts use the server UTC clock when available. Local planetary time does not determine a deadline.
 
 A live flight follows telemetry. The times below belong to the built-in demonstrations. Desktop and mobile demos may start at different times. In live mode both displays subscribe to the same flight.
 
@@ -47,7 +62,7 @@ In the full demo, contract progress needs an initial baseline. A cancelled objec
 
 Run `Start-Random-Boarding.cmd` or `Start-Mobile-Random-Boarding.cmd`. Use the tray to select and hold a ship. In the desktop demo press **V** to change layouts and **R** to replay. Ordinary ships use A and 02. The 600i Executive-Edition and F8C Lightning Executive Edition use A Horizon, B Section, C1 Shadow, C2 Ribbon and C3 Fineline. Each live boarding draws one of five with equal probability. Repeats are possible. Both outputs share that draw.
 
-Overhead shapes cover 188 models. Carrack Expedition, F8A Lightning, MPUV Personnel and Scorpius Wikelo Sneak Special use the generic plan view. The 315p, 125a and 325a are useful for checking lowercase lettering in Horizon Light.
+All 192 catalogue models have overhead views. Carrack Expedition, F8A Lightning, MPUV Personnel and Scorpius Wikelo Sneak Special share their plan views with Carrack, F8C Lightning, MPUV Cargo and Scorpius respectively. Boarding and gunner introductions also retain the full names of 61 additional special editions (66 class IDs) while using the corresponding hulls. The 315p, 125a and 325a are useful for checking lowercase lettering in Horizon Light.
 
 Both outputs start in Dark. Change **Desktop theme** from the tray or **Display options → Theme** from the browser. Rotation keeps the current event. Narrow screens stack readings. Wide screens use the sides for supporting data. Foldables can separate the main display and supporting data if the browser exposes a physical hinge. Mobile rendering targets up to 60 fps in flight and 24 fps in live standby, depending on the device.
 

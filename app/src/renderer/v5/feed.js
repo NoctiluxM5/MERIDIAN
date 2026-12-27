@@ -1,4 +1,5 @@
 'use strict';
+// @flight
 // Synthetic 20 Hz showcase. Loaded only by the two DEMO entry points. No page or animation is selected here.
 const DURATION=220;
 // The last two seconds of the full flight tour return to the front end.
@@ -73,6 +74,8 @@ function sampleFrame(i,full=false){
   op:nav?'QUANTUM_NAVIGATION':A(45,61)?'COMBAT':'FLIGHT',kind:car?'GROUND':'SPACESHIP',gear,lamps},
   flight:{speedMps:speed,heading,masterMode:mode,radarAltitude:altitude,altitude,vsi:vs,gForce:g,gPeak:6.1,
    boost:{engaged:on,critical:A(28.45,30.71),reserves:reserve/100,output:+on},ifcs:{coupled:!A(21.26,23.51),gSafe:true,cruise:A(69.7,71.1)}},
+  // Departure reference only. Drop the site at ignition like the live feed.
+  ...(align?{nav:{system:'STANTON',body:'CRUSADER',site:'CRUSADER',minute:732,reference:true}}:{}),
   resources:{boost:reserve,h2,qf},quantum:{state,etaSeconds:eta,remainingM:travel?Math.ceil(3600000*pow(eta/8.3,2.53)):null,dest:align||travel?'MicroTech':undefined,
   calibration:align?S(80.31,83.3):+travel,spool:align?S(80.11,82.41):+travel},
   vitals:{health,oxygen,pressure,breathable:pressure>.8,heartRate:round(72+34*bell(t-8,.83)+35*S(120,125)-31*S(128,134)+4*sin(t)),envTemp:temp,gravity:eva?0:1,bodyTemp:36.8},
@@ -314,6 +317,7 @@ function boardingReference(q,o,t,w,h){
  type(name,910,y,18.4*z,ink,'right',1.12*z,600,'B',520);
  ctx.restore()
 }
+// @endflight
 
 // Synthetic 41 second motion study. DEMO document only.
 window.meridianSystemReel=({director,cl,mix,smo,bell,ramp,norm,mod,round,floor,min,max,abs,sin,TAU})=>{

@@ -128,7 +128,7 @@ const QuantumInterrupt=(()=>{
    const clock=m=>pad(floor(m/60))+':'+pad(m%60);
    const seconds=Math.ceil(n||0),time=finite(n)?clock(seconds):'--:--';
    const h=min(seconds>=5999?76:84,29600/numw(time,100,9.5));
-   const phase=cl((seconds-n+(exit-(v.transit?.etaAt??exit))/1000)/.185);
+   const phase=qtEtaPhase(v.transit,exit);
    const part=smo(u,.018,.306);
    put(x,y,zoom,()=>{
      for(const sign of [-1,1]){

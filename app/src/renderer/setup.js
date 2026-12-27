@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
 const api=window.meridianSetup,el=id=>document.getElementById(id);
+const buildTitle=document.title;
 const word=el('word');
 word.setAttribute('viewBox','0 0 '+Meridian.length(2)+' 100');
 for(const {left,d} of Meridian.letters(2)){
@@ -11,28 +12,33 @@ const copy={
  welcome:['Dashboard setup','启动设置'],settings:['Dashboard settings','仪表设置'],
  theme:['Desktop theme','桌面主题'],dark:['Dark','深色'],light:['Horizon Light','浅色 · HORIZON'],chapters:['Preview scenes','预览场景'],sample:['Demo preview','模拟预览'],
  play:['Play','播放'],pause:['Pause','暂停'],mode:['Dashboard mode','仪表模式'],
- display:['Display','输出屏幕'],auto:['Automatic · Star Citizen priority','自动切换 · 星际公民优先'],
- scOnly:['Star Citizen only','仅星际公民'],system:['System monitor with standby clock','性能监控 · 空闲时显示时钟'],
- pin:['Performance + SC server FPS','常驻性能仪表 · 含 SC 服务器帧率'],pure:['Performance only · always on','仅性能 · 常驻仪表'],window:['Desktop window','桌面窗口'],phone:['Phone or tablet only','仅手机或平板'],
+ display:['Display','输出屏幕'],
+ auto:['Automatic · Star Citizen priority','自动切换 · 星际公民优先'], // @flight-only
+ scOnly:['Star Citizen only','仅星际公民'], // @flight-only
+ system:['System monitor with standby clock','性能监控 · 空闲时显示时钟'],
+ pin:['Performance + SC server FPS','常驻性能仪表 · 含 SC 服务器帧率'], // @flight-only
+ pure:['Performance only · always on','仅性能 · 常驻仪表'],window:['Desktop window','桌面窗口'],phone:['Phone or tablet only','仅手机或平板'],
  detect:['Automatic','自动选择'],unplug:['Offline · using a window','未连接 · 暂用窗口'],screen:['Display','副屏'],
- sc:['Star Citizen telemetry','星际公民遥测'],edit:['Configure','设置'],mobile:['Phone or tablet','手机与平板'],
- off:['QR or six-digit code','扫码或六位码配对'],on:['Pair or reconnect on start','启动时配对或重连'],paired:['Connected','设备已连接'],
+ sc:['Star Citizen telemetry','星际公民遥测'],edit:['Configure','设置'], // @flight-only
+ mobile:['Phone or tablet','手机与平板'],
+ off:['QR or six-digit code','扫码或六位码配对'],on:['Pair or reconnect on save','保存时配对或重连'],paired:['Connected','设备已连接'],
  login:['Start with Windows','开机自启动'],
  loginBlocked:['Startup disabled in Windows','开机自启动 · Windows 已禁用'],
  loginOff:['Startup unavailable','开机自启动 · 不可用'],
- loginTip:['Open the saved live dashboard when you sign in to Windows.','登录 Windows 后自动打开上次保存的实时仪表。'],
+ loginTip:['Restore saved displays at sign-in without opening settings or pairing.','登录 Windows 时恢复已保存的仪表，不弹出设置或配对窗口。'],
  startup:['Could not update startup.','开机自启动设置失败。'],
- steady:['Steady warning lights','警示灯常亮'],saved:['Encrypted passphrase saved','已保存加密口令'],scan:['Automatic detection','自动检测'],disabled:['Paused in this mode','当前模式暂停游戏遥测'],
- locked:['Saved key unavailable · auto-detecting','口令不可用 · 自动检测中'],
- tools:['Tools','高级工具'],hint:['Right-click the tray icon to reopen settings.','右键托盘图标可随时打开设置'],
+ steady:['Steady warning lights','警示灯常亮'],
+ saved:['Encrypted passphrase saved','已保存加密口令'],scan:['Automatic detection','自动检测'],disabled:['Paused in this mode','当前模式暂停游戏遥测'], // @flight-only
+ locked:['Saved key unavailable · auto-detecting','口令不可用 · 自动检测中'], // @flight-only
+ tools:['Tools','高级工具'],hint:['Double-click MERIDIAN.exe to reopen settings.','双击 MERIDIAN.exe 可随时打开设置'],
  demo:['Save & demo','保存并演示'],go:['Start dashboard','启动仪表'],save:['Save settings','保存设置'],live:['Return to live','返回实时仪表'],
  wait:['Applying…','正在应用…'],invalid:['Display unavailable. Select a display again.','屏幕已断开，请重新选择。'],
  storage:['Could not save. Check access to your profile.','保存失败，请检查个人配置目录的写入权限。'],
  unavailable:['Tools not found. Extract the whole ZIP.','找不到工具目录，请完整解压。'],failed:['Could not apply. Restart and try again.','设置失败，请重启程序后重试。']
 };
 let s,cn=false,theme='dark',target='auto',phoneOnly=false,alsoMobile=false,waiting=false;
-const preview=SetupPreview,order=['auto','sc','pin','system','pure'];
-let modeKey='auto',clip=preview.clips.auto,t=0,playing=false,start=0,prev=-1,frameId=0;
+const preview=SetupPreview,order=Object.keys(preview.clips);
+let modeKey=order[0],clip=preview.clips[modeKey],t=0,playing=false,start=0,prev=-1,frameId=0;
 let turnAt=0,span=0,index=-1,buttons=[],scrubbing=false;
 const str=id=>copy[id][cn?1:0];
 function notice(id='hint'){
@@ -91,7 +97,9 @@ function rail(){
  });
  list.replaceChildren(...buttons);index=-1;fitRail()
 }
-const segments={park:['Landed','停泊'],align:['Alignment','量子校准'],arrival:['Arrival','抵达'],missile:['Missile','导弹来袭'],flight:['Flight','飞行'],hit:['Combat','战斗']};
+const segments={
+ park:['Landed','停泊'],align:['Alignment','量子校准'],arrival:['Arrival','抵达'],missile:['Missile','导弹来袭'],flight:['Flight','飞行'],hit:['Combat','战斗'], // @flight-only
+};
 function readout(scene){
  el('seek').value=String(t);el('played').value=t;
  const value=stamp(t),n=clip.points.reduce((k,p,i)=>t+.000001>=p.at?i:k,0);
@@ -207,9 +215,9 @@ function loginState(value){
  loginLabel()
 }
 function reflect(){
- const paused=['system','pure'].includes(el('mode').value);
+ const paused=['system','pure'].includes(el('mode').value); // @flight-only
  el('mode').title=el('mode').selectedOptions[0]?.textContent||'';
- el('state').textContent=str(paused?'disabled':s.configured?'saved':s.locked?'locked':'scan');
+ el('state').textContent=str(paused?'disabled':s.configured?'saved':s.locked?'locked':'scan'); // @flight-only
  const mobile=el('mobile');
  mobile.disabled=phoneOnly;mobile.checked=phoneOnly||alsoMobile;
  el('pair').textContent=str(mobile.checked?(s.paired?'paired':'on'):'off')
@@ -220,12 +228,12 @@ function language(chinese){
  el('en').setAttribute('aria-pressed',String(!cn));el('zh').setAttribute('aria-pressed',String(cn));
  for(const node of document.querySelectorAll('[data-i]'))node.textContent=str(node.dataset.i);
  const mode=el('mode'),value=mode.value||s.mode;
- mode.replaceChildren(...['auto','sc','pin','system','pure'].map(k=>new Option(str(k==='sc'?'scOnly':k),k)));
+ mode.replaceChildren(...order.map(k=>new Option(str(k==='sc'?'scOnly':k),k)));
  mode.value=value;modeKey=value;clip=preview.clips[value];rail();
  el('title').textContent=str(s.first?'welcome':'settings');
  HorizonFace.decorate(el('title'));
  el('action').textContent=str(s.first?'go':s.demo?'live':'save');
- document.title='MERIDIAN 1.6.0-dev · '+el('title').textContent;
+ document.title=buildTitle+' · '+el('title').textContent;
  playLabel();fillScreens();reflect();loginLabel();notice()
 }
 async function apply(demo){
@@ -246,6 +254,13 @@ async function apply(demo){
  waiting=false;el('demo').disabled=el('launch').disabled=false
 }
 async function init(){
+ // Subscribe before the initial read. A disconnect during that IPC round
+ // trip must take precedence over the snapshot when the form opens.
+ let pendingPair;
+ api.onPaired?.(active=>{
+  if(!s){pendingPair=active;return}
+  s.paired=active;reflect()
+ });
  s=await api.read();if(!s?.displays)throw Error('No settings');
  if(s.linux){
    document.documentElement.classList.add('linux');
@@ -253,6 +268,7 @@ async function init(){
    copy.unavailable=['Cannot open the profile folder.','无法打开配置目录。'];
    copy.hint=['Run the launcher again to reopen settings.','再次运行启动脚本即可打开设置。']
  }
+ if(pendingPair!==undefined)s.paired=pendingPair;
  target=s.target;phoneOnly=!s.desktop;alsoMobile=s.desktop&&s.mobile;noFlash=s.steady;
  loginState(s.loginState);api.onLogin?.(state=>{if(s.loginState!==state)loginState(state)});
  el('autoStart').onchange=()=>{el('startupName').textContent=str('login');notice()};
@@ -284,10 +300,10 @@ async function init(){
  if(typeof ResizeObserver==='function')new ResizeObserver(fitRail).observe(el('chapters'));
  else window.addEventListener('resize',fitRail);
  el('light').onclick=()=>setTheme('light');el('dark').onclick=()=>setTheme('dark');
- el('telemetry').onclick=async()=>{try{if(await api.telemetry(cn?'zh-CN':'en')!=='ok')notice('failed')}catch{notice('failed')}};
+ el('telemetry').onclick=async()=>{try{if(await api.telemetry(cn?'zh-CN':'en')!=='ok')notice('failed')}catch{notice('failed')}}; // @flight-only
  el('tools').onclick=async()=>{try{notice((await api.tools())==='ok'?'hint':'unavailable')}catch{notice('unavailable')}};
  api.onDisplays(d=>{s.displays=d;fillScreens()});
- api.onConnection(d=>{s.configured=d.configured;s.locked=d.locked;reflect()});
+ api.onConnection(d=>{s.configured=d.configured;s.locked=d.locked;reflect()}); // @flight-only
  el('demo').onclick=()=>apply(true);el('launch').onclick=()=>apply(false);
  el('demo').disabled=el('launch').disabled=false;
  setTheme(s.theme);

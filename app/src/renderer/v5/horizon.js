@@ -36,6 +36,9 @@
    if(!s.adaptive)return;
    const f=FlightUI.frame(s,t),z=FlightUI.pilotState(f,t);
    if(a.kind==='status')HorizonStatus(a,t,f,z);
-   else HorizonSky(a,t,f,z)
+   else HorizonSky(a,t,f,z);
+   // The moving skyline clears part of the divider. Paint the cue on the final layer.
+   if(!nav&&!s.extra?.layer&&!s.brief?.risk&&!s.overlay&&s.key==='flight')
+    FlightUI.coolRule(t,s.extra?.cooldown)
  };
 })();

@@ -46,7 +46,7 @@ function displayPairing({submit,updateMemory}){
   $('theme-label').textContent=t('Theme','主题');
   const buttons=$('theme-choice').querySelectorAll('button');
   buttons[0].textContent=t('Dark','深色');buttons[1].textContent=t('Horizon Light','浅色 · HORIZON');
-  $('awake').firstElementChild.textContent=t('Keep awake','保持常亮');
+  $('awake').firstElementChild.textContent=window.isSecureContext&&typeof navigator.wakeLock?.request==='function'?t('Keep screen awake','保持屏幕常亮'):t('Compatibility mode','兼容常亮');
   $('wake-retry').textContent=$('resume-awake').textContent=t('Tap to resume','轻触恢复');
   $('orientation').querySelector('span').textContent=t('Orientation','屏幕方向');
   const labels=zh?['自动','左转','右转']:['Auto','Left','Right'];

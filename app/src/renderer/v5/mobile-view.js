@@ -2,6 +2,7 @@
 // Logical units, never stretched. Screen geometry is sampled only on resize.
 // Preserve all v5 events and the original renderer for specialised inserts.
 const MobileView=(()=>{
+ // @flight
  const {upperRight,lowerRight,inventory,compassOrder,alertCore,arrowShip,readPct}=FlightDisplay;
  let CHALK,ASHES,STEEL,RED,LINEN;
  DisplayTheme.watch(()=>{
@@ -15,10 +16,11 @@ const MobileView=(()=>{
  const band=(x,y,r,a,b,paint,w)=>arc(x,y,r,a-PI*.5,b-PI*.5,paint,w);
  const inkPaths=(pts,paint,w)=>{ctx.beginPath();ctx.lineWidth=w;ctx.strokeStyle=paint;ctx.lineJoin='round';ctx.moveTo(...pts[0]);for(const pt of pts.slice(1))ctx.lineTo(...pt);ctx.stroke()};
  const shift=(o,x,y,f)=>isolate(o,()=>{ctx.translate(x,y);f()});
+ // @endflight
  let W=1300,H=600,X=650,Y=300,LEFT=85,RIGHT=1215,ratio=2.1667;
  let dirty=true,portrait=false,tall=false,turn=0,wd,ht,ox,oy,scale,sep=null;
- let modeTracker=new MeridianMasterModes.Tracker();
- let sizeInfo={},fadeFrom=null,was='',start=-1;
+ let modeTracker=new MeridianMasterModes.Tracker(); // @flight-only
+ let sizeInfo={},fadeFrom=null,was='',start=-1,paintedHull='';
  // A layout crossfade holds pixels from the previous palette. Discard only that snapshot.
  DisplayTheme.watch(()=>{fadeFrom=null;was=''});
  const signal=()=>{dirty=true};
@@ -62,6 +64,7 @@ const MobileView=(()=>{
    sizeInfo={ratio,logical:[W,H],pixels:[xi,yi],insets:[l,r,u,b],portrait,tall,turn,split:!!sep};
    sizeInfo.dpi=dpi;fadeFrom=null;was='';
  }
+// @flight
 const axisLine=(x,y,a,r1,r2,tint,w=2)=>ln(x+r1*sin(a),y-r1*cos(a),x+r2*sin(a),y-r2*cos(a),tint,w);
 
 function at(x,y,s,f,a=0){ctx.save();ctx.translate(x,y);ctx.scale(s,s);if(a)ctx.rotate(a);f();ctx.restore()}
@@ -156,6 +159,7 @@ function shiftLight(eta,flash){
     patch([[x+sl/2,y],[x-sl/2,y+h],[x-sl/2-width,y+h],[x+sl/2-width,y]],ink)
   }})
  })
+ if(finish>=.999)rect(X-3,y,6,h,color(color('#E74B18',SIGNAL,rise),WHITE,flash))
 }
 function approachWings(eta,fl){
  for(const sign of [-1,1]) at(X,283,1,()=>{
@@ -187,10 +191,9 @@ function orbitalPlanet(x,y,p,t){
  if(t>=0)isolate(soft(t,0,.42),()=>dot2(x+rx*cos(a)*cos(incl)-ry*sin(a)*sin(incl),y+rx*cos(a)*sin(incl)+ry*sin(a)*cos(incl),7.9,WHITE,BG))
 }
 function hoops(t,x,y,initial,spool,cal,ign){
- const lock=soft(cal,.895,1),spin=.94*t+.28*sin(1.76*t);
+ const lock=soft(min(spool,cal),.895,.995),spin=.94*t+.28*sin(1.76*t);
  const u=1.045-ign*.1;
  const t0=initial;
- const dash=bell(cal-1,.057);
  for(let i=0;i<32;i++){
    const n=i/31,ang=mix((n-.5)*PI*(1.36-.62*cal)+spin,PI*1.5,lock);
    const r=150-i*2.12,anim=smo(t0,i*.0074,1.05+i*.0074);
@@ -343,14 +346,8 @@ function dest(l,x,y,width){
   wide(w,x,baseline,size,INK,width)
  })
 }
-function prepRails(q){
- const width=(W-2*LEFT-58)*.5;
- for(let j=0;j<2;j++){
-  const x=LEFT+j*(width+58),v=j?q.calibration:q.spool;
-  label(j?'CALIBRATION':'SPOOL',x,H-91,DIM,'left',25,2.3);
-  val(finite(v)?round(v*100):'--',x+width,H-128,44,'%','right');
-  rail(x,H-49,width,v||0,4,v>.995?INK:SIGNAL,0)
- }
+function prepBays(s){
+ prepReadings(s,LEFT,RIGHT,H)
 }
 function quantum(s,t,previous){
  const l=content(s,t),q=s.v.model.quantum,r=s.v.transit;
@@ -360,10 +357,21 @@ function quantum(s,t,previous){
  const stack=H>=845?1:0;
  const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+(tall?H*.079:103)*stack;
  const zoom=tall?cl(H/970,1.18,1.55):1,head=tall?cy-H*.278:cy-234;
- const u=smo(d,0,.885),angle=quiet?0:t;
+ const u=smo(d,0,.885),angle=quiet?0:d;
  const target=(block,progress)=>{
   if(progress<=0)return;
   const limit=min(.75*W,RIGHT-193)-LEFT-241;
+  if(block.prep){
+    const frame=lock?s:previous;
+    const room=stack?W-2*LEFT:limit+30;
+    const cap=stack?baseY-192*zoom-106:H-245;
+    const k=min(room/456,cap/310,stack?1.53:1.14);
+    const y=stack?mix(106,baseY-192*zoom-310*k,.5):cy-k*155;
+    shift(progress,-24*(1-progress),0,()=>at(stack?X-227*k:LEFT,y,k,()=>{
+     ctx.translate(-50,-116);prepSpeed(frame,block,!!stack)
+    }));
+    return
+  }
   shift(progress,-28*(1-progress),0,()=>{
    isolate(1-stack,()=>dest(block,LEFT,cy+9,limit));
    isolate(stack,()=>{
@@ -398,14 +406,14 @@ function quantum(s,t,previous){
    }
    });
    target(l,lock?z:smo(d,.39,.887));
-   if(lock)prepRails(q);
+   if(lock)prepBays(s);
    else routeBar(s,true)
  }else{
   const eta=q.etaSeconds,x=mix(home,X,u),alpha=finite(eta)&&eta<1.35?soft(d,.015,.19):soft(d,.34,.79);
   if(d<.4&&previous?.key==='align'){
    const prev=content(previous,t),vis=1-smo(d,0,.40);
    target(prev,vis);
-   shift(1-smo(d,0,.21),0,14*(1-vis),()=>prepRails(previous.v.model.quantum))
+   shift(1-smo(d,0,.21),0,14*(1-vis),()=>prepBays(previous))
   }
   at(0,Y-300,1,()=>{
    if(!quiet)flightStars(t,x,283+(baseY-cy)*(1-u),d,cue?.eta??999,soft(d,0,.69)*(cue?soft(cue.eta,-.09,.55):1));
@@ -415,10 +423,10 @@ function quantum(s,t,previous){
    isolate(alpha,()=>{
     dot(x,283,186,BG);arc(x,283,187,0,TAU,MID,1.7);
     type(shorten(r?.dest||q.dest||'IN TRANSIT',22).toUpperCase(),x,202,24,METAL,'center',2.5,600,'B',284);
-    const n=Math.ceil(eta||0),slide=cl((n-eta+(t*1000-(r?.etaAt??0))/1000)/.185);
+    const n=Math.ceil(eta||0),slide=qtEtaPhase(r,t*1000);
     if(finite(eta)&&n>=5999){
      const str=clockLabel(n),a=min(76,29600/numw(str,100,9.5));nums(str,x,283-a*.5,a,INK,'center',9.8,9.5,SIGNAL)
-    }else if(finite(eta))roll(clockLabel(n+1),clockLabel(n),quiet?1:slide,x-numw('00:00',84,9.5)/2,240,84,INK,9.8,9.5,SIGNAL,true);
+    }else if(finite(eta))roll(clockLabel(n+1),clockLabel(n),slide,x-numw('00:00',84,9.5)/2,240,84,INK,9.8,9.5,SIGNAL,true);
     else nums('--:--',x,240,84,MID,'center');
     if(cue)arrivalText(x,388,cue.eta,cue.hot);
     else etaCaption(s,t,x,388)
@@ -733,7 +741,9 @@ function readings(s,t){
  if(!m.flags.hasVehicle)return [
   ['HEALTH',numeric(m.vitals.health),'%'],['BLOOD O2',numeric(m.vitals.oxygen),'%'],
   ['EXT TEMP',numeric(m.vitals.envTemp),'°C'],['PRESSURE',numeric(m.vitals.pressure,2),'atm']];
- return [['H-FUEL',numeric(m.resources.h2),'%'],['Q-FUEL',numeric(m.resources.qf),'%'],
+ // The narrow alarm layout already shows precise Q-FUEL in the alignment footer.
+ return [['H-FUEL',numeric(m.resources.h2),'%'],
+   s.key==='align'?['HULL',numeric(m.defense.hull),'%']:['Q-FUEL',numeric(m.resources.qf,s.key==='tunnel'?1:0),'%'],
    s.adaptive&&!s.extra.layer?['HEALTH',numeric(m.vitals.health),'%']:['BOOST',numeric(m.resources.boost),'%'],
    s.adaptive?.mode==='LOW'?['G-FORCE',numeric(s.adaptive.g,1),'G']:
    ['lift','approach','land','go','depart','gear'].includes(s.extra?.layer?.id)||['park','landing','contact'].includes(s.key)?
@@ -865,6 +875,10 @@ let terrainWasVisible=false;
 function draw(h,t,ms){
  if(dirty)geometry();
  const s=h.current,v=s.v,e=s.extra?.layer,nav=modeTracker.sample(h,t);
+ // A canvas snapshot can outlive Motion's history. Never blend two ships.
+ const hull=qtHull(v.model);
+ if(hull&&paintedHull&&hull!==paintedHull){fadeFrom=null;was=''}
+ paintedHull=hull;
  const plain=!s.overlay&&!v.stale&&!s.extra?.ann&&!v.alarms?.length;
  let layout='classic';
  if(s.key==='clock')layout='clock';
@@ -877,7 +891,7 @@ function draw(h,t,ms){
  else if(s.brief?.risk||s.adaptive&&s.key==='flight'&&!e&&!s.overlay&&!nav){
     layout=tall&&!e&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&v.dial==='compass'&&(h.p>=1||h.old?.key==='planet'||h.old?.transfer==='fire')?'stacked':'adaptive'
  }
- else if(plain&&!e&&!nav&&['tunnel','align'].includes(s.key))layout='quantum';
+ else if((plain||!s.overlay&&qtForecastVisible(s))&&!e&&!nav&&['tunnel','align'].includes(s.key))layout='quantum';
  else if(plain&&!e&&!nav&&s.key==='flight'&&(W>=1160||tall)&&v.dial==='compass'&&!v.arrivalBlocked&&!s.extra.rim&&!s.extra.flight?.faces?.some(z=>z.broken||z.regen!=null)&&t*1000-s.extra.restore>=1080)layout=tall?'upright':'wide';
  const alarm=v.alarms?.length||v.proxBand||s.extra?.ann?.major||terrainWasVisible||s.brief?.risk||s.brief?.life||s.brief?.fc?.threat||v.stale||h.old?.v.stale||s.overlay?.kind==='pressure'||['health','hull','missile'].includes(s.key)||e?.id==='missile';
  terrainWasVisible=!!s.brief?.risk;
@@ -919,6 +933,12 @@ function draw(h,t,ms){
    else if(tall)uprightInsert(h,t,nav);
    else native(h,t,nav);
    if(s.v.cabin)qtCabinStrip(s,t,W);
+   else if(['wide','upright','quantum'].includes(layout))JourneyStrip.draw(s,t,W,LEFT,layout==='upright'?58:55,false);
+   else if(layout==='stacked')JourneyStrip.draw(s,t);
+   else {
+     const b=nativeBays(s);
+     at(tall?0:b.xx,tall?(H-640)*.39:b.yy,tall?1:b.scale,()=>JourneyStrip.draw(s,t))
+   }
    if(showcase){
      const tx=layout==='shield'?LEFT:X;
      if(s.review)boardingReference(s.review,s.overlay,t,W,H);
@@ -938,6 +958,7 @@ function draw(h,t,ms){
  return {...sizeInfo,layout}
 }
 function reset(){modeTracker=new MeridianMasterModes.Tracker();dirty=true;was='';fadeFrom=null;terrainWasVisible=false}
+// @endflight
 function system(f){
  if(dirty)geometry();
  // If a crew page returns to idle, aim its existing layout transition
@@ -960,5 +981,7 @@ function system(f){
  }finally{ctx.restore()}
  return {...sizeInfo,layout:portrait?'system-stacked':'system'}
 }
-return {draw,reset,system};
+return {system,
+ draw,reset, // @flight-only
+};
 })();
