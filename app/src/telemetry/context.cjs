@@ -27,8 +27,13 @@ function withContext(model,raw){
  if(isLevskiTarget(state?.quantumTravel?.destination))model.quantum.dest='Levski';
  const tc=actor?.trackedContract,d=actor?._contract||tc?.details;
  const ends=Number(d?.endsAtUnixMs);
+ // Both contract deadlines and the frame header use server UTC. Keep the
+ // receive timestamp for other consumers, including recordings without UTC.
+ const stamp=raw.header?.gameTimeUnixMs;
+ const utc=typeof stamp==='string'&&/^\d+$/.test(stamp)?Number(stamp):stamp;
+ const contractTime=Number.isSafeInteger(utc)&&utc>0?utc:model.timestamp;
  const contract={id:d?.contractId||'',tracked:!!(tc||d),pending:!!tc&&!d,revision:tc?.revision,
-   expired:ends>0&&ends<=model.timestamp,title:String(d?.title||'').slice(0,1024),
+   expired:ends>0&&ends<=contractTime,title:String(d?.title||'').slice(0,1024),
    giver:String(d?.giverName||'').slice(0,180),objective:String(d?.currentObjective?.text||'').slice(0,2048),
    completed:d?.objectivesCompleted,total:d?.objectivesTotal};
  const w=raw.weapons?.settings;

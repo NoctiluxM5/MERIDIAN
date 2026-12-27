@@ -7,10 +7,11 @@ function pick(displays,primary,preference='auto'){
   const secondary=displays.filter(d=>d.id!==primary.id);
   if(preference==='window')return null;
   if(preference!=='auto')return secondary.find(d=>String(d.id)===preference)||null;
-  return secondary.find(d=>{
+  const exact=secondary.filter(d=>{
     const [w,h]=physical(d);
     return Math.abs(w-960)<=2&&Math.abs(h-640)<=2
-  })||null;
+  });
+  return exact.length===1?exact[0]:null;
 }
 function layout(d,primary){
   if(d)return {...d.bounds};

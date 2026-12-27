@@ -6,14 +6,15 @@ function gradient(x,y,u,v,...stops){
  return g
 }
 function metricWidth(s,size,track=0,font='I',weight=400){
- if(font==='M'||font==='I'){font='B';weight=500}
+ ({font,weight}=instrumentStyle(font,weight));
  ctx.save();ctx.letterSpacing=track+'px';ctx.font=weight+' '+size+'px '+font+', "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';
  let w=ctx.measureText(s).width;ctx.restore();return w
 }
-function changeLabel(a,b,x,y,k,col='left',tint=INK,px=27,space=3.3,delta=11){
+function changeLabel(a,b,x,y,k,col='left',tint=INK,px=27,space=3.3,delta=11,heading=false){
  const fade=soft(k,0,.54),inup=soft(k,.40,1);
- isolate(1-fade,()=>label(a,x,y-delta*fade,tint,col,px,space));
- isolate(inup,()=>label(b,x,y+delta*(1-inup),tint,col,px,space))
+ const paint=(text,base)=>heading?pageTitle(text,x,base,tint):label(text,x,base,tint,col,px,space);
+ isolate(1-fade,()=>paint(a,y-delta*fade));
+ isolate(inup,()=>paint(b,y+delta*(1-inup)))
 }
 function wave(s,t,k=1){
  if(k<=0)return;
@@ -111,17 +112,59 @@ function lengthFor(eta){
  return (.75*v+.25*ease(v))*(.36+.64*soft(v,0,.07))
 }
 function arrivalText(x,y,eta,q){
- const arrive=smo(4.5-eta,0,.405),amp=soft(2.47-eta,0,1.11);
- isolate(1-soft(arrive,0,.53),()=>label('ETA',x,y-8*arrive,SIGNAL,'center',27,3.1));
- isolate(soft(arrive,.40,1),()=>label('ARRIVAL',x,y+9*(1-arrive)+3*amp,color(SIGNAL,WHITE,q),'center',29+14*amp,3.3-1.6*amp));
+ const arrive=quiet?1:smo(4.5-eta,0,.46);
+ clip(x-180,y-25,360,32,()=>{
+   isolate(1-arrive,()=>label('APPROACHING',x,y-32*arrive,SIGNAL,'center',26,2.8));
+   isolate(arrive,()=>label('ARRIVAL',x,y+32*(1-arrive),color(SIGNAL,WHITE,q),'center',26,2.8))
+ });
  const rim=soft(2.0-eta,0,.72);
  if(rim>.01)arc(x,y-105,187,0,TAU,color(MID,color(SIGNAL,WHITE,q),rim),1.65+rim*(1.4+3*q))
+}
+// Render both sides from the same snapped device-space interval.
+function lampBand(top,height){
+ const m=ctx.getTransform?.(),k=m&&(Math.abs(m.b)>Math.abs(m.d)?m.b:m.d),o=m&&(Math.abs(m.b)>Math.abs(m.d)?m.e:m.f);
+ if(!finite(k)||!k||!finite(o))return [top,height];
+ return [(round(top*k+o)-o)/k,round(height*Math.abs(k))/Math.abs(k)]
+}
+function quantumStatus(s,t,x,y,w,ink){
+ const cue=s.extra?.qFuel,q=s.v.model.quantum;
+ const p=cue?min(soft(t*1000-cue.start,0,225),soft(cue.end-t*1000,0,325)):0;
+ const txt=content(s,t).status;
+ if(!p){type(txt,x,y,25,ink,'right',2.45,600,'B',w);return}
+ const a=quiet?1:p;
+ isolate(a,()=>rect(x-min(w,363)*a,y-31,min(w,363)*a+7,42,SIGNAL));
+ clip(x-w,y-32,w+5,43,()=>{
+   isolate(1-a,()=>type(txt,x,y-a*37,25,ink,'right',2.45,600,'B',w));
+   isolate(a,()=>type('QUANTUM FUEL   /   '+cue.band+'%',x-9,y+37*(1-a),25,ON_SIGNAL,'right',2,600,'B',min(w-16,342)))
+ })
+}
+function etaCaption(s,t,x,y){
+ const at=s.v.transit?.approach,active=at!=null&&finite(s.v.model.quantum.etaSeconds)&&!s.v.arrivalBlocked;
+ const a=active?(quiet?1:smo(t*1000-at,150,650)):0;
+ clip(x-180,y-25,360,32,()=>{
+  isolate(1-a,()=>label('ETA',x,y-32*a,SIGNAL,'center',27,3.1));
+  isolate(a,()=>label('APPROACHING',x,y+32*(1-a),SIGNAL,'center',26,2.8))
+ })
+}
+function rollStatus(s,t,txt,x,y,w,ink=INK){
+ const h=s.header;
+ if(!h||quiet||s.v.stale||s.v.alarms.length||s.extra?.layer||s.overlay)
+   return type(txt,x,y,25,ink,'right',2.4,600,'B',w);
+ const prev=content({...s,v:h.v,boost:h.boost,extra:{coupled:h.coupled}},t).status;
+ const u=smo(t*1000-h.start,0,215);
+ if(prev===txt)return type(txt,x,y,25,ink,'right',2.4,600,'B',w);
+ clip(x-w-2,y-29,w+5,39,()=>{
+  const a=h.offset*(1-u);
+  type(prev,x,y+38*(a-u),25,ink,'right',2.4,600,'B',w);
+  type(txt,x,y+38*(1-u+a),25,ink,'right',2.4,600,'B',w)
+ })
 }
 function arrivalBar(eta,hot){
  let p=lengthFor(eta);
  if(p<.0002)return;
+ let join;
  let level=soft(2.9-eta,0,1.58),locked=soft(1.67-eta,0,.32);
- const y0=8-5*level,h=14+11*level,shift=5+5*level;
+ const [y0,h]=lampBand(8-5*level,14+11*level),shift=5+5*level;
  for(const direction of [1,-1]){
     ctx.save();ctx.translate(480,0);ctx.scale(direction,1);
     const maxlen=433,lead=maxlen*p,n=14,step=maxlen/n;
@@ -136,12 +179,18 @@ function arrivalBar(eta,hot){
        let col=color(color(themeColor('#883118','#E5A185'),'#FF5921',warmth),themeColor('#FFE7BC','#BF5021'),tip*.91);
        if(locked>.001&&!noFlash&&!quiet)col=color(col,'#A4320B',.36*locked*(1-hot));
        col=color(col,themeColor('#FFFCF2','#1E2936'),hot);
+       if(i===n-1&&locked>=.999){
+         join=col;
+         patch([[x+shift*.5,y0],[x-shift*.5,y0+h],[0,y0+h],[0,y0]],col);continue
+       }
        if(i===n-1)w+=locked*(shift+4.3);
        patch([[x+shift*.5,y0],[x-shift*.5,y0+h],[x-shift*.5-w,y0+h],[x+shift*.5-w,y0]],col)
      }
     });
     ctx.restore()
  }
+ // One continuous centre strip avoids opposing half-pixel clip edges.
+ if(join)rect(477,y0,6,h,join)
 }
 function wings(eta,q){
  let age=2.13-eta;
@@ -193,7 +242,7 @@ function fitMark(s,maxW,maxH,minH=22,space=-.046){
 const textMemo=new Map();
 function modelLayout(maker,ship){
  const {name, maker:make}=craftName(maker,ship);
- let id=name+'\n'+make;
+ let id=DisplayTheme.light+'|'+name+'\n'+make;
  if(textMemo.has(id))return textMemo.get(id);
  let maxW=832,one=fitMark(name,maxW,384),lines=[name],size=one.size;
  const clusters=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('en',{granularity:'grapheme'}).segment(name)].map(seg=>seg.segment):Array.from(name);
@@ -221,7 +270,9 @@ function modelLayout(maker,ship){
  };
  lines=lines.map(line=>trim(line,size,-.046*size,'I',400,maxW));
  const manufacturer=trim(make,25,4.6,'B',600,833);
- const result={lines,size,manufacturer};
+ const caps=lines.map(HorizonFace.model);
+ const height=DisplayTheme.light?min(...caps.map(s=>HorizonFace.fit(s,size*.64,810,16))):0;
+ const result={lines,size,manufacturer,caps,height};
  if(textMemo.size>96)textMemo.clear();
  textMemo.set(id,result);return result;
 }
@@ -256,7 +307,8 @@ function shipLetters(layout,e,L){
    isolate(ink,()=>{
      const base=yy+shift,scale=1-.034*(1-a);
      ctx.translate(480,base);ctx.scale(scale,scale);
-     type(text,0,0,size,tone,'center',gap,400,'I')
+     if(layout.height>=17&&HorizonFace(layout.caps[i],0,0,layout.height,810,tone,'center',16,8.5))return;
+     type(text,0,0,size,tone,'center',gap,400,'I',848)
    })
  }
  const mk=span(e,.48,.92,L-.718,L-.34);
@@ -327,7 +379,7 @@ function pressureView(current,t,o){
  const s={...current,key:'pulse'},base=content(s,t);
  const swap=span(e,0,.377,1.97,2.426);
  mark(66,60,18,SIGNAL);
- changeLabel('ON FOOT','ENVIRONMENT',101,69,swap);
+ changeLabel('ON FOOT','ENVIRONMENT',101,69,swap,'left',INK,27,3.3,11,true);
  const ext=finite(m.vitals.envTemp)?'EXTERNAL   '+numeric(m.vitals.envTemp).replace('-','−')+' °C':'ATMOSPHERE';
  const caution=valid(p)&&p<.80||!o.unsafe?'LOW PRESSURE':'UNSAFE AIR';
  if(e<1.88)changeLabel(base.status,ext,910,69,swap,'right',INK,25,2.5);
@@ -339,6 +391,7 @@ function pressureView(current,t,o){
  const rise=1-smo(e,.11,.589),lower=smo(e,1.79,2.12);
  isolate(plate,()=>{
    ctx.translate(480,256+27*rise-17*lower);
+   if(DisplayTheme.light&&HorizonFace(caution,0,-5,99,850-26*rise,SIGNAL,'center',15,9.1))return;
    let width=metricWidth(caution,162,.5,'C',600);
    ctx.scale(min(1.22,(872-26*rise)/width),1);
    type(caution,0,0,162,SIGNAL,'center',.5,600,'C')
@@ -397,7 +450,7 @@ function thermalView(current,t,o){
  const handoff=span(e,0,.25,2.018,2.31);
  const ink=SIGNAL;
  mark(66,60,18,SIGNAL);
- changeLabel('ON FOOT','EXTERNAL TEMP',101,69,swap);
+ changeLabel('ON FOOT','EXTERNAL TEMP',101,69,swap,'left',INK,27,3.3,11,true);
  changeLabel(s.v.alarms[0]||base.status,hot?'TEMP RISE':'TEMP DROP',910,69,swap,'right',color(INK,SIGNAL,swap),25,2.5);
  isolate(1-handoff,()=>{ctx.translate(-12*handoff,0);primary(s,base,t,0)});
  wave(s,t,1-span(e,0,.225,2.032,2.35));
@@ -432,5 +485,139 @@ function thermalView(current,t,o){
    const delta=String(difference).replace('-','−')+' °C';
    label('CHANGE',603,561,DIM,'left',23,2.6);
    type(delta,910,567,41,ink,'right',0,500,'B')
+ })
+}
+
+// Shared calibrated range, live forecast and flight-phase track.
+// The annunciator already distinguishes minor faults from warnings. Only share
+// its header when every active code is accounted for by that minor annunciator.
+function qtForecastVisible(s){
+ const {v,key}=s,a=s.extra?.ann,f=v.estimate;
+ if(!f||v.stale||v.arrivalBlocked||a?.major||!['align','tunnel'].includes(key))return false;
+ if(key==='tunnel'&&f.burn==null)return false;
+ return !v.alarms?.length||!!a&&v.alarms.every(k=>Object.hasOwn(systemNames,k)&&a.keys.includes(k)&&
+   !/^MAJOR/.test(v.model?.context?.lamps?.[k.toLowerCase()]))
+}
+// Share the exact moving left edge with JourneyStrip, including at ignition.
+function qtHeaderLayout(s,t,right,scale,origin){
+ const f=s.v.estimate,a=s.extra?.ann,clock=s.brief?.clock;
+ const tagX=origin+(origin===50?229:251),px=min(21,18*scale);
+ const marker=f.from==='stock'?'STOCK':(f.from==='history'?'~ ':'')+f.name.toUpperCase();
+ const tagW=min(98,metricWidth(marker,px,1,'B',600)+2);
+ const code=a?.keys?.length?(a.keys.length>2?a.keys[0]+' +'+(a.keys.length-1):a.keys.join(' / ')):'';
+ const warnW=code?min(103,metricWidth(code,19,1,'B',600)+3):0;
+ const reserve=code?warnW+26:clock&&!s.v.cue&&!s.extra?.qFuel?(clock.ref?111:80):0;
+ const gap=s.extra?.qFuel?.band===25?48:20;
+ const age=t-s.at/1000,u=s.key==='tunnel'?(quiet?1:smo(age,.03,.68)):0;
+ const width=393+155*u;
+ const sx=min(scale,(right-tagX-tagW-gap-10-reserve)/width);
+ return {u,marker,px,tagX,tagW,code,warnW,sx,edge:right-width*sx}
+}
+function qtFuelStrip(s,t,right,y,scale,origin=50){
+ if(!qtForecastVisible(s))return false;
+ const f=s.v.estimate,travel=s.key==='tunnel',fuel=f.level;
+ const {u,marker,px,tagX,tagW,code,warnW,sx}=qtHeaderLayout(s,t,right,scale,origin);
+ const lock=s.v.transit?.fit?.lockedAt;
+ const appear=quiet||lock==null?1:soft(t-s.v.transit.at/1000-lock,0,.35);
+ isolate(appear,()=>type(marker,tagX,y+9+7*(1-appear),px,METAL,'left',1,600,'B',tagW));
+ if(code){
+  const x=tagX+tagW+13;
+  type(code,x,y+8,19,themeColor('#FFB265','#C85218'),'left',1,600,'B',warnW);
+  for(let j=0;j<2;j++)ln(x+warnW+6+j*9,y+10,x+warnW+14+j*9,y-9,SIGNAL,3.5)
+ }
+ const age=t-s.at/1000;
+ const blend=!quiet&&f.adjust&&!f.low?soft(t*1000-f.adjust.at,0,500):1;
+ const x=-393-155*u,burn=blend<1?mix(f.adjust.burn,f.burn,blend):f.burn||0;
+ ctx.save();ctx.translate(right,y);ctx.scale(sx,scale);
+ const grad=ctx.createLinearGradient(0,20,0,46);
+ grad.addColorStop(0,BG);grad.addColorStop(1,BG+'00');rect(x-17,-24,34-x,70,grad);
+ const text=(str,xx,width,col=METAL,number=false)=>type(str,xx,5,number?26:18,col,number?'right':'left',0,600,'B',width);
+ const unit=v=>v>0&&v<.05?'<0.1%':v.toFixed(1)+'%';
+ const cue=s.extra?.qFuel,flash=cue?min(soft(t*1000-cue.start,0,225),soft(cue.end-t*1000,0,325)):0;
+ if(flash)isolate(flash,()=>{
+   const low=cue.band===25;
+   rect(x-6,low?-22:-18,154,low?35:29,SIGNAL);
+   if(low){
+     // Use the spare space beside Q-FUEL, leaving the burn and arrival numbers unobstructed.
+     const cx=x-24;
+     for(let j=0;j<4;j++)polar(cx,-4,3,j*PI/2,14,j*PI/2,SIGNAL,3.4);
+     dot(cx,-4,2.5,SIGNAL)
+   }
+ });
+ const hot=flash>.52?ON_SIGNAL:null;
+ text('Q-FUEL',x,60,hot||METAL);text(unit(fuel),x+143,79,hot||INK,true);
+ isolate(1-(travel?(quiet?1:soft(age,0,.31)):0),()=>{
+  ctx.translate(0,-12*u);
+  text('EST. RANGE',-220,106);
+  text(f.range.toFixed(1)+' Gm',0,112,INK,true)
+ });
+ isolate(travel?(quiet?1:soft(age,.38,.71)):0,()=>{
+  ctx.translate(40*(1-u),12*(1-u));
+  text('EST. BURN',-357,91);
+  text(unit(burn),-181,82,f.low?WARN:SIGNAL,true)
+ });
+ isolate(travel?(quiet?1:soft(age,.33,.73)):0,()=>{
+  ctx.translate(0,12*(1-u));text('ARRIVAL',-155,73);
+  text(f.low?'LOW':unit(max(0,fuel-burn)),0,80,f.low?WARN:INK,true)
+ });
+ rect(x,14,-x,3,HAIR);
+ const end=x*(1-fuel/100),edge=end+x*min(fuel,burn)/100*u;
+ rect(x,14,edge-x,3,INK);rect(edge,14,end-edge,3,f.low?WARN:SIGNAL);
+ if(!quiet&&end-edge>2&&age>.55){
+  const p=frac((age-.55)/1.48),k=soft(p,0,.85),a=soft(p,0,.16)*(1-soft(p,.32,.82)),tip=end-8.3*k;
+  clip(max(edge,end-12),14,min(12,end-edge),3,()=>{
+   isolate(.34*a,()=>rect(tip,14,end-tip,3,'#903017'));
+   const line=ctx.createLinearGradient(tip-2.6,0,tip+3.6,0);
+   line.addColorStop(0,'#ffbc7700');line.addColorStop(.31,'#ffdeab');line.addColorStop(.56,'#ffcf91');line.addColorStop(1,'#ffaf6800');
+   isolate(.94*a,()=>rect(tip-2.6,14,6.2,3,line))
+  })
+ }
+ ctx.restore();return true
+}
+function qtTrack(s,t,p,left,right,y,baseline,percentY,scale=1){
+ const r=s.v.transit,f=s.v.estimate;
+ const split=f?.edge??r?.profileEdge;
+ if(!r||!split||r.phase==null||s.v.stale||s.v.arrivalBlocked)return false;
+ const w=right-left;
+ type((min(99.9,floor(1000*p)/10)).toFixed(1)+'%',right,percentY,39*scale,INK,'right',0,600,'B',151*scale);
+ progressLine(left,y-2,w,p,SIGNAL);
+ // Very short legs have a single apex, no synthetic cruise.
+ const edge=!quiet&&f?.adjust?.edge?mix(f.adjust.edge,split,soft(t*1000-f.adjust.at,0,500)):split;
+ const markers=edge>=.5?[.5]:[edge,1-edge];
+ for(const u of markers){
+  const x=left+u*w;rect(x-4,y-10,8,20,BG);rect(x-1.5,y-10,3,20,p>=u?SIGNAL:METAL);
+  if(Math.abs(u-.5)*w>146*scale)
+   type((u*100).toFixed(1)+'%',cl(x,left+36*scale,right-36*scale),baseline,22*scale,p>=u?INK:METAL,'center',0,600,'B',77*scale)
+ }
+ dot(left+p*w,y,10,BG);dot(left+p*w,y,7,SIGNAL);
+ const phase=quiet?1:soft(t*1000-r.phaseAt,0,460);
+ const stamp=r.approach??r.pulses;
+ const exit=stamp==null?0:quiet||stamp===r.at?1:soft(t*1000-stamp,0,460);
+ const name=['ACCELERATION','CRUISE','APPROACHING'];
+ const line=(id,a,offset)=>{
+  if(id==null)return;
+  isolate(a*(1-exit),()=>label(name[id],(left+right)/2,baseline+offset*scale,INK,'center',23*scale,2*scale))
+ };
+ clip((left+right)/2-170*scale,baseline-22*scale,340*scale,29*scale,()=>{
+  line(r.lastPhase,1-phase,-29*phase);
+  line(r.phase,phase,29*(1-phase)-29*exit)
+ });
+ return true
+}
+function qtCabinStrip(s,t,w){
+ const a=s.v.cabin;
+ if(!a||s.horizon||s.overlay||s.brief?.risk||s.brief?.life||s.v.alarms.length||s.v.stale)return;
+ const left=(a.due-t*1000)/1000,age=t-a.at/1000;
+ if(left<=0)return;
+ const u=quiet?1:soft(age,.02,.44),n=Math.ceil(left),padX=w*.055;
+ const caption='EST.  '+pad(floor(n/60))+':'+pad(n%60);
+ isolate(u*soft(left,0,.22),()=>{
+  ctx.translate(0,-25*(1-u));
+  rect(padX,2,w-2*padX,26,BG);
+  type(caption,w-padX,21,20,INK,'right',1.5,600,'B',196);
+  if(a.name)isolate(1-soft(age,3,3.82),()=>type(a.name.toUpperCase(),padX,21,19,METAL,'left',2,600,'B',w*.52));
+  const p=a.total>0?cl(1-a.left/a.total*cl(left/max(.001,(a.due-(a.liveAt??a.at))/1000))):null;
+  rect(padX,26,w-2*padX,2,HAIR);
+  if(p!==null)rect(padX,26,(w-2*padX)*p,2,SIGNAL)
  })
 }

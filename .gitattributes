@@ -1,5 +1,6 @@
 * text=auto eol=lf
-*.cmd text eol=crlf
+# The launcher blobs already contain CRLF. Keep their bytes intact on checkout.
+launch/*.cmd -text
 *.gif binary
 *.png binary
 *.ico binary

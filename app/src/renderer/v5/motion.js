@@ -131,7 +131,7 @@ class Motion {
    }
    const ship=typeof Fleet!=='undefined'?Fleet.lookup(m.ship):null;
    const exclusive=BoardingStyles.special(ship);
-   const name=m.ship?.name?.trim()||(exclusive?ship.model:'');
+   const name=ship?.displayName||m.ship?.name?.trim()||ship?.model||'';
    if(!name)return;
    this.boarded=true;
    // With a new host-confirmed Executive visit, avoid imposing a second
@@ -211,14 +211,35 @@ class Motion {
  }
  step(m,now){
    const b=this.router;
-   if(m&&m.context?.epoch!=null&&this.epoch!==m.context.epoch){
-     if(this.epoch!=null){b.reset();this.clear();this.cues.reset();this.brief.reset()}
+   const age=now-b.last,seat=b.page,prior=this.lastPacket;
+   const switched=m?.context?.session!=null&&prior?.context?.session!=null&&
+      m.context.session!==prior.context.session;
+   // Legacy recordings may carry a new epoch on an identical packet. Do not
+   // refresh the link or reset the page before the next distinct sequence.
+   // A real reconnect or shard change has its own session counter.
+   if(!switched&&m?.source==='live'&&m.context?.game==='IN_GAME'&&
+      prior?.context?.game==='IN_GAME'&&b.seq!=null&&(m.frameSeq??m.timestamp)===b.seq)m=null;
+   const short=m&&!switched&&age>=CFG.stale&&age<CFG.gunHold&&m.context?.game==='IN_GAME';
+   // The same on-foot position may still be awaiting its second distinct
+   // sample. Keep only the layout, never stale alarms, life events or ETA.
+   const foot=short&&prior?.context?.motion==='ON_FOOT'&&m.context.motion==='ON_FOOT'&&
+      (b.home==='foot'||b.home==='standby'&&b.candidate?.id==='foot')&&
+      prior.context.role===m.context.role&&!prior.context.menuOpen&&!m.context.menuOpen&&
+      prior.nav?.system===m.nav?.system&&!prior.life&&!m.life;
+   const resume=short&&b.home==='gunner'&&this.brief.gun&&
+      b.desired(m)==='gunner'&&qtHull(m)&&qtHull(m)===qtHull(seat)&&
+      m.context.motion===seat.context.motion&&m.context.role===seat.context.role&&
+      m.context.op===seat.context.op&&m.context.turret===seat.context.turret&&
+      m.nav?.system===seat.nav?.system&&!m.life&&!seat.life;
+   if(m&&(switched||m.context?.epoch!=null&&this.epoch!==m.context.epoch)){
+     if(this.epoch!=null||switched){b.reset();this.clear();this.cues.reset();this.brief.reset()}
+     if(foot||resume){b.last=now-age;b.home=foot?'foot':'gunner';b.since=now}
      this.epoch=m.context.epoch;
    }
    const last=b.last,seq=b.seq;b.ingest(m,now);
    const incoming=!!m&&b.last===now&&(last!==now||seq!==b.seq);
-   if(!m&&b.last===-Infinity)this.brief.reset();
-   if(incoming)this.brief.ingest(m,now);
+   if(!m&&b.last===-Infinity){this.lastPacket=null;this.brief.reset()}
+   if(incoming){this.lastPacket=m;this.brief.ingest(m,now)}
    // A candidate can bounce back within 300 ms. Keep the last accepted
    // instrument during that window. AdaptivePilot itself expires at 500 ms.
    if(incoming&&b.candidate)this.brief.contract.cue=this.brief.contract.finish=null;
@@ -256,11 +277,11 @@ class Motion {
      key=model.context.menuOpen&&model.telemetry?.fps?'diagnostics':'pulse';
    }else if(v.home==='pilot'){
      if(v.dial==='calibration')this.armTime??=now;
-     // Real ALIGNING can outlast the insert by a few hundred milliseconds.
-     // Use a bounded grace period on the explicit state only. Do not extend
-     // the timeout for an idle, charged drive, or reopen an expired insert.
-     const explicit=this.active==='align'&&model.quantum?.state==='ALIGNING';
-     const keepPrep=v.dial==='calibration'&&now-this.armTime<(explicit?6200:5200);
+     const signal=model.quantum;
+     const named=!!signal?.dest&&!/^NO (JUMP|TARGET)/i.test(signal.dest);
+     const tracking=named&&(signal.state==='ALIGNING'||signal.spool>=.995&&signal.calibration>=.995);
+     const keepPrep=v.dial==='calibration'&&!v.arrivalBlocked&&!v.proxBand&&
+       (tracking||now-this.armTime<(signal?.state==='ALIGNING'?6200:signal?.calibration>=.995&&signal?.spool>=.995?7400:5200));
      key=v.dial==='park'?'park':v.dial==='approach'?'landing':keepPrep?'align':'flight';
 
      if(this.overlay?.kind==='welcome'&&(model.flight.boost.engaged||key==='align'||key==='landing'))this.overlay=null
@@ -289,7 +310,8 @@ class Motion {
        return Number.isFinite(n)&&Number.isFinite(front[i])&&delta>0&&(n===0||delta+partial+1e-6>=CFG.drop)
      }))this.overlay=null
    }
-   this.cues.observe(v,now,accepted,key,this.overlay);
+   const changingSeat=incoming&&b.candidate?.watchMissile;
+   this.cues.observe(v,now,accepted,key,this.overlay,changingSeat?m:null);
    if(this.adaptive?.current?.risk){
      this.cues.clutch=null;
      const ctl=this.cues.instrument;
@@ -297,18 +319,33 @@ class Motion {
      ctl.gearEvent=null;this.cues.page=this.cues.tank=null
    }
    if(accepted)this.brief.route(model,v,now,this.adaptive?.current,this.cues,this.overlay,key);
+   if(accepted&&resume&&this.brief.gun)this.brief.gun.interrupted=true;
    if((this.cues.page||this.cues.instrument.layer(now))&&this.flash?.key==='weapons'){this.flash=null;key=base}
    if(this.adaptive?.current&&(v.alarms.length||this.cues.instrument.layer(now)))this.adaptive.still=null;
    this.horizon?.step(v,now,accepted,key,this);
    // The split tunnel is a single overlay on the live instrument. When it
    // finishes or is preempted there is no legacy "ended" layer to unwind.
    if(key==='ended'&&n?.interruption)key=base;
+   if(accepted&&key==='flight'&&this.active==='flight'&&!v.stale&&!v.alarms.length&&!this.overlay&&prev&&!prev.stale&&old){
+     const label=m=>[m.flight.masterMode,m.flight.ifcs?.coupled,m.flight.ifcs?.cruise,m.context.gear].join('|');
+     if(label(model)!==label(old)){
+       const prior=this.header;
+       this.header={start:now,v:prev,boost:this.lastThrust,coupled:old.flight.ifcs?.coupled,
+        offset:prior?1-EASE(0,215,now-prior.start):0}
+     }
+   }else if(key!=='flight'||v.stale||v.alarms.length||this.overlay)this.header=null;
    if(key!==this.active){
      const exiting=key===base&&['planet','ended','health','hit','mission','hull','contact','missile','weapons'].includes(this.active);
      let duration=exiting?300:key==='planet'?570:key==='hit'?265:key==='health'?288:key==='tunnel'?720:key!==base?362:704;
      if(v.stale||key==='clock')duration=360;
      this.previous=this.active&&prev?{key:this.active,v:prev,at:this.started,beats:this.beats,boost:this.lastThrust,g:this.lastG}:null;
      const prior=this.handoff(key,v,now);
+     const face=this.presented;
+     if(key==='align'&&this.active==='flight'&&face?.current.key==='flight'&&
+        face.current.adaptive&&!face.current.overlay&&!face.current.extra.layer&&
+        !face.current.horizon&&!face.current.brief.risk&&now-face.time<250){
+       this.previous={...face.current,alignSource:face.time}
+     }
      if(prior){
        this.previous=prior;
        duration={load:1140,direct:210,blend:395,pulse:820,fire:840}[prior.transfer]
@@ -330,6 +367,9 @@ class Motion {
         v.home!=='foot'&&(model?.ship?.code||model?.ship?.name)!==
          (prior.v.model.ship?.code||prior.v.model.ship?.name))this.previous=null
    }
+   if(accepted&&old?.flags?.hasVehicle&&model?.flags?.hasVehicle&&qtHull(old)!==qtHull(model)){
+     this.previous=null;this.presented=null;this.header=null
+   }
    this.prevView=v;this.prevModel=model;this.lastThrust=this.thrust.sample(now);this.lastG=this.g;
    if(now-this.started>=this.dur)this.previous=null
  }
@@ -338,13 +378,15 @@ class Motion {
    const current={key:this.active,v,at:this.started,beats:this.beats+(now-this.last)*.001*(v.model?.vitals?.heartRate||0)/60,
       g:this.g,boost:this.thrust.sample(now),overlay:this.overlay&&now<this.overlay.end&&!v.stale?this.overlay:null};
    const extra=this.cues.sample(now,v,current.boost);
-   current.extra=extra;current.boost=extra.boost;
+   if(this.header&&now>=this.header.start&&now-this.header.start<215)current.header={...this.header,time:now/1000};current.extra=extra;current.boost=extra.boost;
    current.adaptive=v.home==='pilot'&&!v.stale&&this.adaptive&&now-this.adaptive.last<500 ?
      this.adaptive.current:null;
    if(v.model&&!valid(v.model.flight.heading)&&valid(extra.lastHeading))
      current.v={...v,model:{...v.model,flight:{...v.model.flight,heading:extra.lastHeading}}};
    current.brief=this.brief.sample(current,now,this.adaptive,this.cues.instrument);
    current.horizon=this.horizon?.read(current,now);
+   const arrived=v.cabin?.arrival;
+   if(arrived&&arrived.end>now&&!current.horizon&&!v.stale&&!v.alarms.length&&!current.overlay&&!current.brief?.life&&!current.brief?.risk)current.horizon=arrived;
    if(!this.previous&&!current.v.stale&&current.v.model)this.presented={current,time:now};
    return {current,old:this.previous,p:this.previous?Math.min(1,Math.max(0,(now-this.started)/this.dur)):1}
  }

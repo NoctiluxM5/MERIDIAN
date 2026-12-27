@@ -3,7 +3,13 @@
 // as normal boarding. Only the active illustration is rasterised. All visual
 // coordinates are relative to the current display, never a recorded HUD.
 const ExecutiveBoarding=(()=>{
-const s=smo,H=HorizonFace,M=Meridian;
+const s=smo,M=Meridian;
+// Retain the original art direction, masks and timing in all five editions.
+// Align the ink height rather than treating CSS font size as capital height.
+function modelTitle(text,x,y,cap,width,ink,align,gap,stroke){
+ if(P.light&&HorizonFace(text,x,y,cap,width,ink,align,gap,stroke))return;
+ type(text,x,y,cap/.70,ink,align,-.025*cap/.70,500,'B',width)
+}
 const shapes=[],cache=new Map();
 let g=ctx,P,j,t,ratio,lastKey;
 const track=(x,a,b,q=3)=>{let t=norm(x,a,b);return 1-(1-t)**q*(1+q*t)}
@@ -31,7 +37,7 @@ function quad(points,c,fn){
 function stripe(l,r,m,c,fn){if(l<r)quad([[l+m*321,-1],[r+m*321,-1],[r-m*321,641],[l-m*321,641]],c,fn)}
 const metrics=new Map
 function label(str,x,y,size,ink,spacing=2,align='left',face='B, sans-serif'){
- const spec='500 '+size+'px '+face
+ const spec=(P.light?'500 ':'600 ')+size+'px '+face
  g.font=spec;g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=ink
  const key=str+'|'+spec
  if(!metrics.has(key))metrics.set(key,Array.from(str).map(ch=>g.measureText(ch).width))
@@ -53,7 +59,7 @@ function small(str,x,y,size,col,gap,align,a,b,c=.77,d=.9,face='B, sans-serif'){
 function number(x,y,h,w,align,spacing,weight,ins=.09,end=.296,leave=.758,gone=.911,col=P.ink){
  const p=s(t,ins,end),q=s(t,leave,gone)
  appear(0,y-h*1.09,960,1.19*h,p,q,()=>{
-  H(title[j],x,y,h,w,col,align,spacing+6*(1-p),weight)
+  modelTitle(title[j],x,y,h,w,col,align,spacing+6*(1-p),weight)
  },1,.67)
 }
 
@@ -306,7 +312,7 @@ function section(){
  hatch(D,487+shift,605+shift,P.accent,2.7)
  // Entire text blocks enter from the left. Their baseline never changes.
  horizontal(163,52,.086,.323,.747,.897,182,()=>label(maker[j],53,204,20.5,P.secondary,3.1))
- horizontal(214,154,.051,.292,.765,.917,242,()=>H(title[j],54,351,108,363,P.ink,'left',12,5.72))
+ horizontal(214,154,.051,.292,.765,.917,242,()=>modelTitle(title[j],54,351,108,363,P.ink,'left',12,5.72))
  horizontal(375,52,.116,.355,.718,.873,213,()=>label(variant,54,406,23,P.ink,3.23))
  horizontal(527,53,.14,.366,.702,.846,225,()=>{
    line(51,553,99,553,P.accent,3.4);label(greet,116,561,21.4,P.ink,3.4)
@@ -341,7 +347,7 @@ function portraitSection(){
  g.restore()
  fixed(54,196,min(1.6,ratio*.80),()=>{
    horizontal(52,52,.086,.323,.747,.897,182,()=>label(maker[j],53,93,20.5,P.secondary,3.1))
-   horizontal(103,154,.051,.292,.765,.917,242,()=>H(title[j],54,240,108,363,P.ink,'left',12,5.72))
+   horizontal(103,154,.051,.292,.765,.917,242,()=>modelTitle(title[j],54,240,108,363,P.ink,'left',12,5.72))
    horizontal(264,52,.116,.355,.718,.873,213,()=>label(variant,54,295,23,P.ink,3.23))
  })
 }

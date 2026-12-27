@@ -73,7 +73,7 @@ class FlightSignals {
   if(this.quad&&this.boost?.full>=this.quad.start)this.quad.end=Math.max(this.quad.end,this.boost.full+2240);
   if(this.quad&&this.threat?.clear!=null)this.quad.end=Math.max(this.quad.end,this.threat.clear+1450)
  }
- countermeasures(old,m,v,now){
+ missile(m,v,now){
    const incoming=v.alarms.includes('MISSILE');
    const unknown=m.context.missileKnown===false;
 
@@ -86,6 +86,10 @@ class FlightSignals {
      this.threat.clear=now;this.threat.end=now+585
    }
    if(this.threat&&now>=this.threat.end){this.threat=null;this.volleys=[];this.chaff=null}
+   return incoming
+ }
+ countermeasures(old,m,v,now){
+   const incoming=this.missile(m,v,now);
    const pods=h=>h?.weapons?.countermeasures||[];
    const previous=pods(old),current=pods(m);
    const changed=previous.length!==current.length||current.some((x,i)=>x.type!==previous[i].type||

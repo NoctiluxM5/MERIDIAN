@@ -13,7 +13,7 @@ const levskiKeys=new Set(['levski','列夫斯基','莱夫斯基','勒夫斯基',
  'nyxlandingzonelevski','nyxdelamarlandingzonelevski','delamarlandingzonelevski','lzlevski',
  '468d4102a21047b58bc3084f791a173c']);
 const systemNames={stanton:'STANTON',斯坦顿:'STANTON',史坦顿:'STANTON',pyro:'PYRO',派罗:'PYRO',炽焰:'PYRO',派洛:'PYRO',nyx:'NYX',尼克斯:'NYX',castra:'CASTRA',terra:'TERRA',magnus:'MAGNUS'};
-const key=v=>aliases[norm(v)]||norm(v);
+const key=v=>{const n=norm(v);return Object.hasOwn(aliases,n)?aliases[n]:n};
 const names=rec=>[rec?.id,rec?.displayName,typeof rec==='string'?rec:null].filter(Boolean).map(key);
 const bodies=new Map(),stops=new Map(),rad=Math.PI/180;
 const cycle=v=>v-Math.floor(v);
@@ -46,6 +46,21 @@ function index(){
  }
 }
 try{index()}catch{bodies.clear();stops.clear()}
+// Nyx I is not in the VerseTime CSVs. Angles here are in the system frame,
+// not the CSV correction convention. See data/sky/README.md for calibration.
+const nyxI={name:'NYX I',system:'NYX',period:8928000,
+ origin:.5+117.37874734/360-Math.atan2(3794425469.167467,-6469339219.762925)/(2*Math.PI)};
+for(const id of ['nyxi','nyx1','nyx01','尼克斯1','尼克斯i','尼克斯一号星',
+ '2a8a3554b2f2489da50c5adff46cbf1b'])bodies.set(id,nyxI);
+// Keep this index separate. A name alone must never imply a Nyx I position.
+const nyxSites=new Map();
+try{
+ for(const [name,longitude] of require('../../data/sky/nyx-i.json')){
+   const id=key(name);
+   if(!id||!Number.isFinite(longitude)||Math.abs(longitude)>180)continue;
+   nyxSites.set(id,nyxSites.has(id)?null:{site:name.toUpperCase(),b:nyxI,lon:longitude/360,half:360})
+ }
+}catch{nyxSites.clear()} // An absent site supplement still permits REF.
 function navigation(rows,now=Date.now()){
  if(!Array.isArray(rows)||!rows.length)return;
  const tiers=rows.slice(0,12).map(names);
@@ -60,12 +75,20 @@ function navigation(rows,now=Date.now()){
    }
  }
  if(site&&body&&site.b!==body)site=null;
+ if(body===nyxI){
+   // A port or asteroid is never a reference to its neighbouring planet.
+   if(tiers.some(t=>t.some(k=>levskiKeys.has(k)||k==='delamar')))return {system};
+   for(const tier of tiers){
+     const found=tier.map(k=>nyxSites.get(k)).filter(Boolean);
+     if(found.length)site=found.every(p=>p===found[0])?found[0]:null
+   }
+ }
  // Nyx can report the port directly, with or without the Delamar tier.
  // A bare asteroid/parent or a conflicting system is not an arrival.
  if((!system||system==='NYX')&&(!body||body.name==='DELAMAR')&&!site&&tiers.some(t=>t.some(k=>levskiKeys.has(k)))){
    return {system,body:'DELAMAR',site:'LEVSKI',city:'LEVSKI'}
  }
- const b=site?.b||body;if(!b)return system?{system}:undefined;
+ const b=site?.b||body;if(!b||!Number.isFinite(now))return system?{system}:undefined;
  const minute=Math.floor(1440*cycle((now-Date.UTC(2020,0,1))/b.period+b.origin+(site?.lon||0)));
  const data={system,body:b.name,minute,reference:!site};
  if(!site)return {...data,site:b.name,phase:'REF TIME'};

@@ -112,15 +112,19 @@ async function run() {
   assert.equal(await m.executeJavaScript(theme), 'dark');
   assert.equal(await js(theme), 'light');
   step = 'mobile theme';
-  await m.executeJavaScript(`document.querySelector('[data-theme-choice="light"]').click()`);
-  await until(m, theme+'==="light"');
-  for (const [x,y] of [[390,844],[844,390],[1024,768]]) {
-    step = 'mobile ' + x + 'x' + y;
-    phone.setContentSize(x,y);
-    await until(m, `innerWidth===${x} && innerHeight===${y} && ${ready}`);
-    await delay(300);
-    assert((await m.capturePage()).toPNG().length>3000);
-    note(step + ' rendered');
+  for (const t of ['dark','light']) {
+    if (t==='light') await m.executeJavaScript(`document.querySelector('[data-theme-choice="light"]').click()`);
+    await until(m, theme+'==="'+t+'"');
+    for (const [x,y] of [[390,844],[844,390],[1024,768]]) {
+      step = 'mobile ' + t + ' ' + x + 'x' + y;
+      phone.setContentSize(x,y);
+      await until(m, `innerWidth===${x} && innerHeight===${y} && ${ready}`);
+      await delay(300);
+      assert.equal(await m.executeJavaScript(theme), t);
+      assert.equal(await js(theme), 'light');
+      assert((await m.capturePage()).toPNG().length>3000);
+      note(step + ' rendered');
+    }
   }
   step = 'session restore';
   const again = new Promise(resolve => m.once('did-finish-load',resolve));

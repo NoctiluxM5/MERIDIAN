@@ -1,0 +1,20 @@
+@font-face{font-family:B;src:url(../../app/src/renderer/fonts/Barlow-Medium.ttf);font-weight:500}
+@font-face{font-family:B;src:url(../../app/src/renderer/fonts/Barlow-SemiBold.ttf);font-weight:600}
+:root{color-scheme:dark;--line:#333b40;--action:#ff692f;--sub:#aeb7bd}*{box-sizing:border-box}
+body{margin:auto;max-width:1400px;color:#f5f4ef;background:#101316;padding:0 4vw 30px;font:500 15px/1.5 B,"Microsoft YaHei UI",sans-serif}
+header,nav,label,.pair{display:flex;gap:10px;align-items:center}
+header{border-bottom:1px solid var(--line);padding:22px 0;letter-spacing:3px}strong{font-size:20px}b,header span,p{color:var(--sub);font-weight:500;font-size:13px;letter-spacing:1px}
+header span,output{margin-left:auto}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:4vw;margin:4vh 0;align-items:center}
+h1{font-size:23px;margin:0 0 16px}
+#stage{background:#090b0d;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+canvas{max-width:100%;max-height:69vh;display:block;object-fit:contain}
+input,select,button,textarea{font:inherit;outline-offset:2px;border-radius:5px;cursor:pointer}
+button,select,textarea{color:inherit;background:#1c2227;height:40px;border:1px solid var(--line);padding:0 13px}
+select,textarea{width:100%}button:hover,select:hover{background:#303941}
+button[aria-pressed=true],#copy{background:var(--action);color:#0c1012;font-weight:600}
+.pair{margin:12px 0}.pair>*{flex:1;min-width:0}
+input[type=range]{margin:7px 0 15px;accent-color:var(--action);width:100%}
+label{font-size:14px;color:var(--sub)}output{font-variant-numeric:tabular-nums;color:#fff}
+#position{margin-top:20px}nav button{min-width:48px}#play{min-width:80px}#count{font-size:16px;letter-spacing:1px}
+textarea{height:auto;font-size:13px;resize:vertical;padding:10px}p{line-height:1.7;letter-spacing:.25px;margin:16px 0}
+@media(max-width:795px){main{display:block;margin-top:15px}aside{margin-top:30px}header span{display:none}nav{gap:5px}#count{font-size:13px}body{font-size:14px}}

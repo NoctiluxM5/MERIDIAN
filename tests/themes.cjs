@@ -9,7 +9,7 @@ function view(device,initialTheme,storageValue,storageBlocked=false){
  let disk=storageValue,writes=0,closes=0;
  const mobile=device==='mobile';
  const env=vm.createContext({document:{documentElement:style,body:{dataset:{device},append(){}},
-  querySelector:()=>color,getElementById:()=>({querySelectorAll:()=>options}),createElement:()=>({getContext:()=>({})})},
+  querySelector:()=>color,getElementById:id=>id==='preview'?null:({querySelectorAll:()=>options}),createElement:()=>({getContext:()=>({})})},
   window:{monitor:{initialTheme}},Path2D:class{},
   localStorage:{getItem(k){
    if(storageBlocked)throw Error('no storage');

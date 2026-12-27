@@ -1,16 +1,22 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MERIDIAN 1.5.0 · Connect mobile device</title><link rel="stylesheet" href="pair.css"></head>
+<title>MERIDIAN · Pair display</title>
+<link rel="stylesheet" href="pair.css"><link rel="stylesheet" href="window-frame.css">
+<script defer src="window-frame.js"></script></head>
 <body><div id="panel">
-<header><canvas id="brand" width="470" height="70" aria-label="MERIDIAN"></canvas><span id="mode">MOBILE &nbsp; / &nbsp; LIVE</span><span id="radio"><i></i> LOCAL LINK</span></header>
+<header data-drag="pair"><canvas id="brand" width="470" height="70" aria-label="MERIDIAN"></canvas><span id="mode"></span><span id="radio"><i></i><span id="signal"></span></span></header>
 <main>
-<section><b id="eyebrow">LOCAL NETWORK</b>
-<h1 id="headline">Connecting</h1>
-<p id="sub" role="status">Looking for a local network address.</p>
-<div id="picker"><span class="device"></span><select id="network" aria-label="Network adapter"></select></div>
-<p id="detail">Use a trusted private network. Traffic is unencrypted.</p></section>
-<div id="plate"><canvas id="dial" width="800" height="800" aria-label="Pairing QR code"></canvas></div>
+<section>
+ <h1 id="headline"></h1>
+ <p id="sub" role="status"></p>
+ <div id="address" hidden><span id="scheme">http://</span><span id="ip"></span><span id="port"></span></div>
+ <div id="readout" hidden><b id="caption"></b><div id="figures" role="img"></div></div>
+ <p id="notice" hidden></p>
+ <div id="picker"><span class="device"></span><select id="network" aria-label="Network adapter"></select></div>
+</section>
+<div id="plate"><canvas id="dial" width="800" height="800" aria-label="Pairing QR"></canvas></div>
 </main>
-<footer><div id="time">MERIDIAN &nbsp; 1.5.0</div><button type="button" id="stop">Stop mobile output</button><button type="button" id="refresh">Refresh code</button><button type="button" id="done" hidden>Done</button></footer>
-</div><script src="v5/meridian.js"></script><script src="pair.js"></script></body></html>
+<footer><div id="status"><div id="time"></div><p id="detail"></p></div>
+<button type="button" id="stop"></button><button type="button" id="forget" hidden></button><button type="button" id="refresh"></button><button type="button" id="done" hidden></button></footer>
+</div><script src="v5/meridian.js"></script><script src="v5/horizon-face.js"></script><script src="pair-numerals.js"></script><script src="pair.js"></script></body></html>

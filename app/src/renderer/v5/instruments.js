@@ -1,8 +1,10 @@
 'use strict';
 const showcase=document.body.dataset.mode==='demo';
 const mon=window.monitor;
+// @flight
 const transportNames={idle:'STANDBY',connected:'LINKED',connecting:'CONNECTING',waiting_game:'STANDBY',
  waiting_auth:'SET PASSPHRASE',auth_error:'CHECK PASSPHRASE',error:'LINK ERROR',demo:'DEMO'};
+ // @endflight
 const signals={status:showcase?'demo':'idle',phase:'',last:-Infinity,hardware:[],frames:[],time:0,date:'',road:0,speed:0,turn:0,
  lastHeading:null,lastRoad:0,latest:null};
 function localClock(){
@@ -11,12 +13,15 @@ function localClock(){
  signals.date=['SUN','MON','TUE','WED','THU','FRI','SAT'][date.getDay()]+'   /   '+pad(date.getDate())+' '+
  ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][date.getMonth()]
 }
-function sampleHardware(s){
+function sampleHardware(s,sec=performance.now()/1000){
  if(!s)return;
- const sec=performance.now()/1000;
  const entry={sec,values:[s.cpuLoadPct,s.gpuLoadPct,finite(s.mem)?s.mem*100:null],gpuTemp:s.gpuTempC,cpuTemp:s.cpuTempC,cpuPower:s.cpuPowerW,gpuPower:s.gpuPowerW,memUsed:s.memUsedGB,memTotal:s.memTotalGB};
  const a=signals.hardware;
- if(a.length&&sec-a.at(-1).sec<.45)a[a.length-1]=entry;else a.push(entry);
+ // Keep the timestamp of the last accepted point. Replacing it on each
+ // 250 ms update would keep postponing the next 450 ms slot indefinitely.
+ if(a.length&&sec<a.at(-1).sec-.001)a.length=0;
+ if(a.length&&sec-a.at(-1).sec<.45-1e-6)return;
+ a.push(entry);
  while(a.length>80)a.shift()
 }
 function hardwareValue(index,t){
@@ -31,7 +36,8 @@ function hardwareField(index,t){
   const field=z=>typeof index==='number'?z.values[index]:z[index];
   const v=field(e),n=a[i+1],age=t-e.sec;
   if(!finite(v)||age>4.5)return null;
-  if(!n||n.sec-e.sec>4.5||!finite(field(n)))return v;
+  if(!n||!finite(field(n)))return v;
+  if(n.sec-e.sec>2.5)return age<=1.25?v:null;
   return mix(v,field(n),ease(cl(age/max(.001,n.sec-e.sec))))
  }
  return null
@@ -51,6 +57,7 @@ function trace(index,t,x,y,w,h){
   prev=pt
  }
 }
+// @flight
 function standbyName(t){
  if(showcase)return 'STANDBY';
  if(signals.status==='connected'){
@@ -65,7 +72,7 @@ function standbyName(t){
 function frameSample(m,ms){
  signals.last=ms;signals.phase=m.context?.game;
  const stats=m.telemetry;
- const val=stats?.frameTime>0?stats.frameTime:stats?.fps>0?1000/stats.fps:null;
+ const val=stats?.frameTime>0?stats.frameTime:null;
  const a=signals.frames;
  if(a.length&&ms-a.at(-1).at>500)a.length=0;
  a.push({ms:val,at:ms});
@@ -93,3 +100,4 @@ function headingText(n){return finite(n)?pad(mod(round(n),360),3)+'°':'--'}
 function gearLabel(x){
  return ({DEPLOYED:'GEAR DEPLOYED',DEPLOYING:'DEPLOYING',RETRACTED:'GEAR RETRACTED',RETRACTING:'RETRACTING'})[x]||'GEAR  --'
 }
+// @endflight

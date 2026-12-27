@@ -30,7 +30,7 @@ function shift(a,dx,dy,cb){
 }
 function flyHdr(s,left,right,u,ink=SIGNAL,pulse=0){
  Meridian.emblem(ctx,66,60,18,SIGNAL,1,max(pulse,sin(PI*u)**2*.85));
- swapText(s.l.page,left,u,101,69,27,3.3,INK,INK,'left',328);
+ swapText(s.l.page,left,u,101,69,27,3.3,INK,INK,'left',328,true);
  swapText(s.l.status,right,u,910,69,25,2.5,INK,ink,'right',459)
 }
 function sweep(x1,x2,y,k,wide=83){
@@ -92,13 +92,14 @@ function arrowShip(x,y,sz=1,paint=INK){
  shape('M0 -45 L34 36 L0 18 L-34 36 Z',x,y,sz,paint);
  for(let side of [-1,1])ln(x+side*46*sz,y+17*sz,x+side*64*sz,y+22*sz,MID,2.5*sz)
 }
-function swapText(prev,next,k,x,y,size,track,a=INK,b=INK,align='left',width=484){
+function swapText(prev,next,k,x,y,size,track,a=INK,b=INK,align='left',width=484,heading=false){
  const scale=(str,c,progress)=>{
   const t=abs(progress);
   if(t>.99999)return;
   isolate(1-soft(t,.04,.70),()=>{
     const shift=size*1.12*progress;
-    type(str,x,y+shift,size,c,align,track,600,'B',width)
+    if(heading)pageTitle(str,x,y+shift,c,width);
+    else type(str,x,y+shift,size,c,align,track,600,'B',width)
   })
  };
  const x0=x-(align==='left'?0:align==='center'?width/2:width);
@@ -383,7 +384,8 @@ function missileOnly(s,t,fc){
  const off=1-soft(f,.021,.511),entry=soft(f,.32,.916);
  shift(off,-60*(1-off),0,()=>vel(s,t));
  shift(entry,-42*(1-entry),0,()=>{
-   wordAt('MISSILE',43,192,116,TONE,'left',.4,461);type('INBOUND',48,245+16*(1-entry),47,INK,'left',6.4,600,'B',455);
+   eventTitle('MISSILE',43,192,116,TONE,'left',.4,600,'B',461);
+   eventTitle('INBOUND',48,245+16*(1-entry),47,INK,'left',6.4,600,'B',455);
    decoyInventory(shots)
  });
  for(let i=0;i<96;i++){
@@ -506,7 +508,7 @@ function wingTitle(t,ev,s,p,wide,warn,q,shots){
  const tag=ev.value[0]===0?'FRONT':ev.value[1]===0?'RIGHT':ev.value[2]===0?'REAR':'LEFT';
  const before=down?tag+' SHIELD DOWN':s.l.status;
  Meridian.emblem(ctx,66,60,18,SIGNAL,1,sin(PI*p)**2+.58*changing);
- swapText('FLIGHT','DEFENSE',p,101,69,27,3.3,INK,INK,'left',261);
+ swapText('FLIGHT','DEFENSE',p,101,69,27,3.3,INK,INK,'left',261,true);
  if(warn<=0){
   if(!down&&p>.9999&&q.from)swapText('SHIELD HIT','MULTI HIT',wide,910,69,25,2.5,HOT,HOT,'right',312);
   else swapText(before,status,p,910,69,25,2.5,down?RED:INK,down?RED:HOT,'right',455)
@@ -577,7 +579,7 @@ function boostLane(s,t,e,bang){
  const flare=quiet?0:bell(age-.125,.093);
  const X=702,Y=259,ink=val===0?RED:HOT;
  Meridian.emblem(ctx,66,60,18,SIGNAL,1,.8*sin(PI*bang)**2);
- label('FLIGHT',101,69,INK,'left',27,3.3);
+ pageTitle('FLIGHT',101,69);
  swapText(s.l.status,val===0?'SHIELD DOWN':'SHIELD HIT',bang,910,69,25,2.5,INK,ink,'right',477);
  vel(s,t);
  for(let j=0;j<96;j++)paintLine(bearingStroke(s,j));
@@ -858,12 +860,12 @@ function arrival(s,t,fc,e){
    if(lift){
      const b=soft(dt,2.94,3.63),d=soft(dt,3.11,3.92);
      Meridian.emblem(ctx,66,60,18,SIGNAL,1,.88*(sin(PI*mount)**2+sin(PI*b)**2));
-     swapText(b>0?'LAUNCH':'FLIGHT',b>0?'FLIGHT':'LAUNCH',b>0?b:mount,101,69,27,3.3,INK,INK,'left',327);
+     swapText(b>0?'LAUNCH':'FLIGHT',b>0?'FLIGHT':'LAUNCH',b>0?b:mount,101,69,27,3.3,INK,INK,'left',327,true);
      if(d>0)swapText('TAKE-OFF',s.l.status,d,910,69,25,2.5,SIGNAL,INK,'right',453);
      else swapText(park.l.status,'TAKE-OFF',soft(dt,.098,.77),910,69,25,2.5,INK,SIGNAL,'right',453);
    }else{
      Meridian.emblem(ctx,66,60,18,SIGNAL,1,.82*(sin(PI*a)**2+sin(PI*ag)**2));
-     swapText('FLIGHT','LANDING',a,101,69,27,3.3,INK,INK,'left',327);
+     swapText('FLIGHT','LANDING',a,101,69,27,3.3,INK,INK,'left',327,true);
      if(go&&a===1)swapText(mode,'GO AROUND',ag,910,69,25,2.5,INK,HOT,'right',424);
      else if(active)swapText(mode,'TOUCHDOWN',soft(dt,0,.28),910,69,25,2.5,INK,HOT,'right',462);
      else swapText(s.l.status,go?'GO AROUND':mode,a,910,69,25,2.5,INK,go?HOT:INK,'right',462)
@@ -920,7 +922,7 @@ function gearCycle(flight,t,fc,e,weight=1){
 
  if(!k){cruise(t,flight);return}
  Meridian.emblem(ctx,66,60,18,SIGNAL,1,sin(PI*k)**2*.82);
- label('FLIGHT',101,69,INK,'left',27,3.3);
+ pageTitle('FLIGHT',101,69);
  swapText(flight.l.status,'LANDING GEAR',k,910,69,25,2.5,INK,INK,'right',452);
  vel(flight,t);
  const f=flight.v.model.flight;

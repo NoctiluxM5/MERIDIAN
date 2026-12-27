@@ -1,5 +1,19 @@
 # MERIDIAN 更新记录 · Changelog
 
+## 1.6.0 LIVE · Windows x64
+
+- 完整版包含《星际公民》飞行仪表和本机性能监控。MERIDIAN Performance 专注本机性能。两版分别保存桌面、手机和开机自启动设置。
+- 量子校准线圈与起跳动画连贯衔接。仪表预估续航、剩余航程耗油和抵达余量，标示加速、巡航和接近阶段。特别版舰船保留完整船名和独立驱动器参数。
+- 补水、进食、回血和停泊加油时，顶部数字从原值滚至新值。服务菜单打开时仍能看到燃料变化。水分或饱食度低于 20% 时，在步行、EVA 或停泊期间短暂提醒。
+- 双击 MERIDIAN.exe 打开设置，Windows 登录时静默恢复。支持独立性能仪表、手机配对、自动重连和到达动画诊断。设置窗口会跟随设备实际连接状态更新。
+- 火控按实际炮组、供电和就绪状态显示。炮手和乘员可以查看量子时间，确认离席后以 EST. 标示估算。当地时间让位于重要提醒，只有天体参考时间带 REF。
+- 修复重复帧引发的短时误切页与事件重播、换座时漏报导弹、炮手页严重故障和低血量提示缺失。修正整秒倒计时、换船旧目标残留和限时合约判断。修复手机竖屏设置标题与版本文字重叠。
+- MERIDIAN includes flight instruments and PC monitoring. MERIDIAN Performance focuses on PC monitoring. Each edition stores its own display, pairing and sign-in settings.
+- Quantum alignment rings carry through to ignition. Fuel estimates cover range, remaining burn and arrival reserves. The journey strip marks acceleration, cruise and approach. Special editions retain their full names and distinct drive profiles.
+- The header rolls up as you drink, eat, heal or refuel. Landed fuel readings stay visible with the service menu open. Water or food below 20% triggers a short reminder on foot, in EVA or while parked.
+- The portable launcher opens settings on demand and restores saved displays silently at sign-in. Device status now follows active sessions. The flight edition adds loadout-aware gunner displays, crew travel estimates and a local clock that yields to alerts.
+- Fixes cover duplicate events, transient page resets, missing crew warnings, integer ETA animation, stale travel details after vessel changes, timed contract expiry and narrow mobile settings headers.
+
 ## 1.5.0 LIVE · HORIZON
 
 - 新增 Horizon Light 浅色仪表。桌面托盘和移动端显示选项可独立切换和保存主题，默认沿用深色。

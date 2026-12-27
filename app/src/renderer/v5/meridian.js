@@ -1,5 +1,5 @@
 'use strict';
-// MERIDIAN 1.5.0 / master outlines in optical units. Render this geometry directly
+// MERIDIAN 1.6.0 / master outlines in optical units. Render this geometry directly
 // at each size. Two open peaks share a baseline and angle at every size.
 const Meridian=(()=>{
  const symbol='M-108 63L-28 -63L9 -5M-9 63L71 -63L108 -5';
@@ -53,5 +53,49 @@ const Meridian=(()=>{
    });
    g.restore()
  }
- return Object.freeze({emblem,word,symbol,strokeWidth,letters,length})
+ // Project the moving seconds blade onto the live point. The 96 original
+ // graduations keep their own pitch and the transition still owns its endpoint.
+ function secondsBlade(x,y,head,wall){
+   const [hx,hy]=head,phi=Math.atan2(hx-x,y-hy);
+   const length=Math.hypot(hx-x,hy-y),outer=150;
+   let a=phi;
+   // Find the local slant whose extension reaches the marker, without
+   // quantising time to the nearest graduation.
+   for(let i=0;i<4;i++){
+     const r=156*(.60-.08*Math.sin(a*3-wall*.91));
+     const tilt=.44+.12*Math.cos(a*3+wall*.82);
+     const b=Math.atan2(r*Math.sin(tilt),outer-r*Math.cos(tilt));
+     a=phi-b+Math.asin(outer*Math.sin(b)/Math.max(outer,length))
+   }
+   const dx=hx-(x+outer*Math.sin(a)),dy=hy-(y-outer*Math.cos(a));
+   const len=Math.hypot(dx,dy);
+   const u=len?dx/len:Math.sin(phi),v=len?dy/len:-Math.cos(phi);
+   const r=156*(.60-.08*Math.sin(a*3-wall*.91));
+   const proj=(hx-x)*u+(hy-y)*v;
+   const span=proj-Math.sqrt(Math.max(0,proj*proj-length*length+r*r));
+   return {a,head,inner:[hx-u*span,hy-v*span]}
+ }
+ function secondsClearance(phase,blade){
+   const angle=phase-blade.a;
+   const pitch=Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)))*96/(Math.PI*2);
+   const k=Math.max(0,Math.min(1,(pitch-.13)/.74));
+   return k*k*(3-2*k)
+ }
+ function secondsTrail(g,blade,ink,amount=1){
+   if(amount<=.001)return;
+   g.save();g.globalAlpha*=amount;g.strokeStyle=ink;g.lineWidth=3.1;g.lineCap='butt';
+   g.beginPath();g.moveTo(...blade.inner);g.lineTo(...blade.head);g.stroke();g.restore()
+ }
+
+ // Static clock, including the outgoing flight handoff. All 96 strokes
+ // and the marker share one snapshot per time and animation phase.
+ let prior;
+ function clockBlade(time,wall){
+   if(prior&&prior.time===time&&prior.wall===wall)return prior.blade;
+   const a=time%60*Math.PI/30;
+   const blade=secondsBlade(746,268,[746+168*Math.sin(a),268-168*Math.cos(a)],wall);
+   prior={time,wall,blade};
+   return blade
+ }
+ return Object.freeze({emblem,word,symbol,strokeWidth,letters,length,clockBlade,secondsBlade,secondsClearance,secondsTrail})
 })();

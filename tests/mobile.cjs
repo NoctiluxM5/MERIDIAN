@@ -28,11 +28,22 @@ async function login(h,obj,denied=false){
  const w=wire(h);
  await once(w,'open');const event=once(w,denied?'close':'message');
  w.send(JSON.stringify(obj));const [value]=await event;
- if(denied){assert.equal(value,4003);return}
+ if(denied){assert.equal(value,denied===true?(obj.pair?4408:4003):denied);return}
  const [topic,state]=JSON.parse(value);
  assert.equal(topic,'hello');assert.equal(h.active,true);
  return [w,state]
 }
+suite('manual pairing and QR consume the same two-minute invitation',async(h,s,tick)=>{
+ const invite=h.invite();
+ assert.match(invite.digits,/^[0-9]{6}$/);
+ const [peer]=await login(h,{digits:invite.digits});
+ await login(h,{pair:invite.key},4408);
+ assert.ok(h.active);
+ peer.terminate();
+ const next=h.invite();
+ tick(120000);
+ await login(h,{digits:next.digits},4408)
+});
 test('network choice excludes public, link-local and loopback, real NIC before virtual',()=>{
  const addr=x=>({address:x,netmask:'255.255.255.0'});
  const picks=networks(()=>({Virtual:[addr('10.0.0.7')],Ethernet:[addr('192.168.8.6')],Bad:['127.0.0.1','172.32.0.1','192.0.2.1','169.254.0.12','::1'].map(addr)}));

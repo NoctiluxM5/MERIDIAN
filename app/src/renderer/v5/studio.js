@@ -44,17 +44,19 @@ DisplayTheme.watch(()=>{
  COPPER=themeColor('#763215','#EBB19C');
 });
 const ringTick=(a,r,rr,c,w=2,opacity=1,x=718,y=270)=>lineCircle(x,y,a,r,rr,c,w,opacity);
-const glyph=(s,x,y,px,col=INK,align='left',width=470)=>type(s,x,y,px,col,align,-px*.043,400,'I',width);
-function word(a,b,x,y,k,align='left',ca=INK,cb=ORA,h=25,tr=2.5,ww=520,d=42){
- if(a===b){type(a,x,y,h,color(ca,cb,k),align,tr,600,'B',ww);return}
+const glyph=(s,x,y,px,col=INK,align='left',width=470)=>eventTitle(s,x,y,px,col,align,-px*.043,400,'I',width);
+function word(a,b,x,y,k,align='left',ca=INK,cb=ORA,h=25,tr=2.5,ww=520,d=42,heading=false){
+ const paint=(text,base,ink)=>heading?pageTitle(text,x,base,ink,ww):type(text,x,base,h,ink,align,tr,600,'B',ww);
+ if(a===b){paint(a,y,color(ca,cb,k));return}
  clip(align==='left'?x-6:align==='right'?x-ww-6:x-ww/2-6,y-h*1.08,ww+12,h*1.43,()=>{
-   isolate(1-soft(k,.08,.65),()=>type(a,x,y-d*k,h,ca,align,tr,600,'B',ww));
-   isolate(soft(k,.28,.97),()=>type(b,x,y+d*(1-k),h,cb,align,tr,600,'B',ww))
+   isolate(1-soft(k,.08,.65),()=>paint(a,y-d*k,ca));
+   isolate(soft(k,.28,.97),()=>paint(b,y+d*(1-k),cb))
  })
 }
 function titleBar(s,p=0,page='FLIGHT',status='',hot=ORA,logo=ORA){
  Meridian.emblem(ctx,66,60,18,logo,1,quiet?0:sin(PI*p)**2);
- word(s.l.page,page,101,69,p,'left',INK,INK,27,3.3,348);
+ word(s.l.page,page,101,69,p,'left',INK,INK,27,3.3,348,42,true);
+ if(!p&&s.key==='flight')return rollStatus(s,s.header?.time??0,s.l.status,910,69,382);
  word(s.l.status,status,910,69,p,'right',INK,hot,25,2.5,472)
 }
 function cutover(k,left,right,dx=0,dy=85,area=[25,103,507,349]){
@@ -149,8 +151,22 @@ function transition(ev,t,enter=.335,leave=.36){
  return min(smo(t-ev.start*.001,0,enter),smo(ev.end*.001-t,0,leave))
 }
 function headerText(str,col=INK){
- rect(422,18,529,70,BG);
- type(str,910,69,25,col,'right',2.34,600,'B',473)
+ rect(480,18,471,70,BG);
+ type(str,910,69,25,col,'right',2.34,600,'B',421)
+}
+function faultCaption(a){
+ const full=a.keys.slice(0,2).map(k=>systemNames[k]).join('   /   ');
+ return full+(a.major&&a.keys.length===1?' FAULT':'')
+}
+function warning(caption,major,age,z=quiet?1:soft(age,0,.29)){
+ const w=min(376,metricWidth(caption,25,2.4,'B',600)),xx=910-w-31;
+ if(major){
+   const flash=quiet||noFlash?0:bell(age-.43,.119)+.68*bell(age-.86,.12);
+   shape('M0 -13 L14 11 L-14 11 Z',xx,59,1+.14*flash,ORA,2.8);
+   ln(xx,54,xx,61,ORA,2.4);dot(xx,65,1.6,ORA);
+   rect(910-w*z,82,w*z,2.2,color(COPPER,ORA,.35+.56*flash))
+ }else for(let j of [-1,1])ln(xx+j*7-4,70,xx+j*7+4,49,GOLD,4.3);
+ type(caption,910,69,25,major?ORA:GOLD,'right',2.4,600,'B',376)
 }
 function fault(s,t){
  const x=s.extra,a=x.ann,ms=t*1000,m=s.v.model;
@@ -173,13 +189,12 @@ function fault(s,t){
    if(!m.resources.boost&&finite(m.resources.boost)&&k<2300||k<980)name='BOOST EMPTY';
    if(!a?.major){headerText(name,name===l.status&&!s.boost.limit?INK:ORA);return}
  }
- if(!a||s.key==='clock')return;
+ if(!a||s.key==='clock'||qtForecastVisible(s))return;
  let age=(ms-a.since)/1000,z=quiet?1:soft(age,0,.29),back=a.until&&!quiet?soft(ms,a.until-300,a.until):0;
- const full=a.keys.slice(0,2).map(k=>systemNames[k]).join('   /   ');
  const exit=quiet?1:soft(age,1.44,1.87);
- if(!a.major&&s.key==='tunnel'&&s.v.cue)return;
+ if(!a.major&&s.key==='tunnel'&&(s.v.cue||s.extra.qFuel))return;
  const normal=()=>{
-   type(l.status,910,69,25,INK,'right',2.5,600,'B',459)
+   type(l.status,910,69,25,INK,'right',2.5,600,'B',421)
  };
  const small=()=>{
    type(l.status,910,69,25,INK,'right',2.35,600,'B',339);
@@ -187,19 +202,14 @@ function fault(s,t){
    for(let j of [-1,1])ln(515+j*6-4,70,515+j*6+4,49,ORA,4);
    ln(545,48,545,71,HAIR,1.8)
  };
- const name=()=>{
-   const caption=full+(a.major&&a.keys.length===1?' FAULT':'');
-   const w=min(476,metricWidth(caption,25,2.4,'B',600)),xx=910-w-31;
-   if(a.major){
-     const flash=quiet?0:bell(age-.43,.119)+.68*bell(age-.86,.12);
-     shape('M0 -13 L14 11 L-14 11 Z',xx,59,1+.14*flash,ORA,2.8);
-     ln(xx,54,xx,61,ORA,2.4);dot(xx,65,1.6,ORA);
-     rect(910-w*z,82,w*z,2.2,color(COPPER,ORA,.35+.56*flash))
-   }else for(let j of [-1,1])ln(xx+j*7-4,70,xx+j*7+4,49,GOLD,4.3);
-   type(caption,910,69,25,a.major?ORA:GOLD,'right',2.4,600,'B',476)
- };
- const trans=(k,o,n)=>cutover(k,o,n,0,37,[312,28,614,60]);
- rect(290,25,638,62,BG);
+ const name=()=>warning(faultCaption(a),a.major,age,z);
+ // The left subtitle starts at 277. Only the compact code actually
+ // needs this area. Reveal the underlying subtitle as that code exits.
+ const compact=!a.major&&(back?exit>=.5:exit>0);
+ const left=compact?270:480;
+ const trans=(k,o,n)=>cutover(k,o,n,0,37,[left,28,928-left,60]);
+ rect(480,25,448,62,BG);
+ if(compact)rect(270,25,210,62,BG);
  if(back)trans(back,a.major||exit<.5?name:small,normal);
  else if(z<1)trans(z,normal,name);
  else if(!a.major)trans(exit,name,small);
@@ -241,7 +251,7 @@ function damage(s,t,e,p){
     isolate(first*last,()=>{
       ctx.translate(dx*(1-j),dy*(1-j));
       const t0=down?WARN:SIGNAL;
-      type(name,43,236,140,color(t0,PEARL,.28*held),'left',-1.45,600,'B',461)
+      eventTitle(name,43,236,140,color(t0,PEARL,.28*held),'left',-1.45,600,'B',461)
     });
     const primary=String(down?0:max(1,round(actual)));
     const step=(now-e.tick)*.001;
@@ -258,7 +268,7 @@ function damage(s,t,e,p){
       const u=quiet?1:out(age,.09,.42);
       ln(x,390,x,390-u*107,HAIR,1.8);
       if(down){
-       type('BREACH',x+30,353,54,WARN,'left',1.15,600,'B',253);
+       eventTitle('BREACH',x+30,353,54,WARN,'left',1.15,600,'B',253);
       }else{
        label('LOSS',x+30,306,METAL,'left',22,2.5);
        const v=String(loss);
@@ -323,38 +333,6 @@ function fuel(s,t,e){
  FuelContours.draw(s,t,e,{titleBar,absoluteFooter,cutover,waveRule})
 }
 
-function cool(s,time,e,p){
- let t=quiet?1:time-e.start/1000+.25;
- const m=s.v.model,delta=e.done?time-e.done/1000:-1,b=quiet?+(delta>=0):smo(delta,0,.43),x=718,y=270,id=1-b;
- titleBar(s,p,'QUANTUM',(m.flight.masterMode||'')+(finite(m.resources.qf)?'   /   Q-FUEL  '+round(m.resources.qf)+'%':''),INK);
- cutover(p,()=>primary(s,s.l,t,0),()=>{
-    label('QUANTUM DRIVE',50,166,ORA,'left',26,2.4);
-    cutover(b,()=>glyph('COOLDOWN',42,303,116),()=>glyph('STANDBY',42,303,115),0,82,[27,191,494,161]);
-    word('COOLDOWN','IDLE',51,389,b,'left',METAL,ORA,27,3.4,342);
-    let q=norm(delta,0,.57);
-    if(q>0)ln(165,382,165+237*q,382,color(ORA,HAIR,q),2.2)
- });
- dial(s,t,p,(i,j)=>{
-   let u=i/96,d=u*TAU,sweep=(t-.8)*2.18;
-   let turn=.19*sin(t*1.54+d*3)*id;
-   let z=d+sweep*.142+turn;
-   let e=bell(ang(z,sweep),.63),w=1.5+1.95*e;
-   return ringTick(z,155,142-(12+20*e)*id,color(themeColor('#59636A','#969DA5'),color(ORA,WHITE,b),.44+.56*e),w,1)
- },()=>{
-    for(let j=0;j<3;j++){
-      let age=frac(t*.78+j/3),r=42+(1-age)*78;
-      let k=(1-b)*sin(age*PI);
-      isolate(k,()=>{bandSlice(x,y,t*1.7+j*2.09,t*1.7+j*2.09+4.47,r,2.4,j?METAL:ORA)})
-    }
-    let a=t*2.1;
-    bandSlice(x,y,-.72+a*(1-b),5.56+a*(1-b),36+46*b,2.45,color(INK,ORA,b));
-    orbitDot(x,y,a*(1-b),36+46*b,5.6);
-    isolate(1-b,()=>dot(x,y,6.7,INK));
-    isolate(b,()=>mark(x,y,28))
- },0);
-
- footer(s,time,p,absoluteFooter(s));if(!quiet)waveRule(delta,0,.58)
-}
 function oxygen(s,time){
  const x0=s.extra,o=numeric(s.v.model.vitals.oxygen);
  let a=(time-x0.o2At/1000),p=x0.lowO2?soft(a,0,.33):1-soft(time-x0.o2Clear/1000,0,.66);
@@ -462,8 +440,8 @@ function altitude(s,t){
  rect(35,480,235,125,BG);
  cutover(k,()=>footSlot(was,0,t,0),()=>footSlot(s.l,0,t,0),0,48,[35,481,233,120])
 }
-StudioParts={titleBar,dial,word,connection,fault};
-const layers={fuel,cool,mission:contract};
+StudioParts={titleBar,dial,word,connection,fault,warning,faultCaption};
+const layers={fuel,mission:contract};
 stage=function instrumentStage(h,t){
  const s=h.current,x=s.extra,v=s.v;
  if(!x||!v.model||s.key==='clock'){original(h,t);return}
