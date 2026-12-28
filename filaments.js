@@ -26,7 +26,13 @@ window.strands=(()=>{
   geom.set(J,a)
   return a
  }
- return function strands(c,w,h,t,swirl,unfold,collapse,cx,cy,r,ui={}){
+ function optics(t,s,v,zoom,ph,x0,y0){
+  const turn=(-.218+.02*sin(t*.33)+.153*x0)*s*(1-v)*(1-.42*zoom)
+  const span=ph?3.52:4.27
+  const tilt=.111+.016*sin(t*.39)+.058*y0+.058*zoom
+  return {turn,span,tilt}
+ }
+ function strands(c,w,h,t,swirl,unfold,collapse,cx,cy,r,ui={}){
   if(collapse>=1)return
   const s=clamp(swirl),v=clamp(unfold),q=clamp(collapse),m=min(w,h),ph=ui.phone??(w<h*1.08),x0=(ui.x??.5)-.5,y0=(ui.y??.5)-.5
   // Rush in on the front edge; at maximum magnification the foreground
@@ -39,9 +45,10 @@ window.strands=(()=>{
   cy-=r*(scale-1)*.095
   r*=scale
   const {C,S:sn,X,Y,PX,PY,H}=prepare(J)
-  const turn=(-.218+.02*sin(t*.33)+.153*x0)*s*(1-v)*(1-.42*zoom),ct=cos(turn),st=sin(turn)
-  const span=ph?3.52:4.27
-  const tilt=.111+.016*sin(t*.39)+.058*y0+.058*zoom
+  const {turn,tilt,span}=optics(t,s,v,zoom,ph,x0,y0),ct=cos(turn),st=sin(turn)
+  const shine=ease(.31,.93,s)*(1-ease(.65,1,zoom))*(1-ease(0,.115,v))
+  const rayX=.351*sin(.61*t-1.1)+.18*x0+.086*zoom
+  const rayY=.287+.036*cos(.38*t)+.068*y0
   const growth=ease(.0,.77,s),opacity=c.globalAlpha*(1-ease(.878,1,q))
   // As the camera skims the disc, its apparent horizon grows beyond both
   // sides of the viewport. Resample that visible arc at screen resolution.
@@ -160,6 +167,27 @@ window.strands=(()=>{
     }
     c.lineWidth=wire*(.92+.23*seed)+.65*hot*v
     c.globalAlpha=opacity*alpha;c.strokeStyle=ink;c.stroke()
+    // The two images of an extended source illuminate the sampled strokes
+    // themselves, picking up the tilt, the asymmetry and the opening motion.
+    if(shine>0&&!front&&k>.52){
+      const outer=far?k:1-(1-k)*1.1
+      const lane=far?.942:.911
+      const core=exp(-(((outer-lane)/.075)**2))
+      const fill=exp(-(((outer-lane)/.20)**2))
+      const strength=shine*(far?1:.87)*(.78*core+.33*fill)
+      const aim=(far?1:-1)*Math.atan2(rayX*b,rayY*a)
+      const index=(.5+aim/PI)*J,j=floor(index)
+      const sx=lerp(X[j],X[j+1],index-j),sy=lerp(Y[j],Y[j+1],index-j)
+      const reach=r*(.56+.27/(1+rayX*rayX*9))*(far?1:.88)
+      if(strength>.01&&sx>-reach&&sx<w+reach&&sy>-reach&&sy<h+reach){
+        const ray=c.createRadialGradient(sx,sy,0,sx,sy,reach)
+        const tint=far?'#e2efff':'#ffd5b6'
+        ray.addColorStop(0,'#fff8eb');ray.addColorStop(.21,tint+'e0')
+        ray.addColorStop(.58,tint+'68');ray.addColorStop(1,tint+'00')
+        c.globalAlpha=opacity*clamp(strength);c.strokeStyle=ray
+        c.lineWidth=wire*(1+.41*core);c.stroke()
+      }
+    }
     if(project&&v<.77){
       // Drifting highlights have inverse speed with radius, as on a real disk.
       const end=(.5+(.47-near*.205)*cos(id))*J,length=(.018+.1*flick)*J
@@ -192,4 +220,6 @@ window.strands=(()=>{
   }
   c.restore()
  }
+ strands.optics=optics
+ return strands
 })()
