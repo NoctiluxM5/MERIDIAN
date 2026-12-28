@@ -4,18 +4,15 @@
 #crew[hidden],#off[hidden]{display:none}
 #stage{--size:min(21vh,17vw,255px);--base:calc(max(14vh,78px) + env(safe-area-inset-bottom))}
 #crew,#off{position:absolute;bottom:var(--base);z-index:8;touch-action:manipulation;-webkit-touch-callout:none}
-#crew{left:0;height:var(--size);text-align:left;justify-content:start;gap:16px;isolation:isolate;transition:opacity .3s;opacity:0}
+#crew{left:0;height:var(--size);text-align:left;justify-content:flex-start;gap:16px;background:transparent;transition:opacity .3s;opacity:0}
 #crew.on{opacity:1}
-#crew:before{content:"";position:absolute;inset:-18% -12% -12% 0;z-index:-1;background:radial-gradient(ellipse at 25% 52%,#080a0cf9 22%,#080a0cda 51%,transparent 74%);pointer-events:none}
-.horizon #crew:before{background:radial-gradient(ellipse at 25% 52%,#fff 22%,#fffe 51%,transparent 74%)}
 #guest{position:relative;width:var(--size);height:100%;transform:translateX(-105%);transition:transform .35s ease-in}
 .on #guest{transform:none;transition:transform .58s cubic-bezier(.18,1.4,.34,1)}
-.portrait{position:absolute;inset:0;background-size:contain;transform-origin:0% 86%;animation:bob 2.6s ease-in-out infinite;pointer-events:none}
+.portrait{position:absolute;inset:0;background-size:contain;pointer-events:none}
 .white{clip-path:inset(0 100% 0 0);transition:clip-path .43s ease}
 .horizon .white{clip-path:inset(0)}
 .dark{clip-path:inset(0);transition:clip-path .43s ease}
 .horizon .dark{clip-path:inset(0 0 0 100%)}
-@keyframes bob{0%,100%{transform:rotate(0)}46%{transform:rotate(-3deg) translateY(-2%)}}
 .tx{display:grid;gap:6px;min-width:165px;opacity:0;transform:translateX(-10px);transition:.2s}
 .on .tx{transform:none;opacity:1;transition:.3s .32s}
 .sender, #jump{display:flex;align-items:center;letter-spacing:.16em;font-size:12px;font-weight:600}
@@ -40,3 +37,17 @@
 #off{z-index:9}
 @media(max-height:540px) and (orientation:landscape){#msg{font-size:19px}#jump{margin-top:2px}#off{bottom:calc(var(--base) + var(--size) - 26px)}}
 @media(prefers-reduced-motion:reduce){#brand.tuning:after{transition:none}}
+/* The page itself is the only backdrop, even during the liquid wipe. */
+#guest,.portrait,.tx,#off{background-color:transparent}
+#guest{flex-shrink:0}
+#crew .portrait{background-position:left bottom}
+@media(prefers-reduced-motion:no-preference){
+ #crew.waving:not([hidden]) .dark{background-image:url(meridia-wave-a1.webp)}
+ #crew.waving:not([hidden]) .white{background-image:url(meridia-wave-a4.webp)}
+}
+@media(max-aspect-ratio:11/10) and (max-height:700px){
+ #stage{--size:min(29vw,11.5svh);--base:calc(60px + env(safe-area-inset-bottom))}
+ #crew .tx{gap:3px}
+ #crew #jump{margin-top:2px}
+ #crew #msg{font-size:19px}
+}

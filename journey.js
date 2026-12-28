@@ -268,10 +268,24 @@ function renew(){clearTimeout(away);away=setTimeout(closeGuest,16500)}
 function labelGuest(){
  const white=root.classList.contains('horizon')
  $('msg').textContent=white?'Horizon online.':'o7, Captain!'
- $('jump').textContent=white?'JUST FLY  ↗':'HORIZON  ↗'
+ $('jump').textContent=white?'JUST FLY  ↗︎':'HORIZON  ↗︎'
+}
+// Keep static portraits until both transparent animations are ready.
+let wavesLoading=false
+function loadWaves(){
+ if(wavesLoading||reduced.matches||typeof Image==="undefined")return
+ wavesLoading=true
+ const load=src=>new Promise((resolve,reject)=>{
+   const image=new Image()
+   image.onload=resolve;image.onerror=reject;image.src=src
+ })
+ Promise.all(["meridia-wave-a1.webp","meridia-wave-a4.webp"].map(load))
+  .then(()=>crew.classList.add("waving"))
+  .catch(()=>{wavesLoading=false})
 }
 function hail(){
  if(guestOpen){closeGuest();return}
+ loadWaves()
  guestOpen=true;badge.setAttribute('aria-expanded','true');labelGuest();crew.hidden=off.hidden=false;crew.offsetWidth;crew.classList.add('on');renew()
 }
 badge.setAttribute('aria-expanded','false')
