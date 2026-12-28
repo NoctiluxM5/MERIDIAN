@@ -20,7 +20,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust}={}){
   const profile=path.join(home,'MERIDIAN Flight Instruments');
   fs.mkdirSync(profile);fs.writeFileSync(path.join(profile,'display.json'),JSON.stringify(saved))
  }
- let stopped=false,port=0;
+ let callbacks;let stopped=false,port=0;
  const handlers=new Map(),argv=value=>Array.isArray(value)?value:cmd(value);
  let menu=[],host,sampler,running=0,total=0,sampling=false;
  const windows=[],fail=[],app=Object.assign(new EventEmitter(),{
@@ -33,7 +33,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust}={}){
   isDestroyed(){return !!this.dead}
   close(){this.destroy()}
   destroy(){this.dead=true;this.emit('closed')}
-  setMenu(){} show(){this.shown=true} focus(){this.focused=true} setBounds(b){this.bounds=b}
+  setBackgroundColor(){} setMenu(){} show(){this.shown=true} focus(){this.focused=true} setBounds(b){this.bounds=b}
   setFullScreen(v){assert.ok(this.bounds);assert.equal(this.opts.fullscreenable,true);this.full=v}
   setAlwaysOnTop(value,level){this.top=value&&level}
   setIgnoreMouseEvents(v){this.clickthrough=v}
@@ -55,7 +55,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust}={}){
   }};
   if(id==='./hardware.cjs')return {HardwareSampler:class{constructor(cb){sampler=cb}start(){sampling=true}stop(){sampling=false}}};
   if(id==='./telemetry/live-service.cjs')return {LiveService:class{
-    constructor(x){assert.equal(x.address,'127.0.0.1:2942')}
+    constructor(x){callbacks=x;assert.equal(x.address,'127.0.0.1:2942')}
     start(){total++;running++;assert.equal(running,1)}
     stop(){running--;assert.equal(running,0)}
   }};
@@ -71,7 +71,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust}={}){
  await flush();
  const windowsActive=()=>windows.filter(w=>!w.dead);
  const item=n=>menu.find(m=>m.label?.startsWith(n));
- return {home,ipcMain,fail,windows:windowsActive,sample:s=>sampler(s),screens:electron.screen,click:s=>{const entry=item(s);assert.ok(entry&&entry.enabled!==false,s);entry.click()},item,
+ return {feed:v=>{callbacks.onFrame(v)},status:v=>callbacks.onStatus({kind:v}),home,ipcMain,fail,windows:windowsActive,sample:s=>sampler(s),screens:electron.screen,click:s=>{const entry=item(s);assert.ok(entry&&entry.enabled!==false,s);entry.click()},item,
   second:async name=>{app.emit('second-instance',{},argv(name));await flush()},
   quit:()=>stopped,panel:(w,...args)=>handlers.get('meridian-setup')({sender:w.webContents,senderFrame:{parent:null}},...args),
   data:()=>({running,sampling,total}),host:()=>host}
@@ -295,3 +295,43 @@ test('settings | open panel tracks mobile disconnect and resume without a second
  assert.equal((await u.panel(w,'read')).paired,true);
  next.ws.close();await wait(()=>!host.active&&changes.length===3);assert.deepEqual(changes,[false,true,false])
 });
+
+const choices=['auto','sc','system','pin','pure'];
+
+const req={language:'en',theme:'dark',desktop:true,mobile:true,target:'auto',steady:false};
+const state=k=>({suite:k==='pin'?'auto':k==='pure'?'system':k,pin:['pure','pin'].includes(k)});
+const fly=k=>['auto','sc'].includes(k),link=k=>fly(k)||k==='pin';
+for(const a of choices)for(const b of choices)test('independent displays | '+a+' / '+b,async t=>{
+ const u=await fixture(t,manual,performance,{saved:{launcherSetup:1,desktop:true,mobile:false,fullMode:'auto'}});
+ const [w,p]=u.windows();const desktop=[],remote=[];
+ w.webContents.send=(k,m)=>desktop.push([k,m]);
+ const first=await u.panel(p,'read');assert.equal(first.independent,false);
+ assert.equal(await u.panel(p,'save',{...req,mode:a,mobileMode:b,independent:true}),'ok');
+ await wait(()=>u.host()?.ticket());
+ const h=u.host(),ws=new WS(h.origin.replace('http:','ws:')+'/display',{origin:h.origin});
+ t.after(()=>ws.terminate());
+ await once(ws,'open');ws.on('message',v=>remote.push(JSON.parse(v)));ws.send(JSON.stringify({digits:h.ticket().digits}));
+ await wait(()=>remote.length>0);
+ const hello=remote[0][1],control=desktop.filter(x=>x[0]==='control').at(-1)[1];
+ for(const [o,k] of [[hello,b],[control,a]])assert.deepEqual({suite:o.suite,pin:o.pin},state(k));
+ assert.equal(u.data().running,Number(link(a)||link(b)));
+ if(u.data().running){u.status('connected');u.feed({source:'live',timestamp:Date.now(),frameSeq:1,context:{game:'IN_GAME',epoch:1},telemetry:{fps:87,serverFps:12}})}
+ u.sample({at:Date.now(),scForeground:true,cpuLoadPct:45});
+ await wait(()=>remote.some(([k])=>k==='hardware'));
+ for(const [out,k] of [[desktop,a],[remote,b]]){
+  assert.equal(out.some(x=>x[0]==='telemetry'),fly(k));
+  const data=out.find(x=>x[0]==='hardware')[1];
+  assert.equal(data.serverFps??null,['pin','auto'].includes(k)?12:null);
+  assert.equal(data.gameFps??null,['pin','auto'].includes(k)?87:null)
+ }
+ const saved=JSON.parse(fs.readFileSync(path.join(u.home,'MERIDIAN Flight Instruments','display.json')));
+ assert.equal(saved.independent,true);assert.equal(saved.mobileMode,b);
+ const next=await fixture(t,manual,performance,{saved});
+ const view=await next.panel(next.windows().find(w=>w.file==='setup.html'),'read');
+ assert.equal(view.mobileMode,b);assert.equal(view.mode,a);assert.equal(view.independent,true);
+ ws.close();await wait(()=>!h.active);assert.equal(u.data().running,Number(link(a)))
+})
+test('reject malformed settings',()=>{
+ const accept=load('./launch-settings.cjs').accepted;
+ for(const v of [{independent:1},{mobileMode:'bogus'},{mobileMode:null},{independent:'false'}])assert.equal(accept({...req,mode:'auto',...v},{rows:[]},'auto'),null)
+})

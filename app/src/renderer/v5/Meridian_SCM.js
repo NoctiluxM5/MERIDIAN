@@ -1,4 +1,4 @@
-// MERIDIAN 1.6.0 | Master modes | SCM
+// MERIDIAN 1.6.1-dev | Master modes | SCM
 'use strict';
 (() => {
   if(typeof MeridianMasterModes==='undefined'){

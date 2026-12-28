@@ -8,8 +8,11 @@ for(const {left,d} of Meridian.letters(2)){
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
  path.setAttribute('transform','translate('+left+' 0)');path.setAttribute('d',d);word.append(path)
 }
+let independent=false,viewPhone=false;
 const copy={
- welcome:['Dashboard setup','启动设置'],settings:['Dashboard settings','仪表设置'],
+ sync:['Sync','同步显示'],split:['Independent','独立显示'],desk:['Desktop','桌面端'],remote:['Mobile','移动端'],
+ deskDemo:['Desktop preview','桌面预览'],phoneDemo:['Mobile mode','移动端模式预览'],
+ welcome:['Setup','启动设置'],settings:['Settings','仪表设置'],
  theme:['Desktop theme','桌面主题'],dark:['Dark','深色'],light:['Horizon Light','浅色 · HORIZON'],chapters:['Preview scenes','预览场景'],sample:['Demo preview','模拟预览'],
  play:['Play','播放'],pause:['Pause','暂停'],mode:['Dashboard mode','仪表模式'],
  display:['Display','输出屏幕'],
@@ -213,7 +216,19 @@ function loginState(value){
  loginLabel()
 }
 function reflect(){
- const paused=['system','pure'].includes(el('mode').value); // @flight-only
+ el('deskLabel').textContent=str('mode');
+ // @flight
+ const cell=el('mobileMode');
+ const on=phoneOnly||alsoMobile;
+ const paused=[...(!phoneOnly?[el('mode').value]:[]),...(on?[independent?cell.value:el('mode').value]:[])].every(k=>['system','pure'].includes(k));
+ document.querySelector('.prefs').classList.toggle('dual',independent);
+ el('split').setAttribute('aria-pressed',String(independent));
+ el('sync').setAttribute('aria-pressed',String(!independent));
+ if(independent)el('deskLabel').textContent=str('desk');
+ el('remote').hidden=!independent;
+ cell.title=cell.selectedOptions[0]?.textContent||'';
+ el('sample').textContent=str(independent?(viewPhone?'phoneDemo':'deskDemo'):'sample');
+ // @endflight
  el('mode').title=el('mode').selectedOptions[0]?.textContent||'';
  el('state').textContent=str(paused?'disabled':s.configured?'saved':'scan'); // @flight-only
  const mobile=el('mobile');
@@ -227,17 +242,25 @@ function language(chinese){
  for(const node of document.querySelectorAll('[data-i]'))node.textContent=str(node.dataset.i);
  const mode=el('mode'),value=mode.value||s.mode;
  mode.replaceChildren(...order.map(k=>new Option(str(k==='sc'?'scOnly':k),k)));
- mode.value=value;modeKey=value;clip=preview.clips[value];rail();
+ mode.value=value;
+ // @flight
+ const cell=el('mobileMode'),remote=cell.value||s.mobileMode||'sc';
+ cell.replaceChildren(...order.map(k=>new Option(str(k==='sc'?'scOnly':k),k)));
+ cell.value=remote;
+ // @endflight
+ modeKey=viewPhone?el('mobileMode').value:value;clip=preview.clips[modeKey];rail();
  el('title').textContent=str(s.first?'welcome':'settings');
  HorizonFace.decorate(el('title'));
  el('action').textContent=str(s.first?'go':s.demo?'live':'save');
- document.title=buildTitle+' · '+el('title').textContent;
+ document.title=buildTitle+' · '+(cn?el('title').textContent:s.first?'Dashboard setup':'Dashboard settings');
  playLabel();fillScreens();reflect();loginLabel();notice()
 }
 async function apply(demo){
  if(waiting||!s)return;
  waiting=true;el('demo').disabled=el('launch').disabled=true;notice('wait');
- const prefs={language:cn?'zh-CN':'en',theme,mode:el('mode').value,target,desktop:!phoneOnly,mobile:el('mobile').checked,steady:el('steady').checked};
+ const prefs={
+  independent,mobileMode:el('mobileMode').value, // @flight-only
+  language:cn?'zh-CN':'en',theme,mode:el('mode').value,target,desktop:!phoneOnly,mobile:el('mobile').checked,steady:el('steady').checked};
  try{
   const login=el('autoStart');
   if(!login.disabled&&login.checked!==(s.loginState==='on'))prefs.autoStart=login.checked;
@@ -261,7 +284,7 @@ async function init(){
  });
  s=await api.read();if(!s?.displays)throw Error('No settings');
  if(pendingPair!==undefined)s.paired=pendingPair;
- target=s.target;phoneOnly=!s.desktop;alsoMobile=s.desktop&&s.mobile;noFlash=s.steady;
+ independent=s.independent===true;viewPhone=independent&&!s.desktop;target=s.target;phoneOnly=!s.desktop;alsoMobile=s.desktop&&s.mobile;noFlash=s.steady;
  loginState(s.loginState);api.onLogin?.(state=>{if(s.loginState!==state)loginState(state)});
  el('autoStart').onchange=()=>{el('startupName').textContent=str('login');notice()};
  el('steady').checked=s.steady;language(s.lang==='zh-CN');
@@ -269,12 +292,23 @@ async function init(){
  el('target').onchange=e=>{
    phoneOnly=e.target.value==='phone';
    if(!phoneOnly)target=e.target.value;
-   fillScreens();reflect();notice()
+   fillScreens();previewOutput(phoneOnly);notice()
  };
- el('mode').onchange=()=>{
-  const next=el('mode').value;
+ function previewOutput(phone){
+  viewPhone=independent&&phone;
+  const next=el(viewPhone?'mobileMode':'mode').value;
   reflect();if(next!==modeKey)go(next,0,'mode',order.indexOf(next)>order.indexOf(modeKey)?1:-1)
  };
+ for(const id of ['mode','mobileMode'].filter(id=>el(id))){
+  el(id).onfocus=el(id).onchange=()=>previewOutput(id==='mobileMode')
+ }
+ // @flight
+ el('split').onclick=()=>{
+   if(!independent&&!phoneOnly)alsoMobile=true;
+   independent=true;previewOutput(phoneOnly)
+ };
+ el('sync').onclick=()=>{independent=false;previewOutput(false)};
+ // @endflight
  el('mobile').onchange=e=>{alsoMobile=e.target.checked;reflect()};
  el('steady').onchange=e=>{noFlash=e.target.checked;paint()};
  el('play').onclick=toggle;

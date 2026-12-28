@@ -79,7 +79,7 @@ test('Setup draws every clock and performance chapter in both themes',()=>{
  const document={getElementById:()=>canvas,createElement:()=>canvas,body:{dataset:{mode:'demo'}}};
  const ctx=vm.createContext({document,window:{},Path2D:class{},performance,console});
  const run=s=>vm.runInContext(s,ctx);
- assert.doesNotMatch(ui('setup.html'),/id="telemetry"/);
+ assert.doesNotMatch(ui('setup.html'),/id="(?:telemetry|split|mobileMode)"/);
  for(const [,f] of ui('setup.html').matchAll(/<script src="([^"]+)"/g)){
   if(f!=='setup.js')vm.runInContext(ui(f),ctx,{filename:f})
  }

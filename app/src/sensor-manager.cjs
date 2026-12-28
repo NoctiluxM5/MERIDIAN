@@ -17,7 +17,7 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout})=>{
  let state='',running=false,owner=0,checking=false;
  function set(value){
   if(state===value)return;
-  state=value;log('1.6.0 sensor '+state);changed()
+  state=value;log('1.6.1-dev sensor '+state);changed()
  }
  // Recheck the report twice without launching a second privileged process.
  function recover(id,n=1){

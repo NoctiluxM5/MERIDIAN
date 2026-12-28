@@ -1,7 +1,7 @@
 @echo off
 setlocal
 chcp 65001 >nul
-echo MERIDIAN 1.6.0  /  Read-only startup check  /  只读启动检查
+echo MERIDIAN 1.6.1-dev  /  Read-only startup check  /  只读启动检查
 echo Keep this output private. It may include your user name and local paths.
 echo 检查结果中可能包含用户名和本地路径，请勿公开粘贴。
 set "MERIDIAN_CHECK_ROOT=%~dp0..\"

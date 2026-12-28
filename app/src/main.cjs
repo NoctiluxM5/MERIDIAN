@@ -39,9 +39,29 @@ let tour=!performanceOnly&&arg(process.argv,'tour');
 const {createRates,frameStatus}=require('./rates.cjs');
 let rateFactory=createRates;
 if(!performanceOnly)rateFactory=require('./flight-rates.cjs').createRates; // @flight-only
-const rates=rateFactory();
-const lockedPerformance=()=>suite==='auto'&&pin&&!demo;
-const mode=()=>performanceOnly?{suite,pin,study,demo,steady}:({suite,pin,study,demo,highlights,tour,fleet,horizon,review:review?.snapshot(),steady,kind:linkKind});
+const rates=rateFactory(),phoneRates=rateFactory();
+const routes=require('./outputs.cjs');
+let lastPhone=null;
+const localRoute=()=>({suite,pin});
+const split=()=>!performanceOnly&&saved.independent===true;
+const mobileKey=()=>routes.valid(saved.mobileMode)?saved.mobileMode:'sc';
+const phoneRoute=()=>split()?routes.unpack(mobileKey()):localRoute();
+const demand=()=>routes.demand(localVisible(),bridge?.active,localRoute(),phoneRoute());
+// @flight
+const statusFor=r=>demo?'demo':routes.flight(r)?linkKind:'idle';
+function statuses(){
+ send('telemetry-status',{kind:statusFor(localRoute())});
+ bridge?.send('status',{kind:statusFor(phoneRoute())})
+}
+// @endflight
+function applyRoutes(){
+ lastPhone=lastSample=null;
+ send('control',{visible:localVisible(),steady});
+ bridge?.send('suite',phoneRoute());
+ statuses() // @flight-only
+}
+
+const mode=()=>performanceOnly?{suite,pin,study,demo,steady}:({...phoneRoute(),study,demo,highlights,tour,fleet,horizon,review:review?.snapshot(),steady,kind:statusFor(phoneRoute())});
 let saved={};
 try{
  const data=JSON.parse(fs.readFileSync(cfgFile,'utf8'));
@@ -61,14 +81,15 @@ function temporary(argv){
 }
 temporary(process.argv);
 const isSystemPage=id=>['clock','performance','cpu','gpu','ram','combined'].includes(id);
+function changeRoute(changes){
+ persist(changes);
+ if(demo)chooseMode(false,windowOnly);
+ applyRoutes();sync()
+}
 function setSuite(value,pinned){
  if(performanceOnly&&value!=='system')return;
- suite=value;pin=pinned;persist({fullMode:suite,fullPin:pin});
- if(demo){chooseMode(false,windowOnly);return}
- if(lockedPerformance()){send('telemetry-status',{kind:'idle'});bridge?.send('status',{kind:'idle'})} // @flight-only
- send('control',{visible:localVisible(),steady});bridge?.send('suite',{suite,pin});
- if(suite==='system'&&link){link.stop();link=null;latest=null;publish('idle')} // @flight-only
- sync();
+ suite=value;pin=pinned;
+ changeRoute({fullMode:suite,fullPin:pin})
 }
 if(typeof saved.target==='string')preferred=saved.target;
 steady=saved.steady===true;desktop=saved.desktop!==false;mobile=saved.mobile===true;
@@ -157,8 +178,8 @@ function send(topic,value){
 // @flight
 function publish(kind){
  linkKind=kind;
- if(kind!=='connected'){latest=null;rates.reset()}
- send('telemetry-status',{kind});bridge?.send('status',{kind});
+ if(kind!=='connected'){latest=null;rates.reset();phoneRates.reset()}
+ statuses();
  if(!['connecting','idle'].includes(kind)&&kind!==lastKind){log('link '+kind);lastKind=kind}
  updateTray()
 }
@@ -178,11 +199,11 @@ function monitorHardware(){
  if(!hardware)return;
  const useClock=(localVisible()&&isSystemPage(scene))||(bridge?.active&&bridge.idle);
  if(!closing&&!review&&useClock&&!study){
-    const full=!demo&&suite!=='sc';
+    const full=!demo&&routes.demand(localVisible()&&isSystemPage(scene),bridge?.active&&bridge.idle,localRoute(),phoneRoute()).sensors;
     hardware.start(full);
     if(full&&process.platform==='win32')sensorManager.ensure()
  }
- else {hardware.stop();if(lastSample){lastSample=null;updateTray()}}
+ else {hardware.stop();lastPhone=null;if(lastSample){lastSample=null;updateTray()}}
 }
 function sync(){
  if(closing)return;
@@ -194,8 +215,8 @@ function sync(){
  }
  // @flight
  review?.visible(!!((localVisible()&&loaded)||bridge?.active));
- if(!needed()||demo||suite==='system'){
-  if(latest)rates.reset();
+ if(!needed()||demo||!demand().link){
+  if(latest){rates.reset();phoneRates.reset()}
   if(link){link.stop();link=null}
   latest=null;
   const state=demo?'demo':'idle';
@@ -219,8 +240,8 @@ function visibility(){
  if(show){
   // @flight
   if(review&&loaded)showReview(review.snapshot());
-  send('telemetry-status',{kind:linkKind});
-  if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
+  send('telemetry-status',{kind:statusFor(localRoute())});
+  if(latest&&!latest.ratesOnly&&routes.flight(localRoute())&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
   // @endflight
   if(lastSample&&Date.now()-lastSample.at<650)send('hardware',lastSample)
  }
@@ -266,8 +287,8 @@ function mobileEvent(reason){
    clearTimeout(closeTimer);
    closeTimer=setTimeout(()=>{if(bridge?.active&&!bridge.ticket()&&alive(pairWindow))pairWindow.close()},2450)
   }
-  if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)bridge.frame(latest); // @flight-only
-  if(lastSample&&Date.now()-lastSample.at<650)bridge.sample(lastSample)
+  if(latest&&!latest.ratesOnly&&routes.flight(phoneRoute())&&!demo&&Date.now()-latest.timestamp<500)bridge.frame(latest); // @flight-only
+  if(lastPhone&&Date.now()-lastPhone.at<650)bridge.sample(lastPhone)
  }
  if(reason==='scene'){monitorHardware();return}
  sync();pushPair()
@@ -376,17 +397,19 @@ function setPhone(value){
 function restartLink(){
  if(link){link.stop();link=null}
  latest=null;
- if(demo||!needed()||suite==='system'){publish(demo?'demo':'idle');return}
+ if(demo||!needed()||!demand().link){publish(demo?'demo':'idle');return}
  publish('idle');
  const {LiveService}=require('./telemetry/live-service.cjs');
  link=new LiveService({
    address:'127.0.0.1:2942',protoDir:path.join(__dirname,'telemetry','proto'),password:secret(),
-   onFrame:sample=>{if(lockedPerformance()){
+   onFrame:sample=>{if(!demand().full){
      const {source,timestamp,context,telemetry}=sample;
      latest={source,timestamp,context:{game:context?.game,epoch:context?.epoch,menuOpen:context?.menuOpen},
        telemetry:{fps:telemetry?.fps,serverFps:telemetry?.serverFps,frameTime:telemetry?.frameTime},ratesOnly:true};return
    }
-   const model=stampBoarding(sample);latest=model;send('telemetry',model);bridge?.frame(model)},
+   const model=stampBoarding(sample);latest=model;
+   if(routes.flight(localRoute()))send('telemetry',model);
+   if(routes.flight(phoneRoute()))bridge?.frame(model)},
    onStatus:s=>publish(s.kind),
    log:{error:msg=>{const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
  });
@@ -455,12 +478,25 @@ function updateTray(){
    if(demo)return labels.status.demo;
    if(performanceOnly)return labels.local;
    // @flight
-   return suite==='system'?(trayLanguage()==='zh-CN'?'性能监控 · 飞行遥测已暂停':'System · flight telemetry paused'):labels.status[linkKind]||labels.check;
+   return !demand().link?(trayLanguage()==='zh-CN'?'性能监控 · 飞行遥测已暂停':'System · flight telemetry paused'):labels.status[linkKind]||labels.check;
    // @endflight
  };
  const where=!desktop?text.desktopOff:target?physical(target).join(' × '):text.window;
  const zh=trayLanguage()==='zh-CN';
- const route=(label,value,lock=false)=>({label,checked:!demo&&suite===value&&pin===lock,type:'radio',click:()=>setSuite(value,lock)});
+ const choicesFor=phone=>{
+  const r=phone?phoneRoute():localRoute();
+  const route=(label,value,lock=false)=>({label,checked:!demo&&r.suite===value&&r.pin===lock,type:'radio',
+   click:()=>phone?changeRoute({mobileMode:routes.key({suite:value,pin:lock})}):setSuite(value,lock)});
+  return [
+    // @flight
+    route(zh?'自动 · 星际公民优先':'Auto · Star Citizen first','auto'),
+    route(zh?'仅星际公民':'Star Citizen only','sc'),
+    // @endflight
+    route(zh?'仅性能 · 自动待机':'System · automatic standby','system'),
+    route(zh?'常驻性能仪表 · 含 SC 服务器帧率':'Performance + SC server FPS','auto',true), // @flight-only
+    route(zh?'仅性能 · 常驻仪表':'System · pin dashboard','system',true),
+  ]
+ };
  const entries=[
   {label:name+'   /   '+text[state]+'   ·   '+where,enabled:false},
   {label:subtitle(text),enabled:false},
@@ -482,19 +518,17 @@ function updateTray(){
   ]},
   {label:zh?'仪表模式':'Dashboard',submenu:[
     // @flight
-    route(zh?'自动 · 星际公民优先':'Auto · Star Citizen first','auto'),
-    route(zh?'仅星际公民':'Star Citizen only','sc'),
+    {label:zh?'独立显示':'Independent displays',type:'checkbox',checked:split(),click:()=>changeRoute({independent:!split()})},
+    {type:'separator'},
     // @endflight
-    route(zh?'仅性能 · 自动待机':'System · automatic standby','system'),
-    route(zh?'常驻性能仪表 · 含 SC 服务器帧率':'Performance + SC server FPS','auto',true), // @flight-only
-    route(zh?'仅性能 · 常驻仪表':'System · pin dashboard','system',true),
+    ...(split()?[{label:zh?'桌面端':'Desktop',submenu:choicesFor(false)},{label:zh?'移动端':'Mobile',submenu:choicesFor(true)}]:choicesFor(false)),
     // @flight
     {type:'separator'},
     {label:zh?'完整演示 · 性能 → 星际公民':'Full demo · System → Star Citizen',click:()=>chooseMode(true,windowOnly,false,false,false,false,false,'full')},
     {label:zh?'循环演示 · 性能':'Loop system demo',click:()=>chooseMode(true,windowOnly,false,false,false,false,false,'system')}
     // @endflight
   ]},
-  ...(!demo&&suite!=='sc'?[{label:(zh?'帧率来源   ·   ':'Frame source   ·   ')+frameStatus(lastSample,zh),enabled:false}]:[]),
+  ...(!demo&&demand().sensors?[{label:(zh?'帧率来源   ·   ':'Frame source   ·   ')+frameStatus(localVisible()&&suite!=='sc'?lastSample:lastPhone,zh),enabled:false}]:[]),
   {label:text.theme,submenu:[themeItem('dark',text.dark),themeItem('light',text.light)]},
   {label:'Language / 语言',submenu:[languageItem('en','English'),languageItem('zh-CN','简体中文')]},
   {type:'separator'},
@@ -602,9 +636,9 @@ function place(force=false){
  w.loadFile(path.join(ui,demo?'demo.html':'index.html'),options).then(()=>{
    if(closing||recovering||w!==win||!alive(w))return;
    loaded=true;
-   send('telemetry-status',{kind:linkKind}); // @flight-only
+   send('telemetry-status',{kind:statusFor(localRoute())}); // @flight-only
    if(lastSample&&Date.now()-lastSample.at<650)send('hardware',lastSample);
-   if(latest&&!latest.ratesOnly&&!lockedPerformance()&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest); // @flight-only
+   if(latest&&!latest.ratesOnly&&routes.flight(localRoute())&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest); // @flight-only
    if(target){
      // On Windows, DWM can inset or enlarge a frameless window. Keep thickFrame off for the native display. Place it on
      // the secondary display in DIPs before entering native fullscreen.
@@ -699,14 +733,12 @@ function savePanel(next,asDemo){
  suite=next.fullMode;pin=next.fullPin;preferred=next.target;steady=next.steady;
  desktop=next.desktop;mobile=next.mobile;
  if(!mobile&&oldMobile)clearPair();
- if(lockedPerformance()){send('telemetry-status',{kind:'idle'});bridge?.send('status',{kind:'idle'})} // @flight-only
  if(reroute){
    chooseMode(asDemo,false,false,false,false,false,false,asDemo?'full':'')
  }else if(desktop){
    win.setBackgroundColor(windowPaper());show()
  }
- if(!reroute&&desktop)send('control',{visible:localVisible(),steady});
- bridge?.send('suite',{suite,pin});bridge?.send('steady',steady);
+ applyRoutes();bridge?.send('steady',steady);
  if(mobile&&(!oldMobile||first||!bridge?.active))pair();
  if(mobile)pushPair();
  sync();updateTray();
@@ -716,7 +748,7 @@ async function panelRequest(event,action,value){
  if(closing||!alive(panel)||event.sender!==panel.webContents||
    !event.senderFrame||event.senderFrame.parent!==null||applying)return 'denied';
  if(action==='read')return {
-   first:firstRun,loginState:autoStart.read(true),lang:defaultLanguage(),theme:desktopTheme(),mode:pin&&suite!=='sc'?(suite==='auto'?'pin':'pure'):suite,
+   independent:split(),mobileMode:mobileKey(),first:firstRun,loginState:autoStart.read(true),lang:defaultLanguage(),theme:desktopTheme(),mode:pin&&suite!=='sc'?(suite==='auto'?'pin':'pure'):suite,
    target:preferred,desktop:desktop||!mobile,mobile,steady,displays:displayOptions(),
    configured:fs.existsSync(secretFile), // @flight-only
    paired:!!bridge?.active,demo
@@ -730,7 +762,7 @@ async function panelRequest(event,action,value){
    try{return (await shell.openPath(path.resolve(root,'..','..','..','Tools')))?'unavailable':'ok'}catch{return 'unavailable'}
  }
  if(action!=='save'&&action!=='demo')return 'denied';
- if(performanceOnly&&!['system','pure'].includes(value?.mode))return 'invalid';
+ if(performanceOnly&&(value?.independent||!['system','pure'].includes(value?.mode)))return 'invalid';
  const next=portable.accepted(value,displayOptions(),preferred);
  if(!next)return 'invalid';
  applying=true;
@@ -818,7 +850,7 @@ else{
     // @flight
     if(playbackStates.has(s?.playback)){lastPlayback=s.playback;sendPlayback()}
     // @endflight
-    if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.0 '+s.diag);
+    if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.1-dev '+s.diag);
     if(s?.viewport&&target){const text=checkViewport(target,s.viewport);if(text&&win.lastViewport!==text){win.lastViewport=text;log(text)}}
     if(s?.error){log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
     if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();if(!review)updateTray()}
@@ -852,14 +884,16 @@ else{
   }
   hardware=new HardwareSampler(s=>{
    if(study||!needed()||!((localVisible()&&isSystemPage(scene))||(bridge?.active&&bridge.idle)))return;
-   s=rates.merge(s,!demo&&suite==='auto'&&link?latest:null);
+   const raw=s;
+   s=rates.merge(raw,!demo&&suite==='auto'&&link?latest:null);
+   lastPhone=phoneRates.merge(raw,!demo&&phoneRoute().suite==='auto'&&link?latest:null);
    if(!demo&&process.platform==='win32'){
     sensorManager.observe(!!s.cpuSensorOk);
-    s={...s,sensorState:sensorManager.state}
+    s={...s,sensorState:sensorManager.state};lastPhone.sensorState=sensorManager.state
    }
    const state=x=>x&&[x.cpuSensorOk,Number.isFinite(x.cpuTempC),Number.isFinite(x.cpuPowerW)].join('/');
    const changed=state(s)!==state(lastSample)||s.canTrace!==lastSample?.canTrace||s.frameSource!==lastSample?.frameSource||s.frameState!==lastSample?.frameState;
-   lastSample=s;if(isSystemPage(scene))send('hardware',s);bridge?.sample(s);
+   lastSample=s;if(isSystemPage(scene))send('hardware',s);bridge?.sample(lastPhone);
    if(changed)updateTray()
   });
   if((manualLaunch||atLogin)&&saved.launcherSetup!==1&&
