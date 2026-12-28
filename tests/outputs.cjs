@@ -49,6 +49,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust,sensors}={})
   screen:Object.assign(new EventEmitter(),{getPrimaryDisplay:()=>primary,getAllDisplays:()=>single?[primary]:[primary,aux]}),dialog:{showErrorBox:(...a)=>fail.push(a)}};
  const shim=id=>{
   if(id==='electron')return electron;
+  if(sensors&&id==='./flight-rates.cjs')return {createRates:()=>load(id).createRates('win32')};
   if(sensors&&id==='./sensor-manager.cjs')return {create:o=>load(id).create({...o,...sensors})};
   if(trust&&id==='./remembered-display.cjs')return {RememberedDisplay:class{
    get saved(){return {address:'127.0.0.1',adapter:trust==='offline'?'Offline':'Loopback',until:Date.now()+60000,
@@ -330,7 +331,8 @@ for(const a of choices)for(const b of choices)test('independent displays | '+a+'
  const next=await fixture(t,manual,performance,{saved});
  const view=await next.panel(next.windows().find(w=>w.file==='setup.html'),'read');
  assert.equal(view.mobileMode,b);assert.equal(view.mode,a);assert.equal(view.independent,true);
- ws.close();await wait(()=>!h.active);assert.equal(u.data().running,Number(link(a)))
+ // active is false during CLOSING, before the close handler recomputes demand.
+ ws.close();await wait(()=>h.peer===null);assert.equal(u.data().running,Number(link(a)))
 })
 test('reject malformed settings',()=>{
  const accept=load('./launch-settings.cjs').accepted;
@@ -376,4 +378,53 @@ test('phone-only live reconnect gets display progress on the same stream, never 
  assert.equal(u.data().total,1);
  again.close();await wait(()=>!host.active);feed('IDLE',null);
  await wait(()=>u.data().running===0)
+});
+
+const live=(fps=80,serverFps=12)=>({
+ source:'live',timestamp:Date.now(),frameSeq:1,context:{game:'IN_GAME',epoch:1},
+ telemetry:{fps,serverFps,frameTime:1000/fps}
+});
+const sample=()=>({at:Date.now(),scForeground:false,focusSerial:4,cpuSensorOk:false});
+const values=(messages,topic)=>messages.filter(([key])=>key===topic).map(([,value])=>value);
+async function connectPhone(t,h,auth){
+ const ws=new WS(h.origin.replace('http:','ws:')+'/display',{origin:h.origin});
+ t.after(()=>ws.terminate());
+ const messages=[];
+ ws.on('message',raw=>messages.push(JSON.parse(raw)));
+ await once(ws,'open');
+ ws.send(JSON.stringify(auth));
+ await wait(()=>messages.length);
+ assert.equal(messages[0][0],'hello');
+ return {ws,messages,hello:messages[0][1]}
+}
+
+for(const [source,native] of [
+ ['RTSS',{frameSource:'RTSS',gameFps:64,frameMs:15.625,lowFps:null}],
+ ['DXGI',{frameSource:'DXGI / D3D9',gameFps:100,frameMs:10,lowFps:72}],
+ ['SC fallback',{}]
+])test('Windows outputs | drop stale SC counters on restore, preserve '+source+' input policy',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.now()});
+ const sensors={check:()=>true,start:()=>assert.fail('unexpected bridge launch')};
+ const u=await fixture(t,manual,performance,{saved:configured,sensors});
+ const [w,p]=u.windows(),out=[];
+ assert.equal(await u.panel(p,'save',{...req,mode:'pin',independent:true,mobileMode:'pure'}),'ok');
+ await wait(()=>u.host()?.ticket());
+ await connectPhone(t,u.host(),{pair:u.host().ticket().key});
+ w.webContents.send=(...msg)=>out.push(msg);
+ u.status('connected');u.feed(live());
+ const raw={...sample(),scForeground:true,gpuLoadPct:73,cpuLoadPct:32,...native};
+ u.sample(raw);
+ const first=values(out,'hardware').at(-1);
+ assert.deepEqual([first.gameFps,first.serverFps,first.serverLow],[native.gameFps??80,12,true]);
+ u.status('waiting_game');
+ const before=values(out,'hardware').length;
+ w.emit('minimize');w.emit('restore');
+ const frames=values(out,'hardware');
+ assert.equal(frames.length,before+1);
+ const s=frames.at(-1);
+ assert.deepEqual([s.serverFps,s.serverLow,s.gpuLoadPct,s.cpuLoadPct],[null,false,73,32]);
+ for(const field of ['frameSource','gameFps','frameMs','lowFps'])assert.equal(s[field],native[field]??null,field);
+ u.status('connected');u.feed(live(125,22));u.sample(raw);
+ const next=values(out,'hardware').at(-1);
+ assert.deepEqual([next.gameFps,next.serverFps,next.serverLow],[native.gameFps??125,22,false])
 });

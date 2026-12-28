@@ -191,9 +191,21 @@ function send(topic,value){
  if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,topic==='control'?{...value,suite,pin,outputPixels:target?.outputPixels,renderQuality:saved.renderQuality||"balanced",theme:desktopTheme()}:value)
 }
 // @flight
+// Reconnect and restore replay recent hardware before the next sampler tick.
+// Remove only SC counters from those snapshots. Keep native presents and sensors.
+function resetCachedRates(meter,s){
+ meter.reset();
+ if(!s||(s.frameSource!=='SC'&&s.serverFps==null))return s;
+ const local=s.frameSource==='SC'?{...s,frameSource:null,gameFps:null,frameMs:null,lowFps:null}:s;
+ return meter.merge(local,null)
+}
 function publish(kind){
  linkKind=kind;
- if(kind!=='connected'){latest=null;rates.reset();phoneRates.reset()}
+ if(kind!=='connected'){
+  latest=null;
+  lastSample=resetCachedRates(rates,lastSample);
+  lastPhone=resetCachedRates(phoneRates,lastPhone)
+ }
  statuses();
  if(!['connecting','idle'].includes(kind)&&kind!==lastKind){log('link '+kind);lastKind=kind}
  updateTray()
@@ -234,11 +246,9 @@ function sync(){
  if(!waiting)stopGrace();
  if(!waiting&&(!needed()||demo||!demand().link)){
   routeDisplay.reset();
-  if(latest){rates.reset();phoneRates.reset()}
   if(link){link.stop();link=null}
-  latest=null;
   const state=demo?'demo':'idle';
-  if(linkKind!==state)publish(state)
+  if(latest||linkKind!==state)publish(state)
  }else if(!link)restartLink();
  // @endflight
  monitorHardware();updateTray()
