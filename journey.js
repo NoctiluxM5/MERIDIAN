@@ -211,6 +211,7 @@ function captions(p){
  const paper=p>.938
  if(root.classList.contains('horizon')!==paper){
    root.classList.toggle('horizon',paper)
+   if(guestOpen)labelGuest()
    theme.content=surfaces[+paper]
  }
 }
@@ -254,3 +255,53 @@ function tick(ms){
 root.classList.add('running')
 resize()
 requestAnimationFrame(tick)
+
+// Secret Frequency
+const badge=$('brand'),crew=$('crew'),off=$('off')
+let down,hold,skip=false,away,seq,guestOpen=false
+function closeGuest(){
+ guestOpen=false;badge.setAttribute('aria-expanded','false');clearTimeout(away);clearTimeout(seq);crew.classList.remove('on');off.hidden=true
+ if(crew.contains(document.activeElement)||off===document.activeElement)badge.focus({preventScroll:true})
+ setTimeout(()=>{if(!guestOpen)crew.hidden=true},380)
+}
+function renew(){clearTimeout(away);away=setTimeout(closeGuest,16500)}
+function labelGuest(){
+ const white=root.classList.contains('horizon')
+ $('msg').textContent=white?'Horizon online.':'o7, Captain!'
+ $('jump').textContent=white?'JUST FLY  ↗':'HORIZON  ↗'
+}
+function hail(){
+ if(guestOpen){closeGuest();return}
+ guestOpen=true;badge.setAttribute('aria-expanded','true');labelGuest();crew.hidden=off.hidden=false;crew.offsetWidth;crew.classList.add('on');renew()
+}
+badge.setAttribute('aria-expanded','false')
+badge.setAttribute('aria-keyshortcuts','M')
+function cancelHold(){down=null;clearTimeout(hold);badge.classList.remove('tuning')}
+badge.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return
+ down=[e.clientX,e.clientY];skip=false;badge.setPointerCapture(e.pointerId);badge.classList.add('tuning')
+ hold=setTimeout(()=>{skip=true;cancelHold();hail()},680)
+})
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])badge.addEventListener(ev,cancelHold)
+badge.addEventListener('pointermove',e=>{
+ if(down && Math.hypot(e.clientX-down[0],e.clientY-down[1])>14){skip=true;cancelHold()}
+})
+window.addEventListener('blur',cancelHold)
+badge.oncontextmenu=e=>e.preventDefault()
+badge.onclick=e=>{if(skip&&(e.detail||e.pointerType)){skip=false;return}closeGuest();go(0)}
+window.addEventListener('keydown',e=>{
+ if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.key.toLowerCase()==='m')hail()
+ if(e.key==='Escape')closeGuest()
+})
+off.onclick=closeGuest
+crew.onclick=()=>{
+ renew();clearTimeout(seq)
+ const white=root.classList.contains('horizon')
+ $('msg').textContent=white?'Lights out!':'Hold tight!'
+ $('jump').textContent='IN TRANSIT'
+ go(white?0:1)
+ seq=setTimeout(labelGuest,3150)
+}
+
+

@@ -15,6 +15,7 @@
 <link rel="preload" href="fonts/Barlow-Medium.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="frequency.css">
 </head>
 <body>
 <main id="stage" aria-label="MERIDIAN flight display" aria-describedby="description">
@@ -64,12 +65,16 @@
     </div>
   </footer>
   <div class="sr" role="status" id="current">Instrument. Simulated flight data. Scroll or select a scene.</div>
+<button id="crew" hidden aria-label="Meridia · Switch flight theme">
+<span id="guest"><span class="portrait dark"></span><span class="portrait white"></span></span>
+<span class="tx"><span class="sender">MERIDIA <i></i><i></i><i></i><i></i><i></i></span><strong id="msg" aria-live="polite">o7, Captain!</strong><small id="jump">HORIZON ↗</small></span></button>
+<button hidden id="off" aria-label="Close transmission">×</button>
 </main>
 <div class="fallback">
   <p>A hands-free second display for Star Citizen.</p>
   <a href="https://github.com/NoctiluxM5/MERIDIAN" rel="noopener noreferrer">MERIDIAN on GitHub</a>
 </div>
 <script src="instruments.js"></script>
-<script type="module" src="journey.js"></script>
+<script type="module" src="journey.js?v=frequency1"></script>
 </body>
 </html>
