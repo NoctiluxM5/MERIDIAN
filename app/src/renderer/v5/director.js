@@ -432,8 +432,11 @@ class AutoDirector {
     const lost=this.stable('prepLost',!prep,now,350);
     this.readyDial=primed||this.readyDial&&!lost&&(nav||!q.state)&&q.state!=='OFF'&&q.state!=='COOLDOWN'
   }
-  const dial= !isPilot?this.home:this.grounded?'park':this.near?'approach':
-    this.readyDial&&!ending?.ok&&this.notice?.id!=='planet'?'calibration':'compass';
+  // Keep tracking the deck while calibration owns the airborne instrument.
+  const calibrating=this.readyDial&&!ending?.ok&&this.notice?.id!=='planet';
+  const dial=!isPilot?this.home:this.grounded?'park':
+    calibrating&&(!this.near||!this.proxBand&&!criticalAlertsBy(dangers))?'calibration':
+    this.near?'approach':'compass';
   if(dial!==this.dial){this.dial=dial;this.dialAt=now}
   const permitsInsert=isPilot&&dial==='compass'&&!this.proxBand&&!this.launchHold&&!criticalAlertsBy(dangers);
   if(!permitsInsert&&this.notice?.id!=='health')this.cancel(now);
