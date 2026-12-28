@@ -1,12 +1,13 @@
+import {systemPass} from './performance.js?v=91966f25f0'
 import {arrangement,surfaces} from './arrangement.js'
 import {createMechanism} from './mechanism.js'
 import {createLimb} from './limb.js'
 import {mix,clamp,ramp,windowAt} from './motion.js'
-import {stars,tunnel} from './transit.js'
+import {stars,tunnel} from './transit.js?v=91966f25f0'
 import {flightLens,releaseEnd} from './ignition.js'
 import {liquid} from './duality.js'
 import {audio} from './sound.js'
-import {stops,position,timeline,tourAt,timeAt,length,sweep} from './flightpath.js'
+import {stops,position,timeline,tourAt,timeAt,length,sweep,screens} from './flightpath.js?v=91966f25f0'
 
 const $=id=>document.getElementById(id)
 const root=document.documentElement,stage=$('stage'),play=$('play')
@@ -20,7 +21,8 @@ document.querySelectorAll('h1,h2').forEach(MeridianDemo.decorate)
 document.querySelectorAll('nav b').forEach(MeridianDemo.indexFigures)
 const mechanism=createMechanism($('parts')),limb=createLimb($('limb'))
 const sky=stars($('dust')),quantum=tunnel($('warp')),sound=audio($('sound'))
-const duality=liquid($('liquid'))
+const duality=liquid($('liquid')),systems=systemPass($('performance'),$('modes'))
+root.style.setProperty('--trip',((screens+1)*100)+(CSS.supports('height:100svh')?'svh':'vh'))
 $('sound').addEventListener('click',()=>requestAnimationFrame(invalidate))
 let w,h,phone,range,safeTop,px=.5,py=.5,x=.5,y=.5,focus=0,held=false,until=0
 let boost=0,travel=0,previous=0,elapsed=0,current=-1,dest=null,playing=false,seconds=0
@@ -51,7 +53,7 @@ function resize(){
 function playback(active){
  playing=active
  play.classList.toggle('playing',active)
- const text=active?'Pause flight':travel>=.995?'Replay flight':'Play flight'
+ const text=active?'Pause flight':travel>=1.895?'Replay flight':'Play flight'
  play.setAttribute('aria-label',text);play.title=text
  invalidate()
 }
@@ -63,7 +65,7 @@ function go(p,after=false){
  interrupt()
  const closeup=p===.182&&travel<.096
  const through=p===.528&&travel<.29||p===.182&&travel>.31&&travel<.683
- const duration=through?3500+2200*clamp((.18-travel)/.18):closeup?3250:880+1960*Math.abs(position(p)-position(travel))
+ const duration=through?3500+2200*clamp((.18-travel)/.18):closeup?3250:750+4430*Math.abs(position(p)-position(travel))
  if(reduced.matches||Math.abs(p-travel)<.0008){
    scrollToProgress(p);travel=p;invalidate()
    if(after){seconds=timeAt(p);playback(true)}
@@ -77,7 +79,7 @@ function toggle(){
    interrupt();scrollToProgress(travel);paused=true
    return
  }
- if(travel>=.995){go(0,true);return}
+ if(travel>=1.895){go(0,true);return}
  dest=null;seconds=timeAt(travel);paused=false;playback(true)
 }
 document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(+el.dataset.go))
@@ -91,7 +93,7 @@ function key(e){
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
    e.preventDefault()
    const here=dest?timeline(dest.to):travel
-   go(e.key==='ArrowRight'?stops.find(s=>s>here+.012)??1:stops.findLast(s=>s<here-.012)??0)
+   go(e.key==='ArrowRight'?stops.find(s=>s>here+.012)??1.9:stops.findLast(s=>s<here-.012)??0)
  }else if(e.key===' '&&!e.target.closest('button,a')){
    e.preventDefault()
    if(!e.repeat)toggle()
@@ -120,7 +122,7 @@ function release(){
 on('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0||e.target.closest('button,a'))return
  interrupt();point(e);held=true
- if(travel>=.75&&travel<=.92){
+ if(travel>=1.65&&travel<=1.82){
    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,p:travel,dragging:false}
    stage.setPointerCapture(e.pointerId)
  }
@@ -155,7 +157,7 @@ function fade(el,a,offset){
 function opening(state){
  const {p,w,h,phone,x,y}=state
  const sky=$('dust')
- sky.style.opacity=.37+.63*ramp(p,0,.125)
+ sky.style.opacity=(.53+.47*ramp(p,0,.125))*(1-.75*ramp(p,.719,.895))*(1-ramp(p,.94,1.02))
  sky.style.transform='translate3d('+((x-.5)*-2.8)+'%,'+((y-.5)*-3.1)+'%,0)'
  if(p>=releaseEnd){$('parts').hidden=true;return}
  const hud=arrangement(w,h,phone)
@@ -175,6 +177,7 @@ function drive(dt,quiet){
    travel=timeline(mix(dest.from,dest.to,eased))
    scrollToProgress(travel)
    if(phase===1){
+     travel=timeline(dest.to)
      if(dest.after){seconds=0;playback(true)}
      dest=null
    }
@@ -191,24 +194,24 @@ function drive(dt,quiet){
  lastPos=dest||playing?position(travel):clamp(scrollY/range)
 }
 function captions(p){
- const head=1-ramp(p,.003,.062),end=ramp(p,.922,.99)
+ const head=1-ramp(p,.003,.062),end=ramp(p,1.822,1.89)
  fade($('intro'),head,phone?0:(head-1)*12)
  const cue=$('explore')
  cue.style.opacity=head;cue.style.visibility=head<.02?'hidden':'visible';cue.inert=head<.35
  fade($('outro'),end,phone?0:(end-1)*22)
- const index=p<.31?0:p<.682?1:2
+ const index=p<.31?0:p<.823?1:p<1.584?2:3
  if(index!==current){
    current=index
    nav.forEach((el,i)=>{if(i===current)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')})
  }
- const hint=p>.977?'Horizon light theme. Replay the flight or download MERIDIAN.':
-   ['Flight instrument. Simulated data.','Quantum travel to Crusader. Scroll to advance.','Duality. Drag horizontally to compare the two themes.'][index]
+ const hint=p>1.877?'Horizon light theme. Replay the flight or download MERIDIAN.':
+   ['Flight instrument. Simulated data.','Quantum travel to Crusader. Scroll to advance.','System performance. Scroll or select CPU, GPU or memory.','Duality. Drag horizontally to compare the two themes.'][index]
  if(hint!==oldHint){$('current').textContent=hint;oldHint=hint}
- stage.classList.toggle('cross',p>.70)
- stage.classList.toggle('comparing',p>=.75&&p<=.92)
- meter.setAttribute('stroke-dashoffset',String(100*(1-p)))
- if(!playing&&((p>=.995)!==(play.title==='Replay flight')))playback(false)
- const paper=p>.938
+ stage.classList.toggle('cross',p>1.60)
+ stage.classList.toggle('comparing',p>=1.65&&p<=1.82)
+ meter.setAttribute('stroke-dashoffset',String(100*(1-position(p))))
+ if(!playing&&((p>=1.895)!==(play.title==='Replay flight')))playback(false)
+ const paper=p>1.838
  if(root.classList.contains('horizon')!==paper){
    root.classList.toggle('horizon',paper)
    if(guestOpen)labelGuest()
@@ -222,7 +225,7 @@ function frame(ms){
  // Stable end frames keep real telemetry animation at 30 Hz. During input
  // the renderer follows the display. Reduced motion sleeps between events.
  const still=!playing&&!dest&&!active&&focus<.002&&ms>stopAt
- if(!dirty&&still&&(quiet||paused||((travel<.002||travel>.991)&&ms-previous<32)))return
+ if(!dirty&&still&&(quiet||paused||((travel<.002||travel>1.891)&&ms-previous<32)))return
  const dt=previous&&ms-previous<750?Math.min(.12,(ms-previous)/1000):1/60
  previous=ms
  const before=travel
@@ -238,7 +241,7 @@ function frame(ms){
  const p=travel,t=elapsed+travel*6
  const state={w,h,phone,p,x:quiet?.5:x,y:quiet?.5:y,focus:quiet?0:focus,t,quiet,boost,dt:paused?0:dt,clock:ms*.001,safeTop}
  state.lens=flightLens(state)
- limb(state);opening(state);quantum(state);duality(state)
+ limb(state);opening(state);quantum(state);systems(state);duality({...state,p:p-.9})
  captions(p)
  sound(boost,windowAt(p,.31,.43,.6,.71),t,paused)
 }
@@ -314,7 +317,7 @@ crew.onclick=()=>{
  const white=root.classList.contains('horizon')
  $('msg').textContent=white?'Lights out!':'Hold tight!'
  $('jump').textContent='IN TRANSIT'
- go(white?0:1)
+ go(white?0:1.9)
  seq=setTimeout(labelGuest,3150)
 }
 

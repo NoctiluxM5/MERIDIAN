@@ -1,4 +1,4 @@
-import {approach,countdown} from './flightpath.js'
+import {approach,countdown} from './flightpath.js?v=91966f25f0'
 import {clamp,mix,ramp,windowAt} from './motion.js'
 import {rimPhase,rimTransfer} from './ignition.js'
 const sample=seed=>{const x=Math.sin(seed*74.4317+119.09)*71317.3711;return x-Math.floor(x)}
@@ -13,7 +13,7 @@ export function stars(c){
    for(const [u,v,z,a] of points){
     g.fillStyle=a>.85?'#ffe2c9':'#e9f1ff'
     g.globalAlpha=(.09+.61*z)*clamp((.82-v)/.22)
-    g.beginPath();g.arc(u*w,v*h,.24+.67*z,0,tau);g.fill()
+    g.beginPath();g.arc(u*w,v*h,.28+.77*z,0,tau);g.fill()
    }
  }
 }
@@ -27,7 +27,7 @@ export function tunnel(c){
  let age=0,prior=24,from=24,stamp=-1000
  return state=>{
    const {w,h,t,dt,p,boost,quiet,phone,lens}=state
-   const opacity=windowAt(p,.228,.309,.677,.714)
+   const opacity=windowAt(p,.228,.309,.696,.748)
    if(opacity<=0){c.style.visibility='hidden';age=0;prior=p>.5?0:24;from=prior;stamp=-1000;return}
    c.style.visibility='visible';c.style.opacity=opacity
    const k=Math.min(1.8,devicePixelRatio,Math.sqrt(2100000/(w*h)))
@@ -36,7 +36,7 @@ export function tunnel(c){
    const {cx:centerX,cy:centerY,size,radius:aperture}=lens
    // The 96 foreground trails lead the eye. More distant particles only
    // accelerate once those trails are visibly off the original dial.
-   const far=ramp(p,.26,.352),near=ramp(p,.287,.372)
+   const far=ramp(p,.26,.352)*(1-ramp(p,.676,.739)),near=ramp(p,.287,.372)*(1-ramp(p,.665,.708))
    const step=countdown(eta,prior)
    if(step){
      stamp=t*1000
@@ -82,7 +82,7 @@ export function tunnel(c){
    if(p>=rimTransfer){
      // Unroll the arrival ring into the actual 96 compass graduations.
      // A 64-tick offset keeps each major tick on a major tick, with no full turn.
-     const join=ramp(p,.654,.691),angle=rimPhase(state)
+     const join=0,angle=rimPhase(state),turn=ramp(p,.653,.695)
      function rim(parts){
        g.save()
        const pitch=tau/96,ratio=187/159
@@ -96,7 +96,18 @@ export function tunnel(c){
          const ink=i<96*travel?'#ff612d':major?'#ffffff':'#bbc1c5'
          g.globalAlpha=mix(i<96*travel||major?1:2/3,1,join)
          g.fillStyle=line?parts.color(ink,line.tint,join):ink
-         g.fillRect(-width*.5,-top,width,height)
+         if(turn===0)g.fillRect(-width*.5,-top,width,height)
+         else{
+           const delta=(i%8)*.0015
+           const tension=ramp(p,.652+delta,.696+delta)
+           const tangential=(.031+tension*.012)*tension
+           const R=mix(top-height,aperture,tension)
+           const a=-tangential/2,b=tangential/2
+           const tip=mix(top,R,tension)
+           g.beginPath();g.moveTo(R*Math.sin(a),-R*Math.cos(a))
+           g.quadraticCurveTo(0,-mix(tip,R,.48),tip*Math.sin(b),-tip*Math.cos(b))
+           g.strokeStyle=g.fillStyle;g.lineWidth=mix(width,Math.max(.6,size*.89),tension);g.stroke()
+         }
          g.rotate(pitch)
        }
        g.restore()

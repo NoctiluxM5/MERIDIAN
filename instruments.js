@@ -832,5 +832,5 @@ function indexFigures(node){
   }
   node.append(svg);node.classList.add('hasFigures')
 }
-window.MeridianDemo=Object.freeze({draw,velocity,brand:Meridian,decorate:HorizonFace.decorate,indexFigures});
+window.MeridianDemo=Object.freeze({display(g,...args){ctx=g;try{return HorizonFace(...args)}finally{ctx=null}},measure:HorizonFace.width,draw,velocity,brand:Meridian,decorate:HorizonFace.decorate,indexFigures});
 })();

@@ -51,3 +51,13 @@
  #crew #jump{margin-top:2px}
  #crew #msg{font-size:19px}
 }
+
+/* Leave the last flight readout visible when Meridia is open on square
+   and folding displays. The normal liquid passage has no layout change. */
+@media(min-aspect-ratio:3/5) and (max-aspect-ratio:11/10){
+  .horizon #stage{--size:min(11svh,26vw);--base:calc(max(48px,7svh) + env(safe-area-inset-bottom))}
+  .horizon #stage:has(#crew.on) #liquid{transform:translateY(-4svh)}
+}
+@media(min-aspect-ratio:3/5) and (max-aspect-ratio:11/10) and (prefers-reduced-motion:no-preference){
+  #liquid{transition:transform .38s ease}
+}
