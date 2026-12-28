@@ -42,8 +42,8 @@
 #guest{flex-shrink:0}
 #crew .portrait{background-position:left bottom}
 @media(prefers-reduced-motion:no-preference){
- #crew.waving:not([hidden]) .dark{background-image:url(meridia-wave-a1.webp)}
- #crew.waving:not([hidden]) .white{background-image:url(meridia-wave-a4.webp)}
+ #crew.waving:not([hidden]) .dark{background-image:url(meridia-wave-a1.webp?v=3)}
+ #crew.waving:not([hidden]) .white{background-image:url(meridia-wave-a4.webp?v=3)}
 }
 @media(max-aspect-ratio:11/10) and (max-height:700px){
  #stage{--size:min(29vw,11.5svh);--base:calc(60px + env(safe-area-inset-bottom))}

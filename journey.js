@@ -279,7 +279,7 @@ function loadWaves(){
    const image=new Image()
    image.onload=resolve;image.onerror=reject;image.src=src
  })
- Promise.all(["meridia-wave-a1.webp","meridia-wave-a4.webp"].map(load))
+ Promise.all(["meridia-wave-a1.webp?v=3","meridia-wave-a4.webp?v=3"].map(load))
   .then(()=>crew.classList.add("waving"))
   .catch(()=>{wavesLoading=false})
 }
