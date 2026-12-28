@@ -10,6 +10,8 @@ for(const {left,d} of Meridian.letters(2)){
 }
 let independent=false,viewPhone=false;
 const copy={
+ quality:['Desktop rendering','桌面渲染'],eco:['Eco','节能'],balanced:['Balanced','均衡'],high:['High','高清'],native:['Native','原生'],
+ inactive:['Mobile only','仅移动端'],physical:['Native pixels','屏幕像素'],
  sync:['Sync','同步显示'],split:['Independent','独立显示'],desk:['Desktop','桌面端'],remote:['Mobile','移动端'],
  deskDemo:['Desktop preview','桌面预览'],phoneDemo:['Mobile mode','移动端模式预览'],
  welcome:['Setup','启动设置'],settings:['Settings','仪表设置'],
@@ -215,7 +217,17 @@ function loginState(value){
  control.checked=value==='on';
  loginLabel()
 }
+const budgets={eco:'2.07 MP · 30 FPS',balanced:'2.56 MP · 60 FPS',high:'4.10 MP · 60 FPS',native:'60 FPS'};
+let quality='balanced';
+function showQuality(){
+ for(const b of el('quality').querySelectorAll('button')){
+  b.disabled=phoneOnly;
+  b.setAttribute('aria-pressed',String(b.dataset.i===quality))
+ }
+ el('budget').textContent=phoneOnly?str('inactive'):(quality==='native'?str('physical')+' · ':'')+'≤ '+budgets[quality]
+}
 function reflect(){
+ showQuality();
  el('deskLabel').textContent=str('mode');
  // @flight
  const cell=el('mobileMode');
@@ -260,7 +272,7 @@ async function apply(demo){
  waiting=true;el('demo').disabled=el('launch').disabled=true;notice('wait');
  const prefs={
   independent,mobileMode:el('mobileMode').value, // @flight-only
-  language:cn?'zh-CN':'en',theme,mode:el('mode').value,target,desktop:!phoneOnly,mobile:el('mobile').checked,steady:el('steady').checked};
+  renderQuality:quality,language:cn?'zh-CN':'en',theme,mode:el('mode').value,target,desktop:!phoneOnly,mobile:el('mobile').checked,steady:el('steady').checked};
  try{
   const login=el('autoStart');
   if(!login.disabled&&login.checked!==(s.loginState==='on'))prefs.autoStart=login.checked;
@@ -284,6 +296,8 @@ async function init(){
  });
  s=await api.read();if(!s?.displays)throw Error('No settings');
  if(pendingPair!==undefined)s.paired=pendingPair;
+ if(Object.hasOwn(budgets,s.renderQuality))quality=s.renderQuality;
+ for(const b of el('quality').querySelectorAll('button'))b.onclick=()=>{quality=b.dataset.i;showQuality()};
  independent=s.independent===true;viewPhone=independent&&!s.desktop;target=s.target;phoneOnly=!s.desktop;alsoMobile=s.desktop&&s.mobile;noFlash=s.steady;
  loginState(s.loginState);api.onLogin?.(state=>{if(s.loginState!==state)loginState(state)});
  el('autoStart').onchange=()=>{el('startupName').textContent=str('login');notice()};

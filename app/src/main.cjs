@@ -6,6 +6,13 @@ const {HardwareSampler}=require('./hardware.cjs');
 const trayLabels=require('./tray-labels.cjs');
 
 const {physical,pick,layout,checkViewport}=require('./displays.cjs');
+const outputs=require('./displays.cjs').outputReader(screen,()=>{
+ if(closing)return;
+ if(target)target=outputs.decorate(target);
+ if(alive(panel))panelSend('meridian-displays',displayOptions());
+ if(!firstRun&&desktop)send('control',{visible:localVisible(),steady});
+ updateTray()
+});
 const {productName,version,edition}=require('../package.json');
 const performanceOnly=edition==='performance';
 const name=productName+' '+version,root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
@@ -48,6 +55,14 @@ const mobileKey=()=>routes.valid(saved.mobileMode)?saved.mobileMode:'sc';
 const phoneRoute=()=>split()?routes.unpack(mobileKey()):localRoute();
 const demand=()=>routes.demand(localVisible(),bridge?.active,localRoute(),phoneRoute());
 // @flight
+const routeDisplay=require('./telemetry/route-display.cjs').routeDisplay();
+let resumeTimer;
+function stopGrace(){clearTimeout(resumeTimer);resumeTimer=null}
+function pauseForPhone(){
+ if(!link||demo||!mobile||bridge?.active||!routes.flight(phoneRoute())||!routeDisplay.active)return false;
+ if(!resumeTimer)resumeTimer=setTimeout(()=>{stopGrace();routeDisplay.reset();sync()},30000);
+ return true
+}
 const statusFor=r=>demo?'demo':routes.flight(r)?linkKind:'idle';
 function statuses(){
  send('telemetry-status',{kind:statusFor(localRoute())});
@@ -173,7 +188,7 @@ function reviewKeyboard(w,e,key){
 function alive(w){return !!w&&!w.isDestroyed()}
 function send(topic,value){
  if(!desktop||((hidden||minimized)&&topic!=='control'))return;
- if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,topic==='control'?{...value,suite,pin,theme:desktopTheme()}:value)
+ if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,topic==='control'?{...value,suite,pin,outputPixels:target?.outputPixels,renderQuality:saved.renderQuality||"balanced",theme:desktopTheme()}:value)
 }
 // @flight
 function publish(kind){
@@ -193,7 +208,7 @@ function secret(){
 function localVisible(){return desktop&&!hidden&&!minimized&&alive(win)}
 function needed(){return !closing&&(localVisible()||!!bridge?.active)}
 const sensorManager=require('./sensor-manager.cjs').create({
-  log,changed:()=>{if(!closing&&tray)updateTray()}
+  log,login:atLogin,needed:()=>!closing&&!demo&&hardware?.full===true&&demand().sensors,changed:()=>{if(!closing&&tray)updateTray()}
 });
 function monitorHardware(){
  if(!hardware)return;
@@ -215,7 +230,10 @@ function sync(){
  }
  // @flight
  review?.visible(!!((localVisible()&&loaded)||bridge?.active));
- if(!needed()||demo||!demand().link){
+ const waiting=(!needed()||!demand().full)&&pauseForPhone();
+ if(!waiting)stopGrace();
+ if(!waiting&&(!needed()||demo||!demand().link)){
+  routeDisplay.reset();
   if(latest){rates.reset();phoneRates.reset()}
   if(link){link.stop();link=null}
   latest=null;
@@ -395,6 +413,7 @@ function setPhone(value){
 }
 // @flight
 function restartLink(){
+ stopGrace();routeDisplay.reset();
  if(link){link.stop();link=null}
  latest=null;
  if(demo||!needed()||!demand().link){publish(demo?'demo':'idle');return}
@@ -402,15 +421,21 @@ function restartLink(){
  const {LiveService}=require('./telemetry/live-service.cjs');
  link=new LiveService({
    address:'127.0.0.1:2942',protoDir:path.join(__dirname,'telemetry','proto'),password:secret(),
-   onFrame:sample=>{if(!demand().full){
+   onFrame:sample=>{
+   if(resumeTimer&&!demand().full){
+    routeDisplay.stamp(sample);
+    if(!routeDisplay.active){stopGrace();sync()}
+    if(!demand().link)return
+   }
+   if(!demand().full){
      const {source,timestamp,context,telemetry}=sample;
      latest={source,timestamp,context:{game:context?.game,epoch:context?.epoch,menuOpen:context?.menuOpen},
        telemetry:{fps:telemetry?.fps,serverFps:telemetry?.serverFps,frameTime:telemetry?.frameTime},ratesOnly:true};return
    }
-   const model=stampBoarding(sample);latest=model;
+   const model=routeDisplay.stamp(stampBoarding(sample));latest=model;
    if(routes.flight(localRoute()))send('telemetry',model);
    if(routes.flight(phoneRoute()))bridge?.frame(model)},
-   onStatus:s=>publish(s.kind),
+   onStatus:s=>{if(s.kind!=='connected')routeDisplay.reset();publish(s.kind)},
    log:{error:msg=>{const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
  });
  link.start()
@@ -460,6 +485,19 @@ function startupMenu(zh){
      updateTray()
    }}
 }
+function cpuMenu(zh,text){
+ if(demo||process.platform!=='win32')return [{label:lastSample.cpuSensorOk?
+  (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
+  text.cpuUnavailable,enabled:false}];
+ const complete=lastSample.cpuTempC>0&&lastSample.cpuPowerW>0;
+ const reason=sensorManager.message(trayLanguage());
+ const retry=sensorManager.canRetry&&(!complete||!!reason);
+ const status=reason||(complete?text.cpuConnected:
+  lastSample.cpuTempC>0||lastSample.cpuPowerW>0?text.cpuPartial:(zh?'CPU · 暂无读数':'CPU · No readings'));
+ const action=['busy','shared'].includes(sensorManager.state)?(zh?' · 重新检测…':' · Check again…'):(zh?' · 重启 SensorBridge…':' · Restart SensorBridge…');
+ return [{label:retry?status+action:status,
+  enabled:retry,click:()=>sensorManager.retry()}]
+}
 function updateTray(){
  if(!tray||closing)return;
  if(firstRun){
@@ -469,7 +507,7 @@ function updateTray(){
   return
  }
  const primary=screen.getPrimaryDisplay();
- const opts=screen.getAllDisplays().filter(d=>d.id!==primary.id);
+ const opts=outputs.all().filter(d=>d.id!==primary.id);
  const text=trayLabels[trayLanguage()];
  const active=needed(),idle=localVisible()?scene==='clock':bridge?.idle;
  const state=!active?'paused':demo?'demo':idle?'standby':'live';
@@ -545,10 +583,7 @@ function updateTray(){
   {label:text.highlights,click:()=>chooseMode(true,windowOnly,true)},
   // @endflight
   {label:demo?text.returnLive:performanceOnly?text.systemDemo:text.play,click:()=>chooseMode(!demo,demo?false:windowOnly)},
-  ...(lastSample?[{label:lastSample.cpuSensorOk?
-    (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
-    sensorManager.message(trayLanguage())||text.cpuUnavailable,enabled:false}]:[]),
-  ...(sensorManager.canRetry?[{label:zh?'重试 CPU 传感器…':'Retry CPU sensors…',click:()=>sensorManager.retry()}]:[]),
+  ...((lastSample&&(demo||demand().sensors))?cpuMenu(zh,text):[]),
   {label:text.log,click:()=>shell.openPath(profile)},
   {type:'separator'},
   {label:text.quit,click:()=>app.quit()}
@@ -588,7 +623,7 @@ function webPreferences(preload){
 function place(force=false){
  if(closing||!desktop)return;
  const primary=screen.getPrimaryDisplay();
- const next=pick(screen.getAllDisplays(),primary,windowOnly?'window':preferred);
+ const next=pick(outputs.all(),primary,windowOnly?'window':preferred);
  const bounds=layout(next,primary);
  const signature=JSON.stringify([demo,next?.id,primary.id,bounds,next?.scaleFactor]);
  if(!force&&layoutSig===signature&&alive(win)){if(!hidden&&!minimized&&!win.isVisible())win.showInactive();updateTray();return}
@@ -658,7 +693,7 @@ function place(force=false){
 // launches keep using the previous dispatch rules.
 const portable=require('./launch-settings.cjs');
 let panel=null,firstRun=false,applying=false;
-const displayOptions=()=>portable.screens(screen.getAllDisplays(),screen.getPrimaryDisplay());
+const displayOptions=()=>portable.screens(outputs.all(),screen.getPrimaryDisplay());
 function defaultLanguage(){
  if(saved.trayLanguage==='zh-CN'||saved.trayLanguage==='en')return trayLanguage();
  return firstRun&&/^zh/i.test(app.getLocale?.()||'')?'zh-CN':'en'
@@ -748,7 +783,7 @@ async function panelRequest(event,action,value){
  if(closing||!alive(panel)||event.sender!==panel.webContents||
    !event.senderFrame||event.senderFrame.parent!==null||applying)return 'denied';
  if(action==='read')return {
-   independent:split(),mobileMode:mobileKey(),first:firstRun,loginState:autoStart.read(true),lang:defaultLanguage(),theme:desktopTheme(),mode:pin&&suite!=='sc'?(suite==='auto'?'pin':'pure'):suite,
+   renderQuality:saved.renderQuality||'balanced',independent:split(),mobileMode:mobileKey(),first:firstRun,loginState:autoStart.read(true),lang:defaultLanguage(),theme:desktopTheme(),mode:pin&&suite!=='sc'?(suite==='auto'?'pin':'pure'):suite,
    target:preferred,desktop:desktop||!mobile,mobile,steady,displays:displayOptions(),
    configured:fs.existsSync(secretFile), // @flight-only
    paired:!!bridge?.active,demo
@@ -824,6 +859,7 @@ function handleSecond(args){
 if(!app.requestSingleInstanceLock())app.quit();
 else{
  app.on('second-instance',(_e,args)=>{app.whenReady().then(()=>handleSecond(args))});
+ app.on('before-quit',stopGrace); // @flight-only
  app.on('before-quit',()=>{closing=true;review?.close();clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
  app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
  app.whenReady().then(()=>{
@@ -851,6 +887,10 @@ else{
     if(playbackStates.has(s?.playback)){lastPlayback=s.playback;sendPlayback()}
     // @endflight
     if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.1-dev '+s.diag);
+    if(s?.renderSize&&Array.isArray(s.renderSize)&&s.renderSize.length===4&&s.renderSize.every(v=>Number.isSafeInteger(v)&&v>0&&v<=65536)){
+     const [w,h,x,y]=s.renderSize;
+     log('desktop / output '+(target?physical(target).join('x'):'window')+' / logical '+w+'x'+h+' / render '+x+'x'+y)
+    }
     if(s?.viewport&&target){const text=checkViewport(target,s.viewport);if(text&&win.lastViewport!==text){win.lastViewport=text;log(text)}}
     if(s?.error){log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
     if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();if(!review)updateTray()}
@@ -874,8 +914,10 @@ else{
   const icon=nativeImage.createFromPath(path.join(root,'assets','icon.png'));
   tray=new Tray(icon.isEmpty()?nativeImage.createFromPath(path.join(root,'assets','icon.ico')):icon.resize({width:32,height:32}));
   tray.on('click',()=>firstRun?ensurePanel():show());
+  outputs.scan();
   for(const ev of ['display-added','display-removed','display-metrics-changed']){
    screen.on(ev,()=>{
+     outputs.scan();
      if(alive(panel))panelSend('meridian-displays',displayOptions());
      if(firstRun||!desktop)return;
      if(target&&(screen.getPrimaryDisplay().id===target.id||!screen.getAllDisplays().some(d=>d.id===target.id)))win?.hide();
@@ -888,7 +930,7 @@ else{
    s=rates.merge(raw,!demo&&suite==='auto'&&link?latest:null);
    lastPhone=phoneRates.merge(raw,!demo&&phoneRoute().suite==='auto'&&link?latest:null);
    if(!demo&&process.platform==='win32'){
-    sensorManager.observe(!!s.cpuSensorOk);
+    sensorManager.observe(s.cpuSensorOk&&(s.cpuTempC>0||s.cpuPowerW>0),s.at-(s.cpuSensorAgeMs||0),!(s.cpuTempC>0&&s.cpuPowerW>0));
     s={...s,sensorState:sensorManager.state};lastPhone.sensorState=sensorManager.state
    }
    const state=x=>x&&[x.cpuSensorOk,Number.isFinite(x.cpuTempC),Number.isFinite(x.cpuPowerW)].join('/');

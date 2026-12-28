@@ -315,7 +315,7 @@ function quad(s,t){
 }
 function routeBar(s,done,t){
  const r=s.v.transit,q=s.v.model.quantum;
- const p=done?1:r?.first>0&&finite(q.remainingM)?cl(1-q.remainingM/r.first):null;
+ const p=done?1:routeAmount(s);
  const y=H-91;
  if(done)label('ROUTE COMPLETE',LEFT,y,INK,'left',26,2.4);
  else{
@@ -323,7 +323,7 @@ function routeBar(s,done,t){
   const value=!finite(q.remainingM)?'--':q.remainingM<1000?round(q.remainingM)+' m':round(q.remainingM/1000).toLocaleString('en-US')+' km';
   type(value,LEFT+193,y+2,44,INK,'left',-.5,500,'B',W-2*LEFT-407)
  }
- if(p==null)return;
+ if(p==null)return unknownRoute(LEFT,H-51,RIGHT-LEFT,t);
  if(!done&&qtTrack(s,t,p,LEFT,RIGHT,H-58,H-18,y+2,min(1.22,W/960)))return;
  val(done?100:min(99,floor(p*100)),RIGHT,y-37,44,'%','right');
  rail(LEFT,H-49,RIGHT-LEFT,p,4,SIGNAL,0);

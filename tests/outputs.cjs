@@ -14,7 +14,7 @@ async function wait(check){
  for(let i=0;i<150;i++){if(check())return;await new Promise(ok=>setTimeout(ok,10))}
  assert.ok(check(),'timeout waiting for local event')
 }
-async function fixture(t,name,clock=performance,{saved,single,trust}={}){
+async function fixture(t,name,clock=performance,{saved,single,trust,sensors}={}){
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'meridian-test-'));
  if(saved){
   const profile=path.join(home,'MERIDIAN Flight Instruments');
@@ -49,6 +49,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust}={}){
   screen:Object.assign(new EventEmitter(),{getPrimaryDisplay:()=>primary,getAllDisplays:()=>single?[primary]:[primary,aux]}),dialog:{showErrorBox:(...a)=>fail.push(a)}};
  const shim=id=>{
   if(id==='electron')return electron;
+  if(sensors&&id==='./sensor-manager.cjs')return {create:o=>load(id).create({...o,...sensors})};
   if(trust&&id==='./remembered-display.cjs')return {RememberedDisplay:class{
    get saved(){return {address:'127.0.0.1',adapter:trust==='offline'?'Offline':'Loopback',until:Date.now()+60000,
      get port(){return trust==='moved'?1:port}}}
@@ -67,7 +68,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust}={}){
   return load(id)
  };
  t.after(()=>{app.emit('before-quit');fs.rmSync(home,{recursive:true,force:true});assert.equal(sampling,false);assert.equal(running,0);assert.ok(!host?.listening);assert.deepEqual(fail,[])});
- new Function('require','process','__dirname','performance',fs.readFileSync(source,'utf8'))(shim,{argv:argv(name)},path.dirname(source),clock);
+ new Function('require','process','__dirname','performance',fs.readFileSync(source,'utf8'))(shim,{argv:argv(name),platform:sensors?"win32":undefined},path.dirname(source),clock);
  await flush();
  const windowsActive=()=>windows.filter(w=>!w.dead);
  const item=n=>menu.find(m=>m.label?.startsWith(n));
@@ -335,3 +336,44 @@ test('reject malformed settings',()=>{
  const accept=load('./launch-settings.cjs').accepted;
  for(const v of [{independent:1},{mobileMode:'bogus'},{mobileMode:null},{independent:'false'}])assert.equal(accept({...req,mode:'auto',...v},{rows:[]},'auto'),null)
 })
+
+test('Windows tray restarts an owned silent bridge, ignores double clicks and returns to connected',async t=>{
+ const timers=[],procs=[];
+ const sensors={check:()=>false,delay(fn){timers.push(fn);return {}},start(){
+  const child=Object.assign(new EventEmitter(),{unref(){},requests:0,restart(){this.requests++}});
+  procs.push(child);return child
+ }};
+ const u=await fixture(t,'Start-Live',performance,{sensors});
+ u.sample({at:Date.now(),cpuSensorOk:true,cpuPowerW:null,cpuTempC:null});
+ while(timers.length)timers.shift()();
+ const item=u.item('CPU · No valid readings');assert.equal(item.enabled,true);
+ item.click();item.click();assert.equal(procs[0].requests,1);
+ assert.equal(u.item('CPU · Restarting').enabled,false);
+ procs[0].emit('exit',7);while(timers.length)timers.shift()();
+ assert.equal(procs.length,2);
+ u.sample({at:Date.now(),cpuSensorOk:true,cpuPowerW:65,cpuTempC:41});
+ assert.match(u.item('CPU sensor').label,/Connected/);
+ assert.equal(u.item('CPU sensor').enabled,false)
+});
+test('phone-only live reconnect gets display progress on the same stream, never a synthetic start',async t=>{
+ const u=await fixture(t,'Start-Mobile');await wait(()=>u.host()?.ticket());
+ const host=u.host();
+ async function open(auth){
+  const ws=new WS(host.origin.replace('http:','ws:')+'/display',{origin:host.origin});
+  t.after(()=>ws.terminate());await once(ws,'open');ws.send(JSON.stringify(auth));
+  const [raw]=await once(ws,'message');return [ws,JSON.parse(raw)[1].key]
+ }
+ const [phone,key]=await open({pair:host.ticket().key});
+ const feed=(state,remainingM)=>u.feed({source:'live',flags:{hasVehicle:true},context:{game:'IN_GAME',session:1,epoch:1},ship:{name:'400i'},quantum:{dest:'microTech',state,remainingM}});
+ u.status('connected');feed('ALIGNING',10000);feed('TRAVELING',10000);
+ phone.close();await wait(()=>!host.active);
+ assert.equal(u.data().running,1);
+ feed('TRAVELING',7000);
+ const [again]=await open({resume:key});
+ const message=once(again,'message');feed('TRAVELING',2500);
+ const [op,model]=JSON.parse((await message)[0]);assert.equal(op,'telemetry');
+ assert.equal(model.routeFraction,.75);assert.equal(model.quantum.remainingM,2500);
+ assert.equal(u.data().total,1);
+ again.close();await wait(()=>!host.active);feed('IDLE',null);
+ await wait(()=>u.data().running===0)
+});

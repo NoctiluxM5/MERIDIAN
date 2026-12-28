@@ -69,8 +69,7 @@ function draw(){
  if(reel&&!reel.cue)return;
  if(reel?.cue.held&&reel.rendered===reel.revision&&ms-frameAt<140)return;
  const resting=!startedInClock&&engine.active==='clock'&&!systemMoving&&ms-engine.started>1000&&!showcase;
- const interval=resting?1000/30:1000/60;
- if(ms-frameAt<interval-1.1)return;
+ if(!DesktopQuality.due(ms,resting))return;
  frameAt=ms;timebase??=ms;
  try{
    localClock();
@@ -137,7 +136,7 @@ if(mon){
  };
  window.addEventListener('resize',inspect);inspect();
  mon.onHardware(s=>{sampleHardware(s);if(!showcase)SystemDisplay.sample(s)});
- mon.onControl(e=>{SystemDisplay.config(e);if(e.theme)DisplayTheme.set(e.theme);if(reel&&e.review)reel.accept(e.review,performance.now());visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
+ mon.onControl(e=>{DesktopQuality.configure(e.renderQuality,e.outputPixels);SystemDisplay.config(e);if(e.theme)DisplayTheme.set(e.theme);if(reel&&e.review)reel.accept(e.review,performance.now());visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);
   mon.onTelemetry(modelEvent)

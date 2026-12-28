@@ -218,14 +218,15 @@ function specialFooter(s,l,t){
    prepReadings(s)
  }else if(l.tunnel||l.complete){
    const r=s.v.transit,q=s.v.model.quantum;
-   const p=l.complete?1:r?.first>0&&finite(q.remainingM)?cl(1-q.remainingM/r.first):null;
+   const p=l.complete?1:routeAmount(s);
    if(l.complete)label('ROUTE COMPLETE',50,523,INK,'left',25,2.3);
    else{
     label('REMAINING',50,522,DIM,'left',25,2.35);
     const value=!finite(q.remainingM)?'--':q.remainingM<1000?round(q.remainingM)+' m':round(q.remainingM/1000).toLocaleString('en-US')+' km';
     type(value,248,525,37,INK,'left',-.45,500,'B',485);
    }
-   if(p!==null){
+   if(p===null)unknownRoute(50,575,860,t);
+   else{
     if(!l.complete&&qtTrack(s,t,p,50,910,562,608,525))return;
     type((l.complete?100:min(99,floor(p*100)))+'%',910,525,43,INK,'right',.3,500);
     progressLine(50,575,860,p,SIGNAL);dot(50,577,6,SIGNAL);dot(910,577,6,l.complete?SIGNAL:MID);

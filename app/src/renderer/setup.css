@@ -243,3 +243,22 @@ html[data-theme=light] .hasHorizonTitle .horizonHeading{
  .routing .tabs{grid-template-columns:repeat(2,1fr)}
  .routing .tabs button{font-size:12px}
 }
+
+.art{min-height:0}
+#quality{flex:none;margin-top:clamp(8px,2vh,20px);font-size:var(--small)}
+.qHead{display:flex;align-items:center;justify-content:space-between;color:var(--sub)}
+#budget{font-variant-numeric:tabular-nums;letter-spacing:.04em;font-size:12px}
+.qModes{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.qModes button{justify-content:center;color:var(--sub);padding:8px 0;position:relative}
+.qModes button[aria-pressed=true],.qModes button:hover{color:var(--ink)}
+.qModes button:after{content:'';position:absolute;inset:auto 0 -1px;height:2px;background:var(--accent);transform:scaleX(0)}
+.qModes button[aria-pressed=true]:after{transform:scaleX(1)}
+.qModes:has(:disabled){opacity:.45}
+@media(prefers-reduced-motion:no-preference){.qModes button:after{transition:transform .18s ease}}
+@media(max-width:800px),(max-height:520px){
+ #quality{font-size:12px;margin-top:6px}
+ #budget{font-size:11px;letter-spacing:0}
+ .qModes button{font-size:12px;padding:5px 0}
+ .art .glass{min-height:114px}
+}
+@media(min-width:597px){main{min-height:0;flex:1 1 0;grid-template-rows:minmax(0,1fr)}body{height:100vh}.glass{flex:1 1 0;max-height:min(39vw,470px)}}
