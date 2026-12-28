@@ -1,4 +1,4 @@
-[简体中文](README.md)　·　[Download stable](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)　·　[Setup guide](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.en.md)　·　[Contribute](CONTRIBUTING.md)
+[简体中文](README.md)　·　[Download stable](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)　·　[Setup guide](docs/INSTRUMENTS.en.md)　·　[Contribute](CONTRIBUTING.md)
 
 # MERIDIAN　·　1.6
 
@@ -12,9 +12,17 @@ How long until you drop out of quantum? How much ground clearance do you have? W
 
 MERIDIAN is a read-only second display for Star Citizen. There are no buttons on the flight display, no keys to bind and no pages to flip through. Game telemetry tells MERIDIAN when to bring a reading into view and when to give you back your flight instruments.
 
-[▶ 1.6 trailer (Dev Only) ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[Connect a phone ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
+[▶ 1.6 trailer ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[▶ 1.6 walkthrough ↗](https://www.youtube.com/watch?v=T4w896d3gvw)<br>
+[1.2 setup guide ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[Run from source](#run-from-source)
 
-> **Linux source preview · hardware testing pending**　This branch includes the latest 1.6 resupply and alert fixes. Linux support is separate from the Windows 1.6.0 release. [Linux test checklist](#linux-test-checklist) · [Stable Windows downloads](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=kwl0AwXuBJo"><img src="docs/meridian-1.6-youtube.jpg" width="640" alt="Watch the MERIDIAN 1.6 trailer. An orange chip bears the twin peaks of MERIDIAN."></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 trailer</a></strong> · YouTube · 0:46 · 4K60
+</p>
+
+> **Linux source preview · 1.6.1-dev**　Desktop and mobile can now use different modes. [Linux test checklist](#linux-test-checklist) · In-game testing on Linux is still pending.
+
+> **Windows x64 · 1.6.0**　[Flight + PC monitoring](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-1.6.0-LIVE-win-x64.zip)　·　[PC monitoring only](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip)　·　[Release notes](docs/releases/1.6.0.md)
 
 ## Take your seat
 
@@ -46,7 +54,7 @@ During calibration, see how far you can go on the fuel in your tank. Once the ju
 
 </details>
 
-**Offline preview** — Extract the dev source and open [launch/Quantum.html](launch/Quantum.html) in a browser for a simulated M80 flight. No game connection is required. Press Space to pause or resume, `F` to toggle 4× speed, `→` to skip five seconds, `T` to switch themes and `R` to replay.
+**Offline preview** — Extract the source and open [launch/Quantum.html](launch/Quantum.html) in a browser for a simulated M80 flight. No game connection is required. Press Space to pause or resume, `F` to toggle 4× speed, `→` to skip five seconds, `T` to switch themes and `R` to replay.
 
 ## A warning you can read at a glance
 
@@ -60,15 +68,30 @@ Fly low and a pull-up warning appears along the top edge, leaving radar altitude
 
 Scan a QR code on a phone or tablet, or enter the address and six-digit pairing code in a browser. You can remember a personal device for 30 days. **Traffic is unencrypted. Use a trusted private network.**
 
+**MERIDIAN 1.2 setup guide**　[01:54 PC setup](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 Second monitor](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 Phone and tablet](https://youtu.be/BMVQTmeN3sg?t=150)
+
 ## What was that stutter?
 
 <p align="center"><img src="docs/preview-16/perf.webp" width="510" alt="The frame time graph gives way to a GPU load view and returns to the overview"></p>
 
 The FPS counter has already recovered. The spike is still on the frame time graph. Read it alongside 1% lows, CPU and GPU load, and memory usage. Keep performance in view all the time or switch automatically to flight instruments when you enter Star Citizen.
 
-Two editions are planned for 1.6. **MERIDIAN** combines flight instruments and PC monitoring. **MERIDIAN Performance** focuses on PC monitoring. Both include the standby clock.
+There are two editions of 1.6. **MERIDIAN** combines flight instruments and PC monitoring. **MERIDIAN Performance** focuses on PC monitoring. Both include the standby clock.
 
 Choose a screen and theme in the English or Chinese setup window, then scrub through the timeline to preview each scene. Double-click `MERIDIAN.exe` in the top folder to open or focus settings. Closing settings leaves active displays running. Windows sign-in restores saved displays without opening settings or a pairing window. To pair again, enable the phone in settings and save.
+
+## From setup to touchdown
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=T4w896d3gvw"><img src="docs/meridian-1.6-walkthrough.jpg" width="640" alt="Watch the MERIDIAN 1.6 walkthrough with the Origin 400i and the Orison sunset display"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=T4w896d3gvw">▶ MERIDIAN 1.6 full walkthrough</a></strong><br>
+  YouTube · 11:01 · 4K60 · English CC
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/T4w896d3gvw?t=40">00:40 Pairing</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=288">04:48 Quantum fuel</a><br>
+  <a href="https://youtu.be/T4w896d3gvw?t=447">07:27 Shields</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=586">09:46 Landing</a>
+</p>
 
 ## Run from source
 
@@ -81,7 +104,7 @@ npm test
 npm run demo
 ```
 
-On Windows, `npm start` opens settings and restores configured displays. The source app shares local preferences with the portable build. See the [Windows launcher](launch/LauncherSource) and [frame reader](app/tools/frames). The stable ZIP builder is disabled for this development version.
+On Windows, `npm start` opens settings and restores configured displays. The source app shares local preferences with the portable build. See the [Windows launcher](launch/LauncherSource) and [frame reader](app/tools/frames). See [Build and verification](docs/RELEASE.en.md) for Windows packaging.
 
 ## Linux · source preview
 
@@ -100,6 +123,7 @@ Launching without arguments opens setup. Choose **Save & demo** to preview witho
 
 - Start with the standard Electron sandbox enabled. Check setup, **Save & demo**, second-screen placement and whether the saved display returns on relaunch.
 - Enable telemetry in the game. Check that the Wine profile is found automatically, then quit and restart the game with MERIDIAN still running. Confirm that live readings resume without re-entering credentials.
+- Choose **Independent**, set the desktop to **System monitor with standby clock** and the phone to **Performance + SC server FPS**. Disconnect and resume the phone. Check that an old server warning does not appear before fresh telemetry arrives.
 - Check NVIDIA readings against `nvidia-smi`, and look for the game’s own FPS in flight. If convenient, try refuelling with the service menu open and drinking water on foot.
 
 For any issue, please note the tested commit, desktop session, Wine version and what you expected to see. Please leave out personal paths, credentials, pairing codes and raw telemetry.

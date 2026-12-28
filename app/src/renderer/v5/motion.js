@@ -346,6 +346,14 @@ class Motion {
         !face.current.horizon&&!face.current.brief.risk&&now-face.time<250){
        this.previous={...face.current,alignSource:face.time}
      }
+     // Retain the actual instrument, including its gear pose, for the short handoff.
+     const deck=id=>['approach','lift','gear','go','depart'].includes(id);
+     if(face&&now-face.time<250&&face.current.v.home==='pilot'&&v.home==='pilot'&&
+        !face.current.overlay&&!face.current.horizon&&!face.current.v.stale&&
+        (key==='align'&&deck(face.current.extra.layer?.id)||
+         this.active==='align'&&deck(this.cues.instrument.layer(now)?.id))){
+       this.previous={...face.current,deckSource:face.time};duration=350
+     }
      if(prior){
        this.previous=prior;
        duration={load:1140,direct:210,blend:395,pulse:820,fire:840}[prior.transfer]

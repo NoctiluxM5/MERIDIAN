@@ -11,6 +11,10 @@ function screens(all,primary){
 function accepted(opts,available,previous){
  if(!opts||typeof opts!=='object'||Array.isArray(opts))return null;
  const {language,theme,mode,target,desktop,mobile,steady}=opts;
+ const {independent=false,mobileMode='sc'}=opts;
+ if(typeof independent!=='boolean'||!require('./outputs.cjs').valid(mobileMode))return null;
+ const {renderQuality='balanced'}=opts;
+ if(!['eco','balanced','high','native'].includes(renderQuality))return null;
  const changeLogin=Object.hasOwn(opts,'autoStart');
  if(changeLogin&&typeof opts.autoStart!=='boolean')return null;
  if(!['en','zh-CN'].includes(language)||!['dark','light'].includes(theme)||
@@ -18,7 +22,7 @@ function accepted(opts,available,previous){
    ![desktop,mobile,steady].every(x=>typeof x==='boolean')||!(desktop||mobile))return null;
  if(typeof target!=='string'||target.length>40||
     !['window','auto'].includes(target)&&!available.rows.some(d=>d.id===target)&&target!==previous)return null;
- return {launcherSetup:1,desktopTheme:theme,trayLanguage:language,fullMode:mode==='pin'?'auto':mode==='pure'?'system':mode,
+ return {independent,mobileMode,renderQuality,launcherSetup:1,desktopTheme:theme,trayLanguage:language,fullMode:mode==='pin'?'auto':mode==='pure'?'system':mode,
          fullPin:mode==='pin'||mode==='pure',target,desktop,mobile,steady,...(changeLogin?{autoStart:opts.autoStart}:{})};
 }
 module.exports={screens,accepted};

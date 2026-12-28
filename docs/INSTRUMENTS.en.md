@@ -1,6 +1,8 @@
-# MERIDIAN 1.6.0-dev PREVIEW · Instrument guide
+# MERIDIAN 1.6.1-dev · Instrument guide
 
-## Using the 1.6 preview
+**Independent displays** · Select Independent in settings, keep Phone or tablet enabled, then choose Desktop and Mobile separately. For example, set Desktop to Performance + SC server FPS and Mobile to Star Citizen only. Save and pair. Sync uses the desktop selection. Demos remain shared.
+
+## Using 1.6
 
 - Double-click MERIDIAN.exe to open settings. Windows sign-in restores saved displays silently when enabled. Connection changes update the open panel without resetting pending choices.
 - Tap the mobile dashboard to open display options. Narrow screens place version and diagnostic information below the heading. Desktop and mobile themes remain independent.

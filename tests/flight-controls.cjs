@@ -86,3 +86,56 @@ for(const mobile of [false,true]){
     assert.equal(f({nav:{state:'OFF',calibration:0}}).key,'flight')
  })
 }
+
+for(const mobile of [false,true]){
+ const prefix=mobile?'mobile • ':'desktop • ';
+ test(prefix+'airborne calibration owns the approach, cancelled target returns to the deck',()=>{
+   const f=rig(mobile);
+   const low={alt:7,vs:-2,gear:'DEPLOYED'};
+   assert.equal(f(low,45).key,'landing');
+   const nav={state:'ALIGNING',dest:'Hurston',spool:1,calibration:.4};
+   const a=f({nav},25);
+   assert.equal(a.key,'align');assert.ok(!a.extra.layer);assert.ok(!a.brief.risk);
+   assert.equal(f({nav:{state:'IDLE',calibration:0}},3).key,'align');
+   const back=f({nav:{state:'OFF'}},15);
+   assert.equal(back.key,'landing');assert.equal(back.extra.layer.id,'approach')
+ });
+ test(prefix+'spool on the ground, lift with gear out and align while hovering',()=>{
+   const e=new Motion(),project=mobile?gauges():m=>m;
+   for(let i=1;i<=150;i++){
+     const m=sampleFrame(700);m.source='live';m.frameSeq=i;m.flags.landed=i<=70;
+     Object.assign(m.context,{gear:'DEPLOYED',landingKnown:true,op:'QUANTUM_NAVIGATION'});
+     Object.assign(m.flight,{radarAltitude:i<=70?0:5,vsi:0,speedMps:0,masterMode:'NAV'});
+     m.quantum={state:'ALIGNING',dest:'Hurston',spool:1,calibration:.5};
+     e.step(project(m),i*50);const s=e.sample(i*50).current;
+     if(i===65)assert.equal(s.key,'park');
+     if(i>90){assert.equal(s.key,'align');assert.ok(!s.extra.layer)}
+   }
+ })
+}
+test('PULL UP keeps the panel steady and repeats only the arrow motion after a long skim',()=>{
+ const draw=vm.runInContext(`(()=>{
+   const save=[patch,rect,type,ctx.save,ctx.restore,ctx.translate,ctx.beginPath,ctx.moveTo,ctx.lineTo,ctx.closePath,ctx.clip,quiet,noFlash];
+   return (age,mini,reduce,steady)=>{
+     const marks=[],noop=()=>{};
+     try{
+       quiet=reduce;noFlash=steady;
+       ctx.save=ctx.restore=ctx.translate=ctx.beginPath=ctx.moveTo=ctx.lineTo=ctx.closePath=ctx.clip=noop;
+       rect=(...a)=>marks.push(a);type=(...a)=>marks.push(a);
+       patch=(p,c)=>marks.push([p[1][1].toFixed(5),c]);
+       warningField(0,0,455,202,1,age,mini);
+       return JSON.parse(JSON.stringify(marks))
+     }finally{
+       [patch,rect,type,ctx.save,ctx.restore,ctx.translate,ctx.beginPath,ctx.moveTo,ctx.lineTo,ctx.closePath,ctx.clip,quiet,noFlash]=save
+     }
+   }
+ })()`,env);
+ for(const mini of [false,true]){
+   const peak=.348+100*.732,now=draw(peak,mini),later=draw(peak+.33,mini);
+   assert.deepEqual(now.slice(0,2),later.slice(0,2));
+   assert.notDeepEqual(now.slice(2),later.slice(2));
+   assert.deepEqual(now,draw(peak+.732,mini));
+   for(const [r,s] of [[true,false],[false,true]])
+     assert.deepEqual(draw(peak,mini,r,s),draw(peak+.33,mini,r,s))
+ }
+});

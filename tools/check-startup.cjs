@@ -35,6 +35,17 @@ async function check(){
  const js=code=>panel.webContents.executeJavaScript(code);
  assert.equal(await js("getComputedStyle(document.querySelector('#startupRow')).display==='none'"),linux);
  assert.equal(await js("!document.querySelector('#play').disabled && !!document.querySelector('#preview').width"),true);
+ stage='independent display controls';
+ assert.equal(await js(`(()=>{
+   const el=id=>document.getElementById(id);
+   el('split').click();
+   const ok=el('mobile').checked && el('mobileMode').getBoundingClientRect().height>0 &&
+    el('mode').options.length===5 && el('mobileMode').options.length===5 &&
+    (getComputedStyle(el('startupRow')).display==='none')===${linux};
+   el('sync').click();
+   if(el('mobile').checked)el('mobile').click();
+   return ok && el('remote').hidden && !el('mobile').checked
+ })()`),true);
  stage='language and theme';
  await js("document.querySelector('#zh').click();document.querySelector('#light').click()");
  assert.equal(await js("document.documentElement.lang"),'zh-CN');

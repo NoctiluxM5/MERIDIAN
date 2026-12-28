@@ -1,6 +1,6 @@
 # MERIDIAN Windows x64 · Build and verification
 
-[简体中文](RELEASE.md) · [1.5.0 release notes](releases/1.5.0.md)
+[简体中文](RELEASE.md) · [1.6.0 release notes](releases/1.6.0.md)
 
 ## Reproduce the checks
 
@@ -19,10 +19,10 @@ The last command checks the Git index and needs a checkout. Source tests also ru
 Use the [1.4.2 Windows x64 base](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.4.2/MERIDIAN-1.4.2-LIVE-win-x64.zip). Check its SHA-256 before opening it. The expected value is `b6e42d7bd288be453987f1a3b39dcb978e65e936c6c941e04bc8b27e96a27097`.
 
 ```sh
-python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --preview
-python tools/verify.py dist/MERIDIAN-1.6.0-dev-PREVIEW-win-x64.zip
-python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --preview --edition performance
-python tools/verify.py dist/MERIDIAN-Performance-1.6.0-dev-PREVIEW-win-x64.zip --edition performance
+python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip
+python tools/verify.py dist/MERIDIAN-1.6.0-LIVE-win-x64.zip
+python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --edition performance
+python tools/verify.py dist/MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip --edition performance
 ```
 
 Use `--preview` for X.Y.Z-dev and omit it for X.Y.Z. The builder compiles MERIDIAN.exe with the app version, prerelease flag and matching manifest. Keep the launcher at the root beside runtime and Tools.

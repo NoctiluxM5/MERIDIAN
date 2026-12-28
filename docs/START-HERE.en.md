@@ -1,6 +1,6 @@
-# MERIDIAN 1.6 · Development preview
+# MERIDIAN 1.6.1-dev PREVIEW · Quick start
 
-On Windows, extract the entire preview to a writable folder and open `MERIDIAN.exe`. Keep `runtime` and `Tools` next to it. All optional CMD launchers are inside `Tools`. Use **Save & demo** to try the dashboard without running the game. Quit any other copy first.
+**Independent displays** · Select Independent in settings, keep Phone or tablet enabled, then choose Desktop and Mobile separately. For example, set Desktop to Performance + SC server FPS and Mobile to Star Citizen only. Save and pair. Sync uses the desktop selection. Demos remain shared.
 
 ## Linux notes
 
@@ -17,34 +17,28 @@ npm --prefix app ci --ignore-scripts
 - CPU load and memory come from the OS. NVIDIA metrics require `nvidia-smi`. The 1.6 performance view can show fresh game-reported FPS and server FPS while in game, even when tabbed out. It cannot measure other Linux applications, 1% lows, CPU temperature or CPU power. Windows login startup and SensorBridge are Windows-only.
 - Use a trusted LAN for mobile pairing. Omit addresses, codes, logs, passphrases and raw telemetry from public reports.
 
-## Previous Windows guide
+## Windows x64 · Second monitor, phone or tablet
 
-The following instructions describe the 1.5 stable layout.
-
-# MERIDIAN 1.5.0 LIVE · Quick start
-
-**Windows x64 · Second monitor, phone or tablet**
-
-Quit the previous version from the Windows tray. Extract the whole `MERIDIAN-1.5.0-LIVE-win-x64.zip` into a new local folder you can write to. Keep the folder structure intact. The runtime is included. Run the launchers on your gaming PC.
+Quit the previous version from the Windows tray. Extract the whole `MERIDIAN-1.6.1-dev-PREVIEW-win-x64.zip` into a new local folder you can write to. Keep the folder structure intact. The runtime is included. Double-click `MERIDIAN.exe` in the top folder and keep `runtime` and `Tools` beside it. Double-click again to reopen settings. Closing settings keeps the dashboard running. Windows sign-in restores saved outputs silently. To pair again, enable the phone in settings and save.
 
 ## See the instruments first
 
-Open `Start-Horizon-Demo.cmd` for a 108-second flight with no game connection. Watch the heading dial give way to quantum alignment, the approach lights converge and the flight instruments return. For a phone, use `Start-Mobile-Horizon-Demo.cmd` and scan the code on your own PC.
+Open `Tools/Start-Horizon-Demo.cmd` for a 108-second flight with no game connection. Watch the heading dial give way to quantum alignment, the approach lights converge and the flight instruments return. For a phone, use `Tools/Start-Mobile-Horizon-Demo.cmd` and scan the code on your own PC.
 
 | To see | Run | Look for |
 | --- | --- | --- |
-| Takeoff, combat and landing | `Start-1.1-Demo.cmd` | A 60-second loop with hits, missiles and boost |
-| Full flight | `Start-Demo.cmd` | 220 seconds including low flight, contracts and crew states |
-| Fleet views | `Start-Fleet-Demo.cmd` | Gunner at 00:27 and shields at 00:39 |
-| A particular ship | `Start-Random-Boarding.cmd` | Select and hold a ship from the tray. Press V to cycle layouts and R to replay. |
-| Phone layout | `Start-Mobile-Demo.cmd` | Rotate during the 64-second loop. Shield faces appear around 00:33. |
+| Takeoff, combat and landing | `Tools/Start-1.1-Demo.cmd` | A 60-second loop with hits, missiles and boost |
+| Full flight | `Tools/Start-Demo.cmd` | 220 seconds including low flight, contracts and crew states |
+| Fleet views | `Tools/Start-Fleet-Demo.cmd` | Gunner at 00:27 and shields at 00:39 |
+| A particular ship | `Tools/Start-Random-Boarding.cmd` | Select and hold a ship from the tray. Press V to cycle layouts and R to replay. |
+| Phone layout | `Tools/Start-Mobile-Demo.cmd` | Rotate during the 64-second loop. Shield faces appear around 00:33. |
 
 ## Connect to Star Citizen
 
 1. Enable telemetry under **Options → Comms, FOIP, VR & Head Tracking** in game.
-2. For a second monitor, use **Win + P → Extend**, choose landscape, then run `Start-Desktop.cmd`. Right-click the twin peaks in the tray and choose **Display location**. Auto-detection looks for a physical 960 × 640 screen. Use `Start-Preview.cmd` for a window.
-3. At **SET PASSPHRASE** or **CHECK PASSPHRASE**, run `Configure-Telemetry.cmd` and enter the game's telemetry passphrase. Keep your RSI password private.
-4. At the main menu, expect a clock. Walk around for vitals, board for the ship name, then take the pilot's seat for flight data. Pages change automatically. For the next flight, `Start-Live.cmd` restores your saved outputs.
+2. For a second monitor, use **Win + P → Extend**, choose landscape, then run `Tools/Start-Desktop.cmd`. Right-click the twin peaks in the tray and choose **Display location**. Auto-detection looks for a physical 960 × 640 screen. Use `Tools/Start-Preview.cmd` for a window.
+3. At **SET PASSPHRASE** or **CHECK PASSPHRASE**, run `Tools/Configure-Telemetry.cmd` and enter the game's telemetry passphrase. Keep your RSI password private.
+4. At the main menu, expect a clock. Walk around for vitals, board for the ship name, then take the pilot's seat for flight data. Pages change automatically. For the next flight, `Tools/Start-Live.cmd` restores your saved outputs.
 
 The tray menu defaults to English. Choose **Language / 语言** to change it. From a demo choose **Return to live monitoring** to reconnect to the game.
 
@@ -52,7 +46,7 @@ The tray menu defaults to English. Choose **Language / 语言** to change it. Fr
 
 Use the same trusted private IPv4 subnet. The PC may use Ethernet. Allow access on private networks only. A guest network or VPN can keep the two devices apart.
 
-- `Start-Mobile.cmd` selects mobile only. For both displays, leave **Desktop display** on and enable **Phone & tablet** in the tray. They share one read-only connection.
+- `Tools/Start-Mobile.cmd` selects mobile only. For both displays, leave **Desktop display** on and enable **Phone & tablet** in the tray. They share one read-only connection.
 - Scan the single-use code within two minutes. **Manage mobile device → Replace device** lets the next browser take over when pairing succeeds. Turning off mobile output revokes the session.
 - Tap for display options. With portrait lock enabled, choose **Left** or **Right**. A real landscape rotation clears that override. **Keep awake** can use a silent local clip when the browser cannot acquire a screen lock. Power saving may still dim the screen.
 
@@ -66,10 +60,10 @@ Both start in **Dark**. On Windows, right-click the tray icon and open **Desktop
 
 | Symptom | What to check |
 | --- | --- |
-| Nothing opens | Run `Check-Startup.cmd` from the extracted folder. It lists Windows permissions and checks file hashes without editing settings. Keep the output private. If the files match, extract the original ZIP into another writable local folder outside the restricted parent. |
+| Nothing opens | Run `Tools/Check-Startup.cmd` from the extracted folder. It lists Windows permissions and checks file hashes without editing settings. Keep the output private. If the files match, extract the original ZIP into another writable local folder outside the restricted parent. |
 | Clock in the pilot's seat | Check the tray status, game telemetry and passphrase, then choose **Reconnect**. A temporary gap shows LINK HOLD. After about 2.5 seconds the display returns to standby. |
 | Desktop output pauses | After repeated renderer exits the tray remains available. Check the local log and enable **Desktop display** again. |
-| Missing CPU temperature or power | These sensors are optional. Check the tray first. If needed, start `Start-SensorBridge.cmd` from this build and review the Windows prompt. Support depends on hardware and drivers. |
+| Missing CPU temperature or power | These sensors are optional. Check the tray first. If needed, start `Tools/Start-SensorBridge.cmd` from this build and review the Windows prompt. Support depends on hardware and drivers. |
 | Browser cannot connect | Check the network adapter, guest or client isolation and private firewall rules. Request a fresh pairing code on the PC. |
 
 For more detail see `FEATURE-GUIDE.en.md` in the portable folder or `docs/INSTRUMENTS.en.md` in the source. To roll back, quit from the tray and launch the previous copy from its own folder.

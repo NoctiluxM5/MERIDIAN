@@ -1,6 +1,8 @@
-# MERIDIAN 1.6 · 开发预览
+# MERIDIAN 1.6.1-dev PREVIEW　快速开始
 
-Windows 预览包请完整解压至可写目录，退出其他版本后双击根目录的 `MERIDIAN.exe`。保留同级的 `runtime` 和 `Tools` 文件夹。辅助 CMD 脚本都在 `Tools` 中。无需启动游戏，即可选择「保存并演示」。
+**独立显示**　打开仪表设置，选择「独立显示」，保持「手机与平板」开启。桌面端可选「常驻性能仪表 · 含 SC 服务器帧率」，移动端选「仅星际公民」。保存设置并配对，进入游戏即可。切回同步显示时以桌面端为准。演示仍由两端共同播放。
+
+英文版见便携包中的 `START-HERE.en.md` 或源码中的 `docs/START-HERE.en.md`。
 
 ## Linux 说明
 
@@ -17,19 +19,11 @@ npm --prefix app ci --ignore-scripts
 - CPU 负载和内存由系统提供，NVIDIA 指标依赖 `nvidia-smi`。性能页可显示游戏内最新的客户端和服务器帧率，切到后台时仍可能显示游戏读数。暂不测量其他 Linux 应用的帧率、1% Low、CPU 温度或功耗。开机自启和 SensorBridge 仅用于 Windows。
 - 手机配对请使用可信局域网。公开反馈时请勿附上地址、配对码、日志、口令或原始遥测。
 
-## 以往 Windows 版说明
+## Windows x64　·　桌面副屏与移动设备　·　自动切换页面
 
-下文保留 1.5 正式版的目录和操作说明。
+先从托盘退出旧版仪表，然后把整个 ZIP 解压到一个新的、可写的本地文件夹，例如 `C:\Apps\MERIDIAN-1.6.1-dev-PREVIEW-win-x64`。请保留解压后的目录结构，不要直接在压缩软件的预览窗口中运行。双击根目录的 `MERIDIAN.exe` 打开设置。请保留同级的 `runtime` 和 `Tools` 文件夹。再次双击可唤出设置。关闭设置不会停止正在运行的仪表。开机自启动会静默恢复输出。如需重新配对，请在设置中启用手机并保存。
 
-# MERIDIAN 1.5.0 LIVE　快速开始
-
-英文版见便携包中的 `START-HERE.en.md` 或源码中的 `docs/START-HERE.en.md`。
-
-**Windows x64　·　桌面副屏与移动设备　·　自动切换页面**
-
-先从托盘退出旧版仪表，然后把整个 ZIP 解压到一个新的、可写的本地文件夹，例如 `C:\Apps\MERIDIAN-1.5.0-LIVE-win-x64`。请保留解压后的目录结构，不要直接在压缩软件的预览窗口中运行。便携版已经包含运行环境和依赖。
-
-双击后没有窗口时，运行 `Check-Startup.cmd`。它会列出本地目录权限并逐项校验文件，不改动权限。输出中可能有用户名和路径，请勿公开。文件一致但仍无法启动时，请从原 ZIP 重新解压到另一个可写的本地文件夹，避开原先受限的父目录。桌面仪表在一分钟内多次异常退出时会暂停，查看本地日志后可从托盘重新开启，已配对的手机可以继续使用。
+双击后没有窗口时，运行 `Tools/Check-Startup.cmd`。它会列出本地目录权限并逐项校验文件，不改动权限。输出中可能有用户名和路径，请勿公开。文件一致但仍无法启动时，请从原 ZIP 重新解压到另一个可写的本地文件夹，避开原先受限的父目录。桌面仪表在一分钟内多次异常退出时会暂停，查看本地日志后可从托盘重新开启，已配对的手机可以继续使用。
 
 ## HORIZON · 双主题
 
@@ -43,13 +37,13 @@ npm --prefix app ci --ignore-scripts
 
 登舰现支持 192 个型号。600i 和 F8C 行政版共用五套专属构图，其余 190 个型号沿用两套常规构图。可在托盘中按厂商选择并定格。炮手与四面护盾均可显示这 192 个型号的俯视图。Carrack Expedition、F8A Lightning、MPUV Personnel 和 Scorpius Wikelo Sneak Special 分别沿用 Carrack、F8C Lightning、MPUV Cargo 和 Scorpius 的俯视轮廓。另有 61 个特别版船名（66 条型号代码）按对应舰体显示，登舰和炮手入座保留特别版全名。
 
-- **行政版登舰**　运行 `Start-Random-Boarding.cmd`，在电脑托盘的「登舰演示控制 → 选择舰船并定格」里选择 Origin 的 600i Executive-Edition 或 Anvil 的 F8C Lightning Executive Edition。按 V 依次切换 A Horizon、B Section、C1 Shadow、C2 Ribbon、C3 Fineline，按 R 播放当前版本。实机每次登舰独立随机抽取，两端同步，可能连续抽中同一版。紧急提醒优先。
+- **行政版登舰**　运行 `Tools/Start-Random-Boarding.cmd`，在电脑托盘的「登舰演示控制 → 选择舰船并定格」里选择 Origin 的 600i Executive-Edition 或 Anvil 的 F8C Lightning Executive Edition。按 V 依次切换 A Horizon、B Section、C1 Shadow、C2 Ribbon、C3 Fineline，按 R 播放当前版本。实机每次登舰独立随机抽取，两端同步，可能连续抽中同一版。紧急提醒优先。
 
 - **新增型号**　Aegis 的 Avenger Titan Renegade、Gladius Pirate Edition、Gladius Valiant、Sabre Comet，Anvil 的 F7C Hornet Wildfire Mk I、F7C-M Super Hornet Heartseeker Mk I、F8C Lightning Executive Edition，以及 Origin 的 600i Executive-Edition。
 
-- **起源登舰**　切换至浅色主题，运行 `Start-Random-Boarding.cmd` 或 `Start-Mobile-Random-Boarding.cmd`。在电脑托盘中打开「登舰演示控制 → 选择舰船并定格」，在 Origin 下选择 315p、125a 或 325a。桌面演示窗口按 V 切换构图，按 R 重播。
-- **城市抵达**　运行 `Start-Horizon-Demo.cmd` 或 `Start-Mobile-Horizon-Demo.cmd`，约 01:01 看 Orison 的浮空平台、穿梭机和花瓣，约 01:32 看 Levski 的小飞船从矿井升空。
-- **速度曲线**　运行桌面完整演示 `Start-Demo.cmd`，约 02:40 检查曲线下方的 `VELOCITY` 和 `10 s`。
+- **起源登舰**　切换至浅色主题，运行 `Tools/Start-Random-Boarding.cmd` 或 `Tools/Start-Mobile-Random-Boarding.cmd`。在电脑托盘中打开「登舰演示控制 → 选择舰船并定格」，在 Origin 下选择 315p、125a 或 325a。桌面演示窗口按 V 切换构图，按 R 重播。
+- **城市抵达**　运行 `Tools/Start-Horizon-Demo.cmd` 或 `Tools/Start-Mobile-Horizon-Demo.cmd`，约 01:01 看 Orison 的浮空平台、穿梭机和花瓣，约 01:32 看 Levski 的小飞船从矿井升空。
+- **速度曲线**　运行桌面完整演示 `Tools/Start-Demo.cmd`，约 02:40 检查曲线下方的 `VELOCITY` 和 `10 s`。
 
 ## 先选一段演示
 
@@ -57,27 +51,27 @@ npm --prefix app ci --ignore-scripts
 
 | 要看什么 | 电脑上双击 | 建议留意 |
 | --- | --- | --- |
-| HORIZON | `Start-Horizon-Demo.cmd` | 108 秒。第 30 秒抵达，第 40 秒跨星系，第 103.5 秒提前结束跃迁 |
-| 登舰、炮手与四面护盾 | `Start-Fleet-Demo.cmd` | 50 秒。400i、Scorpius 与 Idris-M，随后从炮手入座转入火控 |
-| 按厂商选船 | `Start-Random-Boarding.cmd` | 每轮随机展示 192 个型号，下一轮为同一艘船换一套构图 |
-| 完整飞行 | `Start-Demo.cmd` | 220 秒。起降、战斗、量子航行、近地拉起与炮手火控 |
+| HORIZON | `Tools/Start-Horizon-Demo.cmd` | 108 秒。第 30 秒抵达，第 40 秒跨星系，第 103.5 秒提前结束跃迁 |
+| 登舰、炮手与四面护盾 | `Tools/Start-Fleet-Demo.cmd` | 50 秒。400i、Scorpius 与 Idris-M，随后从炮手入座转入火控 |
+| 按厂商选船 | `Tools/Start-Random-Boarding.cmd` | 每轮随机展示 192 个型号，下一轮为同一艘船换一套构图 |
+| 完整飞行 | `Tools/Start-Demo.cmd` | 220 秒。起降、战斗、量子航行、近地拉起与炮手火控 |
 
-手机或平板使用 `Start-Mobile-Horizon-Demo.cmd`、`Start-Mobile-Fleet-Demo.cmd` 或 `Start-Mobile-Random-Boarding.cmd`。指定副屏全屏播放可选 `Start-Horizon-Screen.cmd`、`Start-Random-Boarding-Screen.cmd` 或 `Start-Demo-Screen.cmd`。
+手机或平板使用 `Tools/Start-Mobile-Horizon-Demo.cmd`、`Tools/Start-Mobile-Fleet-Demo.cmd` 或 `Tools/Start-Mobile-Random-Boarding.cmd`。指定副屏全屏播放可选 `Tools/Start-Horizon-Screen.cmd`、`Tools/Start-Random-Boarding-Screen.cmd` 或 `Tools/Start-Demo-Screen.cmd`。
 
 **查看自己的舰船**　打开随机登舰后，在托盘菜单选择 **Boarding controls → Find ship and hold**，按厂商查找。演示窗口中按空格定格，← / → 翻看，V 切换当前舰船可用的构图，R 重播。手机与电脑跟随同一选择。
 
 **菜单语言**　右键单击 Windows 托盘的双峰图标，选择 **Language / 语言 → 简体中文**。默认使用英文，保存后下次启动仍然有效。语言设置只改变托盘菜单及子菜单。仪表、配对页和设置页保持英文。
 
-**切回实时模式**　双击 `Start-Live.cmd` 或选择 **Return to live monitoring**。主菜单下看到时钟是正常现象。桌面和手机可以独立开关。各项读数与提醒可查阅便携包中的 `FEATURE-GUIDE.md`。
+**切回实时模式**　双击 `Tools/Start-Live.cmd` 或选择 **Return to live monitoring**。主菜单下看到时钟是正常现象。桌面和手机可以独立开关。各项读数与提醒可查阅便携包中的 `FEATURE-GUIDE.md`。
 
 ## 手机和平板
 
 电脑运行 MERIDIAN，手机或平板用浏览器显示仪表，不需要安装手机应用。首次启动默认使用桌面副屏，移动输出默认关闭。托盘中的“Desktop display”和“Phone & tablet”可以分别勾选，选择会随本机设置保存。
 
 1. 将手机与电脑接入同一可信局域网、同一 IPv4 子网。电脑可以用网线，手机连接同一台路由器的 Wi‑Fi。
-2. 先在电脑上运行 `Start-Mobile-Demo.cmd`。用手机系统相机扫描电脑屏幕上的配对码，在系统浏览器中打开仪表。如果出现 Windows 防火墙提示，只允许本人信任的专用网络。
+2. 先在电脑上运行 `Tools/Start-Mobile-Demo.cmd`。用手机系统相机扫描电脑屏幕上的配对码，在系统浏览器中打开仪表。如果出现 Windows 防火墙提示，只允许本人信任的专用网络。
 3. 网页按可用宽高自动重排。系统允许旋转时，无需设置方向。若系统锁定竖屏，轻点仪表，在「Orientation」中选「Left」或「Right」。网页实际进入横屏后自动复位。浏览器支持时也可选「Full screen」。
-4. 右键单击电脑托盘中的双峰图标，选择“Return to live monitoring”，也可以直接运行 `Start-Mobile.cmd` 开始手机实时监控。如果桌面副屏已经在使用，在托盘中勾选“Phone & tablet”即可同时显示。
+4. 右键单击电脑托盘中的双峰图标，选择“Return to live monitoring”，也可以直接运行 `Tools/Start-Mobile.cmd` 开始手机实时监控。如果桌面副屏已经在使用，在托盘中勾选“Phone & tablet”即可同时显示。
 5. 配对码两分钟有效，使用一次后失效。扫码成功后配对窗口会自动关闭，尚未扫码就关闭窗口，会撤销当前配对码。需要重新扫码时，在托盘中打开“Connect mobile device”或“Manage mobile device”。
 
 **亮屏设置**　轻点仪表，打开「Keep awake」。显示「Screen wake lock active」表示浏览器已获得系统亮屏锁。普通局域网 HTTP 通常只能使用兼容模式，首次需手动开启。它在页面内播放本地无声短片，可能占用音频通道。低电量、浏览器限制或系统策略仍可能让屏幕熄灭。离开页面或断开时会释放资源。返回后如有提示，请轻点「恢复亮屏」，也可从显示选项重试。
@@ -90,10 +84,10 @@ npm --prefix app ci --ignore-scripts
 
 | 入口 | 行为 |
 | --- | --- |
-| `Start-Live.cmd` | 新启动时读取保存的两路开关，程序已经在运行时保留当前两路选择，并切换到实时监控。 |
-| `Start-Mobile.cmd` | 本次只使用手机或平板，打开实时配对页面。 |
-| `Start-Desktop.cmd` | 本次只使用桌面副屏，关闭移动连接和局域网端口。 |
-| `Start-Mobile-Demo.cmd` | 本次只使用移动端，循环播放约 64 秒演示：前段起飞和模式切换，约第 15 秒进入量子校准，约第 27 秒查看抵达灯，约第 33 秒进入四面护盾，末段进近和着陆。 |
+| `Tools/Start-Live.cmd` | 新启动时读取保存的两路开关，程序已经在运行时保留当前两路选择，并切换到实时监控。 |
+| `Tools/Start-Mobile.cmd` | 本次只使用手机或平板，打开实时配对页面。 |
+| `Tools/Start-Desktop.cmd` | 本次只使用桌面副屏，关闭移动连接和局域网端口。 |
+| `Tools/Start-Mobile-Demo.cmd` | 本次只使用移动端，循环播放约 64 秒演示：前段起飞和模式切换，约第 15 秒进入量子校准，约第 27 秒查看抵达灯，约第 33 秒进入四面护盾，末段进近和着陆。 |
 | 托盘双开 | 共享一条遥测订阅，两端独立绘制，实时或演示模式随电脑端统一切换。 |
 | 托盘全关 | 保留托盘供再次打开，停止游戏订阅、内置采样、仪表绘制和手机服务。要完全退出，请选择“Quit MERIDIAN”。 |
 
@@ -101,14 +95,14 @@ npm --prefix app ci --ignore-scripts
 
 ## 桌面副屏与游戏遥测
 
-1. 在 Windows 显示设置中选择“扩展这些显示器”，把桌面副屏设为横向。双击 `Start-Demo-Screen.cmd`，先看一轮完整的 220 秒演示。演示使用模拟飞行数据，画面下方标有 DEMO，待机时的硬件数据来自本机。如果只想在桌面窗口中观看，可以双击 `Start-Demo.cmd`。
-2. 在游戏中开启遥测，然后双击 `Start-Live.cmd`。升级时会优先查找当前 Windows 用户已有的显示偏好和遥测设置，如果没有手动设置口令，程序会尝试读取本机已有的游戏配置。
-3. 如果屏幕显示 SET PASSPHRASE 或 CHECK PASSPHRASE，请运行 `Configure-Telemetry.cmd`。遥测口令可在游戏的 Options → Comms, FOIP, VR & Head Tracking 中找到。这里只需填写遥测口令，不要输入 RSI 账户密码。
+1. 在 Windows 显示设置中选择“扩展这些显示器”，把桌面副屏设为横向。双击 `Tools/Start-Demo-Screen.cmd`，先看一轮完整的 220 秒演示。演示使用模拟飞行数据，画面下方标有 DEMO，待机时的硬件数据来自本机。如果只想在桌面窗口中观看，可以双击 `Tools/Start-Demo.cmd`。
+2. 在游戏中开启遥测，然后双击 `Tools/Start-Live.cmd`。升级时会优先查找当前 Windows 用户已有的显示偏好和遥测设置，如果没有手动设置口令，程序会尝试读取本机已有的游戏配置。
+3. 如果屏幕显示 SET PASSPHRASE 或 CHECK PASSPHRASE，请运行 `Tools/Configure-Telemetry.cmd`。遥测口令可在游戏的 Options → Comms, FOIP, VR & Head Tracking 中找到。这里只需填写遥测口令，不要输入 RSI 账户密码。
 4. 在主菜单只看到时钟是正常现象。进入游戏后，画面会随步行、登舰、飞行、跃迁和着陆自动切换。临时提醒结束后会自动关闭，不需要为副屏设置按键。
 
 ## 60 秒查看起降与战斗
 
-双击 `Start-1.1-Demo.cmd`。演示结束后会循环播放。直接运行 `Start-Live.cmd`，或从托盘选择“Return to live monitoring”，即可接入游戏。
+双击 `Tools/Start-1.1-Demo.cmd`。演示结束后会循环播放。直接运行 `Tools/Start-Live.cmd`，或从托盘选择“Return to live monitoring”，即可接入游戏。
 
 | 秒数 | 画面内容 |
 | --- | --- |
@@ -125,12 +119,12 @@ npm --prefix app ci --ignore-scripts
 
 ## 屏幕和连接
 
-指定的副屏使用 Windows 原生全屏，可按显示器自身缩放定位。拔掉目标屏幕后如无其他匹配屏幕，会回到窗口。请用 `Start-Preview.cmd` 查看窗口模式。
+指定的副屏使用 Windows 原生全屏，可按显示器自身缩放定位。拔掉目标屏幕后如无其他匹配屏幕，会回到窗口。请用 `Tools/Start-Preview.cmd` 查看窗口模式。
 
 | 现象 | 处理方法 |
 | --- | --- |
 | 没有在副屏上全屏显示 | 右键单击系统托盘中的 MERIDIAN，打开“Display location”，选择具体副屏或“Auto-detect 960 × 640 display”。自动模式按物理像素识别屏幕，找不到合适的屏幕时，会改为普通窗口显示。 |
-| 只想在主屏上查看实时数据 | 启动 `Start-Preview.cmd`。如果当前正在演示，它会切回实时模式。 |
+| 只想在主屏上查看实时数据 | 启动 `Tools/Start-Preview.cmd`。如果当前正在演示，它会切回实时模式。 |
 | 只显示时钟，或显示 NO FRAMES | 检查托盘中的连接状态、游戏遥测开关和口令，然后点击“Reconnect”。程序只连接本机的 `127.0.0.1:2942`。 |
 | LINK HOLD | 最近半秒没有收到有效的新数据，数值会暂时冻结。如果持续约 2.5 秒，画面会回到待机，连接明确断开时也会回到待机。 |
 | 想关闭闪烁提醒 | 在托盘中勾选“Steady warning lights”。设置会被保留。 |
@@ -139,9 +133,9 @@ npm --prefix app ci --ignore-scripts
 
 ## 可选传感器
 
-基础监控和游戏遥测无需额外组件即可运行，显卡扩展数据依赖本机可用的 NVIDIA 工具。只有需要 CPU 温度、封装功耗等额外数据时，才需要启动沿用旧版入口的 `Start-SensorBridge.cmd`。启动时 Windows 会请求管理员权限，具体能读取哪些数据取决于本机硬件和驱动。传感器桥是独立进程，退出 MERIDIAN 后仍可能继续运行，如需停止，可在任务管理器中结束本次启动的 SensorBridge.exe。
+基础监控和游戏遥测无需额外组件即可运行，显卡扩展数据依赖本机可用的 NVIDIA 工具。只有需要 CPU 温度、封装功耗等额外数据时，才需要启动沿用旧版入口的 `Tools/Start-SensorBridge.cmd`。启动时 Windows 会请求管理员权限，具体能读取哪些数据取决于本机硬件和驱动。传感器桥是独立进程，退出 MERIDIAN 后仍可能继续运行，如需停止，可在任务管理器中结束本次启动的 SensorBridge.exe。
 
-CPU 温度和封装功耗缺失时，先在待机页查看托盘提示。重启电脑或换到新目录后，从当前解压目录运行一次 `Start-SensorBridge.cmd` 并确认 Windows 权限请求。若旧版桥仍在运行，先在任务管理器核对它的文件位置，仅结束自己旧版目录中的 `SensorBridge.exe`。本版不会自动结束其他进程或创建开机任务。
+CPU 温度和封装功耗缺失时，先在待机页查看托盘提示。重启电脑或换到新目录后，从当前解压目录运行一次 `Tools/Start-SensorBridge.cmd` 并确认 Windows 权限请求。若旧版桥仍在运行，先在任务管理器核对它的文件位置，仅结束自己旧版目录中的 `SensorBridge.exe`。本版不会自动结束其他进程或创建开机任务。
 
 ## 更新与回退
 

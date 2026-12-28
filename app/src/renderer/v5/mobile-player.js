@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is the paired read-only channel.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.6.0-dev DEMO':'MERIDIAN 1.6.0-dev LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.6.1-dev DEMO':'MERIDIAN 1.6.1-dev LIVE');
 const suiteDemo=showcase?SystemDisplay.preview(window.mobileMode?.study||window.location.hash.slice(1)):'';
 const reel=showcase&&window.mobileMode?.random?new BoardingReel():null;
 let systemMoving=false;
@@ -87,7 +87,7 @@ function draw(){
   count++;
   if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}
   if(reel)reel.rendered=reel.revision;
-  window.__monitorStats={build:'1.6.0-dev',width:c.width,height:c.height,dpr:devicePixelRatio,reduced:quiet,visible:!document.hidden,painted:Math.round(ms),...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
+  window.__monitorStats={build:'1.6.1-dev',width:c.width,height:c.height,dpr:devicePixelRatio,reduced:quiet,visible:!document.hidden,painted:Math.round(ms),...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
    link:signals.status,fps:measured,system:!!system,transition:SystemDisplay.joining||(system?system.u<1:history.p<1),...geom};
   if(scene!==lastPage){mon.report({id:scene});lastPage=scene}
   if(!reported){reported=true;mon.reveal()}

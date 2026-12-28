@@ -1,4 +1,4 @@
-[English](README.en.md)　·　[下载稳定版](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)　·　[使用指南](https://github.com/NoctiluxM5/MERIDIAN/blob/main/README.md)　·　[参与开发](CONTRIBUTING.md)
+[English](README.en.md)　·　[下载稳定版](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)　·　[使用指南](docs/INSTRUMENTS.md)　·　[参与开发](CONTRIBUTING.md)
 
 # MERIDIAN 子午线　·　1.6
 
@@ -12,9 +12,17 @@
 
 MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上没有按钮，不用绑键，也不用手动翻页。它从游戏遥测中判断你正在做什么，让最要紧的信息先出现，等这一刻过去，再把画面还给飞行仪表。
 
-[▶ 1.6 预告片（Dev Only） ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[手机连接演示 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
+[▶ 1.6 预告片 ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[▶ 1.6 完整教程 ↗](https://www.youtube.com/watch?v=T4w896d3gvw)<br>
+[1.2 连接教程 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
 
-> **Linux 源码预览 · 待实机验证**　本分支已同步 Windows 1.6 的补给与告警修复，尚未在真实 Linux 游戏环境中验证本次合并。Linux 支持不随 Windows 1.6.0 发布。[实机验证清单 / Linux test checklist](README.en.md#linux-test-checklist) · [稳定版下载](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=kwl0AwXuBJo"><img src="docs/meridian-1.6-youtube.jpg" width="640" alt="观看 MERIDIAN 1.6 预告片，封面为带有双峰标志的橙色芯片"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 预告片</a></strong> · YouTube · 0:46 · 4K60
+</p>
+
+> **Linux 源码预览 · 1.6.1-dev**　桌面和移动端现可独立选择显示模式。尚待 Linux 游戏实机验证。[实机验证清单](README.en.md#linux-test-checklist)
+
+> **Windows x64 · 1.6.0**　[完整版 · 飞行与性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-1.6.0-LIVE-win-x64.zip)　·　[Performance · 纯性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip)　·　[更新说明](docs/releases/1.6.0.md)
 
 ## 从坐进驾驶席的那一刻起
 
@@ -46,7 +54,7 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 
 </details>
 
-**离线预览**　下载并解压 dev 源码后，用浏览器打开 [launch/Quantum.html](launch/Quantum.html)。预览使用模拟的 M80 航程，无需启动游戏。空格暂停或继续，`F` 切换四倍速，`→` 快进 5 秒，`T` 切换主题，`R` 重播。
+**离线预览**　下载并解压源码后，用浏览器打开 [launch/Quantum.html](launch/Quantum.html)。预览使用模拟的 M80 航程，无需启动游戏。空格暂停或继续，`F` 切换四倍速，`→` 快进 5 秒，`T` 切换主题，`R` 重播。
 
 ## 余光里，分得清轻重
 
@@ -60,15 +68,30 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 
 手机或平板扫码即可连接，也可以在浏览器输入地址和六位配对码。个人设备可选择记住 30 天。**局域网传输未加密，请只在可信的专用网络使用。**
 
+**MERIDIAN 1.2 连接教程**　[01:54 电脑设置](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 桌面副屏](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 手机和平板](https://youtu.be/BMVQTmeN3sg?t=150)
+
 ## 刚才那一下卡顿，发生了什么？
 
 <p align="center"><img src="docs/preview-16/perf.webp" width="510" alt="性能总览切入 GPU 高负载特写，再回到帧时间曲线"></p>
 
 帧率数字已经恢复，帧时间曲线上还留着一根尖峰。配合 1% LOW、CPU、GPU 和内存负载，可以看清当时电脑的状态。你可以让性能页常驻，也可以让它在进入《星际公民》时自动切到飞行仪表。
 
-1.6 计划提供两个版本。**MERIDIAN** 包含飞行仪表与电脑性能监控，**MERIDIAN Performance** 专注电脑性能监控。两版都保留待机时钟。
+1.6 分为两个版本。**MERIDIAN** 包含飞行仪表与电脑性能监控，**MERIDIAN Performance** 专注电脑性能监控。两版都保留待机时钟。
 
 在中英文设置窗口中选好显示器和主题，拖动时间轴就能预览各个场景。手动双击根目录的 `MERIDIAN.exe` 会打开或唤回设置窗口。关闭设置后，已有仪表继续运行。开机自启动只恢复已保存的输出，不弹出设置或配对窗口。需要配对时，请在设置中启用手机并保存。
+
+## 从连接副屏到着陆
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=T4w896d3gvw"><img src="docs/meridian-1.6-walkthrough.jpg" width="640" alt="观看子午线 1.6 完整教程，封面为 400i 登舰画面和奥里森日落仪表"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=T4w896d3gvw">▶ MERIDIAN 1.6 完整教程</a></strong><br>
+  YouTube · 11:01 · 4K60 · 英语旁白及字幕
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/T4w896d3gvw?t=40">00:40 手机配对</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=288">04:48 量子油耗</a><br>
+  <a href="https://youtu.be/T4w896d3gvw?t=447">07:27 护盾受击</a>　·　<a href="https://youtu.be/T4w896d3gvw?t=586">09:46 进近着陆</a>
+</p>
 
 ## 从源码运行
 
@@ -81,7 +104,7 @@ npm test
 npm run demo
 ```
 
-在 Windows 上运行 `npm start` 会打开设置并恢复已配置的输出。源码运行与便携版共用本机偏好。原生入口源码在 [LauncherSource](launch/LauncherSource)，帧率采集在 [frames](app/tools/frames)。开发分支暂不生成正式便携包。
+在 Windows 上运行 `npm start` 会打开设置并恢复已配置的输出。源码运行与便携版共用本机偏好。原生入口源码在 [LauncherSource](launch/LauncherSource)，帧率采集在 [frames](app/tools/frames)。Windows 打包流程见[构建与验证](docs/RELEASE.md)。
 
 ## Linux · 源码预览
 

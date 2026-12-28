@@ -148,3 +148,38 @@ test('full desktop and mobile journeys agree on every packet including gunner, s
  }
  for(const k of ['low','four','track','advance','finish','gun','DOWNED','DEAD','RESPAWN'])assert.ok(seen.has(k),k)
 });
+for(const mobile of [false,true]){
+ const name=mobile?'mobile':'desktop';
+ test(name+' | foot divider stays live under personal warnings and replays once after exit',()=>{
+   const e=new api.Motion(),project=mobile?gauges():m=>m;
+   let intro;
+   for(let i=1;i<=300;i++){
+     const m=api.sampleFrame(i<75?700:200);
+     m.source='live';m.frameSeq=i;m.contract={tracked:false};m.telemetry.serverFps=i<280?12:17;
+     if(i>=100)Object.assign(m.vitals,i<130?{thirst:12}:i<160?{oxygen:80}:{breathable:false});
+     e.step(project(m),i*50);const s=e.sample(i*50).current;
+     if(i===95){intro=s.brief.fps.born;assert.ok(intro>=3750)}
+     if(i>=110&&i<280){
+       assert.equal(s.key,'pulse');assert.ok(s.v.arrivalBlocked);
+       if(s.overlay?.kind==='pressure'&&i<270){assert.equal(s.brief.fps,null);continue}
+       assert.equal(s.brief.fps.cur,12);assert.equal(s.brief.fps.born,intro)
+     }
+     if(i===300)assert.equal(s.brief.fps,null)
+   }
+ });
+ test(name+' | two approach boost taps preserve the same deck through release and recharge',()=>{
+  const e=new api.Motion(),project=mobile?gauges():m=>m;
+  let start;
+  for(let i=1;i<=180;i++){
+    const m=api.sampleFrame(Math.min(2359,2140+i)),on=i>=80&&i<92||i>=120&&i<134;
+    m.frameSeq=i;m.source='live';m.contract={tracked:false};m.flags.landed=i>=164;
+    m.context.gear='DEPLOYED';m.context.landingKnown=true;
+    Object.assign(m.flight,{speedMps:on?49:27,radarAltitude:Math.max(0,41-i/4),vsi:i>=164?0:-5,boost:{engaged:on,output:+on,reserves:on?.76:1,critical:false}});
+    m.resources.boost=on?76:100;
+    e.step(project(m),i*50);const s=e.sample(i*50).current;
+    if(i===75)start=s.extra.layer.start;
+    if(i>=76&&i<164){assert.equal(s.extra.layer.id,'approach');assert.equal(s.extra.layer.start,start)}
+    if(i>=164)assert.equal(s.extra.layer.id,'land')
+  }
+ })
+}

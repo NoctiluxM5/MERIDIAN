@@ -15,7 +15,7 @@
   animation=0;
   if(!visible)return;
   const ms=performance.now();
-  if(ms-frameAt<1000/(moving?60:30)-1.1){schedule();return}
+  if(mobile?ms-frameAt<1000/(moving?60:30)-1.1:!DesktopQuality.due(ms,!moving)){schedule();return}
   frameAt=ms;timebase??=ms;
   try{
    localClock();
@@ -60,6 +60,7 @@
  }
  mon?.onHardware(s=>{if(!showcase){sampleHardware(s);S.sample(s)}});
  mon?.onControl(e=>{
+  if(!mobile)DesktopQuality.configure(e.renderQuality,e.outputPixels);
   S.config({...e,suite:'system'});
   if(e.theme&&!mobile)DisplayTheme.set(e.theme);
   if(typeof e.steady==='boolean')noFlash=e.steady;

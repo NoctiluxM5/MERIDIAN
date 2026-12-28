@@ -315,7 +315,7 @@ function quad(s,t){
 }
 function routeBar(s,done,t){
  const r=s.v.transit,q=s.v.model.quantum;
- const p=done?1:r?.first>0&&finite(q.remainingM)?cl(1-q.remainingM/r.first):null;
+ const p=done?1:routeAmount(s);
  const y=H-91;
  if(done)label('ROUTE COMPLETE',LEFT,y,INK,'left',26,2.4);
  else{
@@ -323,7 +323,7 @@ function routeBar(s,done,t){
   const value=!finite(q.remainingM)?'--':q.remainingM<1000?round(q.remainingM)+' m':round(q.remainingM/1000).toLocaleString('en-US')+' km';
   type(value,LEFT+193,y+2,44,INK,'left',-.5,500,'B',W-2*LEFT-407)
  }
- if(p==null)return;
+ if(p==null)return unknownRoute(LEFT,H-51,RIGHT-LEFT,t);
  if(!done&&qtTrack(s,t,p,LEFT,RIGHT,H-58,H-18,y+2,min(1.22,W/960)))return;
  val(done?100:min(99,floor(p*100)),RIGHT,y-37,44,'%','right');
  rail(LEFT,H-49,RIGHT-LEFT,p,4,SIGNAL,0);
@@ -355,7 +355,9 @@ function quantum(s,t,previous){
  const cue=cruise?ignitionLights(s,t):null;
  const cy=Y-17;
  const stack=H>=845?1:0;
- const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=cy+(tall?H*.079:103)*stack;
+ const home=mix(min(.75*W,RIGHT-193),X,stack),baseY=stack?cy+(tall?H*.079:103):done?cy:min(cy,H-352);
+ // Keep the last lock ring and first ignition ring on the same pivot.
+ const ringScale=stack||done?1:cl((baseY-87)/192,.82,1);
  const zoom=tall?cl(H/970,1.18,1.55):1,head=tall?cy-H*.278:cy-234;
  const u=smo(d,0,.885),angle=quiet?0:d;
  const target=(block,progress)=>{
@@ -363,12 +365,18 @@ function quantum(s,t,previous){
   const limit=min(.75*W,RIGHT-193)-LEFT-241;
   if(block.prep){
     const frame=lock?s:previous;
-    const room=stack?W-2*LEFT:limit+30;
-    const cap=stack?baseY-192*zoom-106:H-245;
-    const k=min(room/456,cap/310,stack?1.53:1.14);
-    const y=stack?mix(106,baseY-192*zoom-310*k,.5):cy-k*155;
-    shift(progress,-24*(1-progress),0,()=>at(stack?X-227*k:LEFT,y,k,()=>{
-     ctx.translate(-50,-116);prepSpeed(frame,block,!!stack)
+    if(!stack){
+      const bay=nativeBays(frame);
+      const k=min(bay.scale,(H-194)/428);
+      at(bay.xx,bay.yy,k,()=>isolate(progress,()=>primary(frame,block,t,0)));
+      return
+    }
+    const room=W-2*LEFT;
+    const cap=baseY-192*zoom-106;
+    const k=min(room/480,cap/326,1.53);
+    const y=mix(106,baseY-192*zoom-310*k,.5);
+    shift(progress,-24*(1-progress),0,()=>at(X-227*k,y,k,()=>{
+     ctx.translate(-50,-116);primary(frame,block,t,0)
     }));
     return
   }
@@ -392,7 +400,7 @@ function quantum(s,t,previous){
    const y=lock?mix(tall?bay.two+180*bay.k:b.yy+270*b.scale,baseY,enter):mix(cy,baseY,k);
    const spool=cl(q.spool||0),cal=cl(q.calibration||0);
    const z=quiet||done?1:soft(d,0,.415);
-   at(x,y,zoom,()=>{ctx.translate(-x,-y);
+   at(x,y,zoom*ringScale,()=>{ctx.translate(-x,-y);
    isolate(z,()=>{
     if(lock)hoops(angle,x,y,-1,spool,cal,0);
     else orbitalPlanet(x,y,k,d)
@@ -418,7 +426,7 @@ function quantum(s,t,previous){
   at(0,Y-300,1,()=>{
    if(!quiet)flightStars(t,x,283+(baseY-cy)*(1-u),d,cue?.eta??999,soft(d,0,.69)*(cue?soft(cue.eta,-.09,.55):1));
    const center=283+(baseY-cy)*(1-u);
-   if(d<1.12)at(x,center,zoom,()=>hoops(angle,0,0,d,1,1,u));
+   if(d<1.12)at(x,center,zoom*mix(ringScale,1,u),()=>hoops(angle,0,0,d,1,1,u));
    at(x,283,zoom,()=>{ctx.translate(-x,-283);
    isolate(alpha,()=>{
     dot(x,283,186,BG);arc(x,283,187,0,TAU,MID,1.7);
@@ -744,7 +752,7 @@ function readings(s,t){
  // The narrow alarm layout already shows precise Q-FUEL in the alignment footer.
  return [['H-FUEL',numeric(m.resources.h2),'%'],
    s.key==='align'?['HULL',numeric(m.defense.hull),'%']:['Q-FUEL',numeric(m.resources.qf,s.key==='tunnel'?1:0),'%'],
-   s.adaptive&&!s.extra.layer?['HEALTH',numeric(m.vitals.health),'%']:['BOOST',numeric(m.resources.boost),'%'],
+   (s.key==='align'||s.extra.layer?.id==='approach'||s.adaptive&&!s.extra.layer)?['HEALTH',numeric(m.vitals.health),'%']:['BOOST',numeric(m.resources.boost),'%'],
    s.adaptive?.mode==='LOW'?['G-FORCE',numeric(s.adaptive.g,1),'G']:
    ['lift','approach','land','go','depart','gear'].includes(s.extra?.layer?.id)||['park','landing','contact'].includes(s.key)?
    ['G-FORCE',numeric(s.g??m.flight.gForce,1),'G']:['HEADING',headingText(m.flight.heading),'']]

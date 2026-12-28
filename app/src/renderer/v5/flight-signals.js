@@ -196,7 +196,8 @@ class FlightSignals {
    if(contact&&free){this.deck={id:'land',start:now,end:now+2800};this.gearEvent=null}
    if(approach&&!land&&free&&this.deck?.id!=='lift'&&this.deck?.id!=='approach'){
      const carry=this.gearEvent;
-     this.deck={id:'approach',start:now,end:Infinity,carry};this.gearEvent=null
+     // Cancelling calibration reveals the current deck, not a new gear deployment.
+     this.deck={id:'approach',start:this.prevDial==='calibration'?now-1651:now,end:Infinity,carry};this.gearEvent=null
    }
    if(leaving&&!land&&free&&this.deck?.id==='approach'){
      const go=Number.isFinite(f.vsi)&&f.vsi>.45;
@@ -212,7 +213,7 @@ class FlightSignals {
    const safe=!overlay&&!v.notice&&!v.alarms.some(z=>/^(HP |HULL )/.test(z))&&
      !['health','hull','planet','ended','tunnel'].includes(key);
    this.shields(old,m,v,now,safe&&(v.dial==='compass'||v.dial==='approach'));
-   const deckAllowed=!m.flight.boost?.engaged||!!m.flags.landed||!!old?.flags.landed||this.deck?.id==='lift';
+   const deckAllowed=v.dial==='approach'||['approach','go','depart'].includes(this.deck?.id)||!m.flight.boost?.engaged||!!m.flags.landed||!!old?.flags.landed||this.deck?.id==='lift';
    this.wheels(old,m,v,now,safe&&!this.threat&&!this.hit&&!this.quad&&deckAllowed&&v.dial!=='calibration');
  }
  layer(now){

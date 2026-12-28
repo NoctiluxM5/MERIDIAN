@@ -5,8 +5,8 @@ npm --prefix app ci --ignore-scripts
 and put MinGW-w64 x64 gcc and windres on PATH (x86_64-w64-mingw32- prefix
 when cross-compiling). Python 3.10+ is required.
 
-python tools/package.py BASE.zip --preview
-python tools/verify.py dist/MERIDIAN-1.6.0-dev-PREVIEW-win-x64.zip
+python tools/package.py BASE.zip
+python tools/verify.py dist/MERIDIAN-1.6.0-LIVE-win-x64.zip
 
 Use the verified Windows base ZIP specified in the preview workflow.
 Omit --preview for a checkout with a stable X.Y.Z version. Development

@@ -9,24 +9,25 @@ const FlightAlertText = (()=>{
  }
  return Object.freeze({compact,hero,write})
 })();
-function warningField(x,y,w,h,P,age,pulse,mini=false){
+function warningField(x,y,w,h,P,age,mini=false){
  if(P<.00001)return;
  const tone=FlightAlertText,style=mini?tone.compact:tone.hero;
  const height=style.height,slant=mini?height*.273:28,top=mini?style.top:0;
  const width=mini?312+slant:w;
  const a=mini?0:height*(1-P),on=soft(P,.13,.96);
- const bright=color(SIGNAL,themeColor('#FF783D','#FF874E'),.32*pulse);
+
  ctx.save();ctx.translate(x-(mini?(width+4)*(1-P):0),mini?0:y);
  const z=top+a;
  ctx.beginPath();ctx.moveTo(0,z);ctx.lineTo(width-slant*a/height,z);ctx.lineTo(width-slant,top+height);ctx.lineTo(0,top+height);ctx.closePath();ctx.clip();
- rect(0,z,width+1,height+1-a,bright);
+ rect(0,z,width+1,height+1-a,SIGNAL);
  if(!mini&&P<.996)rect(0,z,width+1,(1-P)*5,WHITE);
  // No scale transform or maxWidth fitting is applied to the letters.
  tone.write('PULL UP',mini?14:16,'left',mini?0:height*.4*(1-on),style);
  const pos=mini?283:372,wing=mini?22:40;
  for(let j=0;j<2;j++){
-    let wave=0;
-    for(let n=0;n<6;n++)wave+=bell(age-.348-n*.732-j*.131,.169);
+    // Keep the two chevrons staggered on one continuous clock.
+    const phase=mod(age-.348-j*.131+.366,.732)-.366;
+    const wave=quiet||noFlash?0:bell(phase,.169);
     const r=soft(P,.14+j*.152,.82+j*.16);
     const alt=top+height/2+(mini?1:1.5)-(mini?19:37)*j-(mini?4:8.5)*wave+(1-r)*(mini?20:46);
     const col=color(j?ON_SIGNAL:'#AC3812',j?WHITE:ON_SIGNAL,wave);
@@ -581,12 +582,12 @@ function normalSpeed(s,z){
          primary(s,s.l,t,0)
       })
    });
-   warningField(49,119,455,202,p,alert.time,alert.pulse);
+   warningField(49,119,455,202,p,alert.time);
  }
  protectedRail(s,z)
 }
 function quadTerrain(s,z,part){
- const {time,left,u,pulse}=z.alert;
+ const {time,left,u}=z.alert;
  if(u<=0)return;
  // The west shield and both right-hand warnings keep their existing anchors.
  // The upper left and hull data bay switch to vertical telemetry, in place.
@@ -609,7 +610,7 @@ function quadTerrain(s,z,part){
     type(str+' m/s',x,608,33.7,INK,'left',.08,500,'M',245);
  });
  const v=quiet?u:smo(time,.017,.358)*(1-smo(left,.066,.607));
- if(part!=='readings')warningField(0,26,332.475,75,v,time,pulse,true)
+ if(part!=='readings')warningField(0,26,332.475,75,v,time,true)
 }
 function coolAmount(t,cue){
  if(!cue)return 0;
@@ -767,8 +768,9 @@ function draw(h,t,legacy,nav){
  const s=h.current,b=s.brief||{},e=s.extra?.layer?.id;
  if(!s.v.model||s.v.stale&&!b.sync)return legacy(h,t);
  if(b.life||b.gun||b.contract&&!nav)return CrewUI.draw(s,t,h.old);
- const active=b.risk&&e!=='quad'||s.key==='flight'&&s.adaptive&&!e&&!s.overlay&&!nav&&
-    h.p>=1&&s.v.dial==='compass';
+ const returning=quiet&&(['go','depart'].includes(e)||e==='lift'&&!s.extra.layer.hold);
+ const active=b.risk&&e!=='quad'||s.key==='flight'&&s.adaptive&&(!e||returning)&&!s.overlay&&!nav&&
+    (h.p>=1||returning||h.old?.key==='landing'&&quiet)&&s.v.dial==='compass';
  if(active){
    const f=frame(s,t),z=pilotState(f,t);
    rect(0,0,W,H,BG);titleBar(f);flightLabel(f,z);deck(f,z);normalSpeed(f,z);

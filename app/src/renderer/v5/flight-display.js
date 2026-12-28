@@ -840,6 +840,20 @@ function touchdownPlate(k,t,d){
  liner(x,y,1,0,1,4,0,0,soft(k,.07,.42))
 }
 // The deck starts and finishes at the same pivot points as the parked ship.
+function deckRail(s,pos=1){
+  const pct=s.v.model.resources?.boost,p=finite(pct)?cl(pct/100):0,z=s.boost;
+  const heat=cl(z?.on||0),y=mix(390,437,pos);
+  const ink=color(METAL,SIGNAL,heat);
+  label('BOOST',50,y+8,ink,'left',21,2.15);
+  const n=36;
+  for(let i=0;i<n;i++){
+    const x=149+i*6.65,amt=cl(p*n-i),edge=bell(i/n-p+.024,.06);
+    const half=7+3*heat+2*edge;
+    const fill=color(color(METAL,SIGNAL,heat),INK,edge*.68);
+    ln(x-1.8,y+half,x+1.8,y-half,color(HAIR,fill,amt),4.1)
+  }
+  type(finite(pct)?readPct(pct)+'%':'--',466,y+10,31,color(INK,SIGNAL,heat),'right',.4,500,'B',74)
+}
 function arrival(s,t,fc,e){
  const dt=e.hold&&quiet?2.265:min(e.hold?2.265:Infinity,max(0,t-e.start*.001-(e.carry?.32:0))),active=e.id==='land',lift=e.id==='lift',go=e.id==='go',leaving=go||e.id==='depart';
  const f=s.v.model.flight,heading=f.heading??0,vs=f.vsi,alt=active?0:finite(f.radarAltitude)?max(0,f.radarAltitude):null;
@@ -875,7 +889,14 @@ function arrival(s,t,fc,e){
    clip(25,100,509,split-100,()=>shift(rise*soft(a,.12,.81),0,-222*(1-a)+68*(1-rise),()=>radarHeight(alt,vs,t,ag,active?soft(dt,0,.27):0)));
    clip(25,split,509,max(0,342-split),()=>shift(1-soft(a,.17,.86),0,231*a,()=>speedOnly(s,t)));
    const fade=soft(a,.13,.52);
-   if(fade<1)clip(33,350,502*(1-fade),82,()=>shift(1-fade,0,17*fade,()=>reserve(t,s)));
+   const approach=e.id==='approach';
+   // One lane moves below the vertical rate before it rolls in.
+   // Keep it there until the rate has cleared on departure.
+   const pos=soft(a,.04,.47);
+   const lane=approach||leaving||lift;
+   if(lane)deckRail(s,pos);
+   else if(active&&dt<.35)isolate(1-soft(dt,0,.35),()=>deckRail(s));
+   if(!lane&&fade<1)clip(33,350,502*(1-fade),82,()=>shift(1-fade,0,17*fade,()=>reserve(t,s)));
    const shown=soft(a,.49,.883)*rise;
    if(shown>0)clip(22,343,502,95,()=>shift(shown,0,22*(1-shown),()=>radarHeight(alt,vs,t,ag,active?soft(dt,0,.27):0,e.hold)));
    if(lift){
@@ -1003,5 +1024,5 @@ function render(s,t,e,damage){
  }else arrival(flight,t,fc,e);
  return true
 }
-return {render,rim,upperRight,lowerRight,inventory,ringEvent,compassOrder,alertCore,arrowShip,bandPaint,readPct}
+return {deckRail,render,rim,upperRight,lowerRight,inventory,ringEvent,compassOrder,alertCore,arrowShip,bandPaint,readPct}
 })();
