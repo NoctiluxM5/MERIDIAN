@@ -1,21 +1,120 @@
-import {approach,countdown} from './flightpath.js?v=91966f25f0'
+import {approach,countdown} from './flightpath.js?v=b1c3126864'
 import {clamp,mix,ramp,windowAt} from './motion.js'
 import {rimPhase,rimTransfer} from './ignition.js'
 const sample=seed=>{const x=Math.sin(seed*74.4317+119.09)*71317.3711;return x-Math.floor(x)}
 const tau=Math.PI*2
+// Use one sky throughout. Only during the fly-by do we re-project individual
+// sources. The disk still belongs to the 96 instrument filaments above it.
 export function stars(c){
- let points=Array.from({length:900},(_,i)=>[sample(.9+i),sample(i*7+81),sample(457+i)**3,sample(i+.3)])
- return (w,h)=>{
-   const k=Math.min(devicePixelRatio,2,Math.sqrt(2100000/(w*h)))
-   c.width=w*k;c.height=h*k
-   const g=c.getContext('2d')
-   g.scale(k,k)
+ const g=c.getContext('2d')
+ const {cos,sin,exp,atan2,atan,sqrt,min,max,PI}=Math
+ let w,h,m,active=false,ready=false
+ const points=Array.from({length:900},(_,i)=>[sample(.9+i),sample(i*7+81),sample(457+i)**3,sample(i+.3)])
+ const white='#e9f1ff',pearl='#ffe2c9'
+ // Positions, brightness and depth of the distant cluster never change.
+ const cluster=Array.from({length:315},(_,i)=>{
+   const q=sample(9.1+i),z=sample(54.2+i),k=sample(22.13+i)
+   return {x:(q-.5)*2.43,y:.184*(k-.5),phase:6*q,depth:1.74+.198*(sample(i*.33)-.5),
+     luma:.09+.64*z**3,gain:sin(PI*q)**2,size:.51+.97*z*z,ink:k>.88?pearl:white,arc:.014+.038*z}
+ })
+ const base=()=>{
+   g.clearRect(0,0,w,h)
    for(const [u,v,z,a] of points){
-    g.fillStyle=a>.85?'#ffe2c9':'#e9f1ff'
-    g.globalAlpha=(.09+.61*z)*clamp((.82-v)/.22)
-    g.beginPath();g.arc(u*w,v*h,.28+.77*z,0,tau);g.fill()
+     g.fillStyle=a>.85?pearl:white;g.globalAlpha=(.09+.61*z)*clamp((.82-v)/.22)
+     g.beginPath();g.arc(u*w,v*h,.28+.77*z,0,tau);g.fill()
    }
  }
+ const resize=(W,H)=>{
+   w=W;h=H;m=min(w,h)
+   const k=min(devicePixelRatio,2,sqrt(2100000/(w*h)))
+   c.width=w*k;c.height=h*k;g.setTransform(k,0,0,k,0,0)
+   base();active=false;ready=true
+ }
+ const hermite=u=>{u=clamp(u);return u*u*(3-2*u)}
+ resize.paint=state=>{
+   const {t,phone,x,y,p,lens}=state
+   if(!ready)return
+   const strength=windowAt(p,.671,.737,.797,.858)
+   if(!strength){if(active)base();active=false;return}
+   active=true
+   const swirl=ramp(p,.661,.754),zoom=ramp(p,.754,.835),scale=Math.pow(phone?3.8:3.29,zoom)
+   const root=mix(lens.radius,min(h*.183,w*.207),swirl),R=root*scale
+   const cx=mix(lens.cx,w*.5,swirl)-root*(scale-1)*.24+w*(x-.5)*.028
+   const cy=mix(lens.cy,h*.523,swirl)-root*(scale-1)*.095+h*(y-.5)*.031
+   const sweep=windowAt(p,.683,.741,.803,.854)
+   const ray=R*strength,zoomSky=1+.31*zoom*strength
+   const distScale=m/720,px=min(1.24,max(.75,distScale))
+   const ox=root*(.45*sin(t*.61+.2)+.76*(x-.5)+.42*zoom)*strength
+   const oy=root*(.16*cos(t*.46)+.54*(y-.5)+.17*zoom)*strength
+   g.clearRect(0,0,w,h);g.save();g.lineCap='round'
+   // A finite angular source forms a pair of tangential images outside
+   // the shadow. Solve r^2 - beta*r - E^2 = 0 in screen coordinates.
+   const lit=(r,theta,half,alpha,width,ink,accent)=>{
+      if(alpha<=.008||r<.2)return
+      const a=cx+r*cos(theta),b=cy+r*sin(theta)
+      const pad=width*2+half*r
+      if(a<-pad||a>w+pad||b<-pad||b>h+pad)return
+      const opacity=alpha*(1-.76*hermite((.18-min(b,h-b)/h)/.105)*strength)
+      if(half*r<width*.33){
+         g.fillStyle=ink;g.globalAlpha=clamp(opacity);g.beginPath();g.arc(a,b,width*.5,0,tau);g.fill();return
+      }
+      g.beginPath();g.arc(cx,cy,r,theta-half,theta+half)
+      if(accent){
+        const gradient=g.createLinearGradient(cx+r*cos(theta-half),cy+r*sin(theta-half),cx+r*cos(theta+half),cy+r*sin(theta+half))
+        gradient.addColorStop(0,ink+'00');gradient.addColorStop(.29,ink+'98');gradient.addColorStop(.48,ink);gradient.addColorStop(.54,'#ffffff');gradient.addColorStop(.73,ink+'a6');gradient.addColorStop(1,ink+'00')
+        g.strokeStyle=gradient;g.globalAlpha=.11*clamp(opacity);g.lineWidth=width*3.8;g.stroke()
+        g.globalAlpha=.23*clamp(opacity);g.lineWidth=width*1.9;g.stroke()
+      }else g.strokeStyle=ink
+      g.globalAlpha=clamp(opacity);g.lineWidth=width;g.stroke()
+   }
+   const pair=(u,v,depth,luma,size,ink,arc,accent=false)=>{
+      const d=sqrt(u*u+v*v+.000001),E=depth*ray
+      const outer=.5*(sqrt(d*d+4*E*E)+d),inner=outer-d
+      const theta=atan2(v,u),stretch=E/(d+E+.01)
+      const shadow=R*.997*strength
+      const span=min(1.1,atan(arc*strength/(d+.012*R))*stretch**(accent?1.34:3.65))
+      const regular=mix(1,hermite(d/(root*.066)),strength)
+      luma*=regular
+      const mag=1+stretch*stretch*1.46
+      const pen=size*(1+stretch*.13)
+      if(outer>=shadow-1)lit(outer,theta,span,luma*mag*hermite((outer-shadow)/max(1,R*.08)),pen,ink,accent)
+      if(inner>shadow)lit(inner,theta+PI,span,luma*mag*.88*hermite((inner-shadow)/(R*.16))*stretch,pen*.91,ink,accent)
+   }
+   for(let i=0;i<points.length;i++){
+     const [u,v,z,a]=points[i]
+     const dx=(u*w-cx)*zoomSky+ox,dy=(v*h-cy)*zoomSky+oy
+     const edge=clamp((.82-v)/.22)
+     const fade=hermite(min(u,v,1-v,1-u)*12)
+     const alpha=(.09+.61*z)*edge*mix(1,.79+.44*fade,strength)
+     const size=(.56+1.54*z)*mix(1,px,strength)
+     pair(dx,dy,1.31+.57*a,alpha,size,a>.85?pearl:white,(.018+.106*z)*root)
+   }
+   // Extended sources behind the disk trace the same projection as the
+   // pinpoints. Different source depths keep their two images paired.
+   if(sweep>0){
+     const turn=t*.46+2.09
+     const arcSource=(u,v,depth,width,power,ink,angle,seed)=>{
+       for(let j=-3;j<=3;j++){
+         const n=j/3,amp=exp(-n*n*2.7)
+         pair((u+n*.011)*root,(v+n*.006)*root,depth+n*.036,power*sweep*amp,px*width*(j?.61:1),ink,root*angle*(1-.3*n+.04*sin(j*9.3+seed)),true)
+       }
+     }
+     arcSource(.33*sin(turn)+.30*(x-.5),-.145+.038*cos(turn*1.38)+.111*(y-.5),1.73,1.74,.99,'#dceaff',.156,9)
+     arcSource(-.55+.26*cos(turn*.7),.265*sin(turn*1.21)+.16-.45*(y-.5),1.89,1.44,.8,'#ffcd96',.124,3)
+     arcSource(.39*cos(turn*1.28)+.15,.33+.18*sin(turn)+.17*(x-.5),1.49,1.13,.91,'#e9f1ff',.092,4)
+     // Resolve a narrow cluster into a bent upper image and a smaller
+     // inverted counterpart. Its sources share the camera, not a screen-space path.
+     const drift=.54*sin(t*.44)+.45*(x-.5)-.22*zoom
+     const axis=-.208+.09*(y-.5),ct=cos(axis),st=sin(axis)
+     for(const star of cluster){
+       const u=star.x+drift
+       const v=-.36-.15*(y-.5)+.113*sin(star.phase+t*.25)+star.y
+       pair((ct*u-st*v)*root,(st*u+ct*v)*root,star.depth,sweep*star.luma*star.gain,px*star.size,star.ink,root*star.arc)
+     }
+   }
+   g.restore()
+ }
+ return resize
 }
 // A second, deeper field extends MERIDIAN v1.6's projected flightStars beyond its artboard.
 const particles=Array.from({length:1660},(_,i)=>{

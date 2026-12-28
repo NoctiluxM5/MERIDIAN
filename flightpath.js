@@ -1,18 +1,34 @@
-// Keep the three-scene site's physical travel, except the 24 s countdown.
+// Preserve the opening and the previous quantum countdown distance.
 // Lengths are viewport heights. Cut the countdown alone by exactly one third.
-import {clamp,mix} from './motion.js'
+import {clamp,mix,ramp} from './motion.js'
 export const stops=[0,.182,.528,.764,.918,1.109,1.257,1.411,1.734,1.9]
 const before=p=>8.9*(p<.347?p*.485/.347:.485+(p-.347)*.515/.653)
 const atQT=before(.388), atExit=atQT+(before(.656)-atQT)*2/3
-const atRing=atExit+5.56
+// Give the fully formed lens a little more room. Both directions use the
+// same smooth curve, with no timer, scroll lock or duplicate frames.
+const lensIn=.754,lensOut=.779,lensTravel=.12,lensSeconds=.8
+const stride=5.56/.914
+const distance=p=>atExit+stride*(p-.656)+lensTravel*ramp(p,lensIn,lensOut)
+const atRing=distance(1.57)
 export const screens=atRing+8.9-before(.670)
-export const position=p=>(p<=.388?before(p):p<=.656?atQT+(before(p)-atQT)*2/3:p<=1.57?mix(atExit,atRing,(p-.656)/.914):atRing+before(p-.9)-before(.670))/screens
+export const position=p=>(p<=.388?before(p):p<=.656?atQT+(before(p)-atQT)*2/3:p<=1.57?distance(p):atRing+before(p-.9)-before(.670))/screens
 export function timeline(t){
  const q=t*screens
  const original=distance=>distance<8.9*.485?distance*.347/(8.9*.485):.347+(distance/8.9-.485)*.653/.515
  if(q<=atQT)return original(q)
  if(q<=atExit)return original(atQT+(q-atQT)*1.5)
- if(q<=atRing)return .656+(q-atExit)*.914/(atRing-atExit)
+ if(q<=distance(lensIn))return .656+(q-atExit)/stride
+ if(q<distance(lensOut)){
+   // Only invert the extra travel within the short interval it occupies.
+   let lo=lensIn,hi=lensOut
+   for(let i=0;i<24;i++){
+     const mid=(lo+hi)*.5
+     if(distance(mid)<q)lo=mid
+     else hi=mid
+   }
+   return (lo+hi)*.5
+ }
+ if(q<=atRing)return .656+(q-atExit-lensTravel)/stride
  return .9+original(before(.670)+q-atRing)
 }
 const beats=[
@@ -26,10 +42,13 @@ const beats=[
 ]
 const rates=beats.slice(1).map(([s,v],i)=>(v-beats[i][1])/(s-beats[i][0]))
 const slopes=beats.map((_,i)=>i===0||i===rates.length?0:2/(1/rates[i]+1/rates[i-1]))
-export const length=beats.at(-1)[0]
+export const length=beats.at(-1)[0]+lensSeconds
 export function tourAt(seconds){
  if(seconds<=0)return 0
  if(seconds>=length)return 1.9
+ // Ease just the camera through the shoulder of the zoom. The stellar
+ // field uses real elapsed time. Resume the previous speed before unfolding.
+ seconds-=lensSeconds*ramp(seconds,22.74,23.84+lensSeconds)
  const j=beats.findIndex(b=>seconds<b[0]),i=j-1
  const [start,a]=beats[i],[end,b]=beats[j]
  const span=end-start,u=(seconds-start)/span

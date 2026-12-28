@@ -3,11 +3,11 @@ import {arrangement,surfaces} from './arrangement.js'
 import {createMechanism} from './mechanism.js'
 import {createLimb} from './limb.js'
 import {mix,clamp,ramp,windowAt} from './motion.js'
-import {stars,tunnel} from './transit.js?v=91966f25f0'
+import {stars,tunnel} from './transit.js?v=652886f9f7'
 import {flightLens,releaseEnd} from './ignition.js'
 import {liquid} from './duality.js'
 import {audio} from './sound.js'
-import {stops,position,timeline,tourAt,timeAt,length,sweep,screens} from './flightpath.js?v=91966f25f0'
+import {stops,position,timeline,tourAt,timeAt,length,sweep,screens} from './flightpath.js?v=b1c3126864'
 
 const $=id=>document.getElementById(id)
 const root=document.documentElement,stage=$('stage'),play=$('play')
@@ -155,10 +155,11 @@ function fade(el,a,offset){
  el.inert=a<.4
 }
 function opening(state){
+ sky.paint(state)
  const {p,w,h,phone,x,y}=state
- const sky=$('dust')
- sky.style.opacity=(.53+.47*ramp(p,0,.125))*(1-.75*ramp(p,.719,.895))*(1-ramp(p,.94,1.02))
- sky.style.transform='translate3d('+((x-.5)*-2.8)+'%,'+((y-.5)*-3.1)+'%,0)'
+ const dust=$('dust')
+ dust.style.opacity=(.53+.47*ramp(p,0,.125))*(1-.75*ramp(p,.719,.895))*(1-ramp(p,.94,1.02))
+ dust.style.transform='translate3d('+((x-.5)*-2.8)+'%,'+((y-.5)*-3.1)+'%,0)'
  if(p>=releaseEnd){$('parts').hidden=true;return}
  const hud=arrangement(w,h,phone)
  // Follow the actual compass origin as the surrounding readouts retract.
