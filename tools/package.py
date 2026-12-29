@@ -54,7 +54,7 @@ DOCS = {'docs/START-HERE.en.md':'START-HERE.en.md','docs/INSTRUMENTS.en.md':'FEA
 SENSOR_NOTICES = ROOT / 'third_party' / 'sensor-runtime'
 SENSOR_LICENSE_DIR = 'licenses/sensor-runtime/'
 PATTERNS = ('package.json','package-lock.json','assets/icon.png','assets/icon.ico','assets/mark.svg','licenses/*-OFL.txt',
-            'data/sky/bodies.csv','data/sky/locations.csv','data/sky/nyx-i.json','data/sky/LICENSE','data/sky/README.md',
+            'data/sky/bodies.csv','data/sky/locations.csv','data/sky/nyx-i.json','data/sky/site-aliases.json','data/sky/LICENSE','data/sky/README.md',
             'src/*.cjs','src/telemetry/*.cjs','src/telemetry/proto/sc/game/telemetry/v1/*.proto',
             'src/renderer/*.html','src/renderer/*.js','src/renderer/*.css','src/renderer/fonts/*.ttf',
             'src/renderer/v5/*.js','tools/frames/FrameReader.cs','tools/frames/Meter.ps1','tools/sensors/SensorBridge.cs','tools/sensors/ensure-sensor-helper.ps1')

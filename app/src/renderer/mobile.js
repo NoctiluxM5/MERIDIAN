@@ -329,7 +329,7 @@
  document.addEventListener('click',e=>{
   if(!ready||!$('link').classList.contains('ready')||e.target.tagName!=='CANVAS')return;
   const stats=window.__monitorStats,qt=window.meridianTrace?.at(-1);
-  $('build-info').textContent=['1.6.0',stats?.mode?.toUpperCase(),stats?.reduced?'REDUCED':stats?.fps+' FPS',qt?.reason].filter(Boolean).join(' · ');
+  $('build-info').textContent=['1.6.1',stats?.mode?.toUpperCase(),stats?.reduced?'REDUCED':stats?.fps+' FPS',qt?.reason].filter(Boolean).join(' · ');
   orient();$('tip').hidden=true;showRetry(false);$('actions').hidden=false;
   $('fullscreen').textContent=document.fullscreenElement||document.webkitFullscreenElement?t('Exit full screen','退出全屏'):t('Full screen','全屏');
   keepPanel()

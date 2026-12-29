@@ -83,7 +83,7 @@ function instrumentPanel(history,t){
    if(distance===35&&(prev==='landing'||prev==='park'))back=soft(v,0,.28);
    if(distance===62){front=out(v,.26,.92);back=soft(v,0,.34)}
    clip(...limit,()=>{
-     isolate(1-back,()=>{ctx.translate(0,-distance*back);fn(old,a)});
+     isolate(1-back,()=>{ctx.translate(0,k==='tunnel'&&prev==='align'?0:-distance*back);fn(old,a)});
      isolate(front,()=>{ctx.translate(0,distance*(1-front));fn(s,b)})
    })
  }
@@ -113,7 +113,8 @@ function instrumentPanel(history,t){
  if(old&&old.alignSource==null&&!(prev==='align'&&k==='tunnel'))isolate(1-soft(p,.05,.47),()=>ornament(old,t));
  isolate(soft(p,.48,1),()=>ornament(s,t));
  const main=(ss,l)=>primary(ss,l,t,white);
- if((k==='health'&&prev==='pulse')||(k==='pulse'&&prev==='health'))main(s,b);
+ if(k==='align'&&prev==='flight'||k==='flight'&&prev==='align')main(s,b);
+ else if((k==='health'&&prev==='pulse')||(k==='pulse'&&prev==='health'))main(s,b);
  else if(old&&['flight','park','landing','hit','road','hull','pulse','clock','diagnostics','systems','weapons','eva'].includes(k)&&['flight','park','landing','hit','road','hull','pulse','clock','diagnostics','systems','weapons','eva'].includes(prev)){
   // Roll the numeral column around a virtual drum; the dial stays in its own plane.
   const f=smo(p,.01,.92);
@@ -147,10 +148,10 @@ function instrumentPanel(history,t){
  for(let i=0;i<4;i++){
    const draw=(ss,l)=>footSlot(l,i,t,white);
    if(old&&a.base[i]&&a.base[i][0]===b.base[i]?.[0])draw(s,b);
-   else pairDraw(draw,.055*i,62,[30,434,906,174])
+   else pairDraw(draw,k==='align'?.016*i:.055*i,62,[30,434,906,174])
  }
  if(old&&(a.prep||a.tunnel||a.complete)||b.prep||b.tunnel||b.complete){
-   pairDraw((ss,l)=>specialFooter(ss,l,t),0,40,[36,467,892,156])
+   pairDraw((ss,l)=>specialFooter(ss,l,t),k==='align'?.22:0,40,[36,440,892,185])
  }
 }
 

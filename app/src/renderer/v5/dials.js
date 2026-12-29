@@ -103,6 +103,28 @@ function tunnelBackdrop(s,t){
 function qtEtaPhase(r,ms){
  return quiet||r?.etaRollAt==null?1:cl((ms-r.etaRollAt)/185)
 }
+// The clear cap of the existing ETA dial, in dial coordinates on both outputs.
+// The forecast follows the dial's own opacity and never starts a travel cue.
+const qtSkyMarks={
+ DAYLIGHT:'M 5 0 A 5 5 0 1 1 -5 0 A 5 5 0 1 1 5 0 M0 -8V-11 M0 8V11 M-8 0H-11 M8 0H11 M-5.7 -5.7L-7.8 -7.8 M5.7 5.7L7.8 7.8 M5.7 -5.7L7.8 -7.8 M-5.7 5.7L-7.8 7.8',
+ NIGHT:'M 1 -9.5 A 9.5 9.5 0 1 0 9.5 1 A 8 8 0 0 1 1 -9.5 Z',
+ SUNRISE:'M-11 6H11 M-6 6 A6 6 0 0 1 6 6 M-9 0L-11 -2 M9 0L11 -2 M0 -4V-11 M-3.5 -7.5L0 -11L3.5 -7.5',
+ SUNSET:'M-11 6H11 M-6 6 A6 6 0 0 1 6 6 M-9 0L-11 -2 M9 0L11 -2 M0 -11V-4 M-3.5 -7.5L0 -4L3.5 -7.5'
+};
+function qtDestinationSky(s,x,y){
+ const v=s.v,m=v.model,f=m.solarForecast,q=m.quantum;
+ if(!f||s.key!=='tunnel'||v.stale||v.arrivalBlocked||s.overlay||s.extra?.layer||s.extra?.ann?.major||
+    q.state!=='TRAVELING'||!finite(q.etaSeconds)||q.etaSeconds<0||!(v.transit?.dest||q.dest))return;
+ const {minute,phase}=f;
+ if(!Number.isInteger(minute)||minute<0||minute>=1440||!Object.hasOwn(qtSkyMarks,phase))return;
+ const clock=pad(floor(minute/60))+':'+pad(minute%60);
+ const accent=phase==='SUNRISE'||phase==='SUNSET'?SIGNAL:METAL;
+ const w=min(115,metricWidth(phase,22,1.8,'B',600)),digitsW=numw(clock,18,10);
+ const left=x-(22+10+digitsW+14+w)/2;
+ shape(qtSkyMarks[phase],left+11,y-126,1,accent,2);
+ nums(clock,left+32,y-135,18,INK,'left',11,10);
+ type(phase,left+32+digitsW+14,y-118,22,accent,'left',1.8,600,'B',w)
+}
 function dialFace(s,t){
  const m=s.v.model,r=s.v.transit,q=m.quantum,d=t-s.at/1000;
  const p=smo(d,0,.76),x=mix(718,480,p),y=mix(267,299,p);
@@ -113,6 +135,7 @@ function dialFace(s,t){
  isolate(inside,()=>{
    dot(x,y,186,BG);
    arc(x,y,187,0,TAU,MID,1.65);
+   qtDestinationSky(s,x,y);
    type(shorten(r?.dest||'IN TRANSIT',22).toUpperCase(),x,y-81,24,METAL,'center',2.5,600,'B',284);
    const clock=n=>pad(floor(n/60))+':'+pad(n%60);
    const n=Math.ceil(eta||0),slide=s.key==='closing'?1:qtEtaPhase(r,t*1000);

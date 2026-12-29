@@ -44,7 +44,8 @@ class LiveService {
       onData: raw => {
         try {
           const now = Date.now();
-          const model = events.push(withContext(buildLiveModel(raw, now),raw),raw,now);
+          // Elapsed intervals must survive a wall clock correction.
+          const model = events.push(withContext(buildLiveModel(raw, now),raw),raw,performance.now());
           if(!model)return;
           this.frames++;
           if (this.options.onFrame) this.options.onFrame(model);

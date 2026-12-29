@@ -216,10 +216,11 @@ class VitalReserve {
   return this.open
  }
 }
+const isSolarMinute=n=>Number.isInteger(n)&&n>=0&&n<1440;
 class Briefing {
  constructor(){this.reset()}
  reset(){
-  this.last=-Infinity;this.fps=new ServerRate();this.contract=new ContractTrack();
+  this.fpsHome=null;this.footIntro=false;this.last=-Infinity;this.fps=new ServerRate();this.contract=new ContractTrack();
   this.refills=new RefillTrack();this.reserve=new VitalReserve();
   this.releaseAt=null;this.risk=false;this.entry=this.clear=-Infinity;this.mode=this.prior=null;
   this.clock=null;this.calm=false;this.calmAt=-Infinity;this.gun=null;this.life=null;this.modeAt=-Infinity;
@@ -229,12 +230,14 @@ class Briefing {
   if(m.context?.game!=='IN_GAME'||m.source==='offline'){this.reset();return}
   this.last=now;
   this.refills.ingest(m,now);this.reserve.ingest(m,now);
+  // A destination, even after a successful jump, is never a position fix.
   const nav=m.nav,minute=nav?.minute;
-  const site=nav?.site&&[nav.system,nav.body,nav.site,!!nav.reference].join('|');
-  if(!site||!Number.isInteger(minute)||minute<0||minute>=1440)this.clock=null;
+  const site=nav?.body&&typeof nav.site==='string'&&nav.site.trim()&&
+    nav.site!==nav.body&&nav.reference===false&&[nav.system,nav.body,nav.site].join('|');
+  if(!site||!isSolarMinute(minute))this.clock=null;
   else if(this.clock?.site!==site||this.clock.minute!==minute){
     const old=this.clock;
-    this.clock={site,minute,ref:nav.reference===true,at:now,
+    this.clock={site,minute,at:now,
       prior:old?.site===site&&(old.minute+1)%1440===minute?old.minute:null}
   }
   this.fps.step(m.telemetry?.serverFps,now);
@@ -306,7 +309,18 @@ class Briefing {
     !v.proxBand&&!x.ann?.major&&!risk&&!s.boost.held;
   const clear=free&&!v.model.context.menuOpen;
   const steady=['pulse','park','eva','flight'].includes(s.key)&&clear&&!v.arrivalBlocked;
-  const fps=this.fps.display(now,!steady);
+  // A personal warning occupies the header, leaving the divider available.
+  // Keep refill, arrival and priority gates unchanged.
+  const walk=s.key==='pulse'&&v.home==='foot';
+  const personal=(walk||s.key==='eva')&&v.alarms.every(k=>/^(KEEP HELMET ON|HP|O2|FOOD|WATER)( |$)/.test(k));
+  const showRate=steady||personal&&clear;
+  if(!walk||!this.fps.active)this.footIntro=false;
+  else if(this.fpsHome&&this.fpsHome!=='foot')this.footIntro=true;
+  this.fpsHome=v.home;
+  if(this.footIntro&&showRate){
+    this.fps.born=now;this.footIntro=false
+  }
+  const fps=this.fps.display(now,!showRate);
   const releaseAt=steady&&!v.alarms.length&&a?.gearInhibit&&this.releaseAt!=null&&now-this.releaseAt<340?this.releaseAt:null;
   const cue=this.refills.active;
   const basic=v.alarms.length>0&&v.alarms.every(k=>/^(FOOD|WATER) /.test(k)||/^O2 /.test(k)&&v.model.vitals?.oxygen>=85);

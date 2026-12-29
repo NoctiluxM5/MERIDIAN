@@ -1,6 +1,7 @@
 'use strict';
 // Coordinates passed back to Electron stay in DIPs. Only matching uses the physical pixel grid.
 function physical(d) {
+  if(d.outputPixels)return d.outputPixels;
   return [Math.round(d.bounds.width*(d.scaleFactor||1)),Math.round(d.bounds.height*(d.scaleFactor||1))];
 }
 function pick(displays,primary,preference='auto'){
@@ -11,7 +12,7 @@ function pick(displays,primary,preference='auto'){
     const [w,h]=physical(d);
     return Math.abs(w-960)<=2&&Math.abs(h-640)<=2
   });
-  return exact.length===1?exact[0]:null;
+  return exact.length===1?exact[0]:secondary.length===1?secondary[0]:null;
 }
 function layout(d,primary){
   if(d)return {...d.bounds};
@@ -29,7 +30,7 @@ function checkViewport(d,s){
  const [iw,ih,sw,sh,x,y,w,h,ratio]=s;
  if(Math.min(iw,ih,sw,sh,w,h,ratio)<=0||ratio>8)return null;
  const [pw,ph]=physical(d);
- const near=(x,y)=>Math.abs(x-y)<=1.05;
+ const near=(x,y)=>Math.abs(x-y)<=Math.max(1.05,ratio);
  const target=near(pw,960)&&near(ph,640);
  const bounds=near(iw*ratio,pw)&&near(ih*ratio,ph)&&near(iw*ratio,sw*ratio)&&near(ih*ratio,sh*ratio);
  const fit=x>=-1&&y>=-1&&x+w<=iw+1&&y+h<=ih+1&&near((x*2+w)*ratio,iw*ratio)&&near((y*2+h)*ratio,ih*ratio);
@@ -38,3 +39,68 @@ function checkViewport(d,s){
  return 'viewport '+result+' / screen '+pw+'x'+ph+' / inner '+iw+'x'+ih+' / canvas '+w+'x'+h+' / DPR '+ratio
 }
 module.exports.checkViewport=checkViewport;
+
+// Query current Win32 output modes asynchronously. Electron bounds remain in DIPs.
+// DEVMODEW uses fixed offsets on both x64 and x86 (no pointer fields).
+const modeQuery=`
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public class OutputModes {
+ [StructLayout(LayoutKind.Explicit,Size=220)]
+ public struct Mode {
+  [FieldOffset(68)] public ushort size;
+  [FieldOffset(76)] public int x;
+  [FieldOffset(80)] public int y;
+  [FieldOffset(172)] public int width;
+  [FieldOffset(176)] public int height;
+ }
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+ public static extern bool EnumDisplaySettings(string device,int index,ref Mode mode);
+ public static Mode Read(string device){
+  Mode m=new Mode();m.size=(ushort)Marshal.SizeOf(typeof(Mode));
+  if(!EnumDisplaySettings(device,-1,ref m))return new Mode();
+  return m;
+ }
+}
+'@
+$rows=@(foreach($screen in [System.Windows.Forms.Screen]::AllScreens){
+ $m=[OutputModes]::Read($screen.DeviceName)
+ if($m.width -gt 0){$m}
+})
+ConvertTo-Json -InputObject $rows -Compress
+`;
+function nativeModes(screen,rows){
+ const map=new Map();
+ for(const d of screen.getAllDisplays()){
+  const b=d.bounds;
+  const p=screen.dipToScreenPoint({x:b.x+Math.floor(b.width/2),y:b.y+Math.floor(b.height/2)});
+  const hits=rows.filter(r=>[r.x,r.y,r.width,r.height].every(Number.isSafeInteger)&&
+   r.width>0&&r.height>0&&r.width<=65536&&r.height<=65536&&
+   Math.abs(r.x+r.width/2-p.x)<=8&&Math.abs(r.y+r.height/2-p.y)<=8);
+  if(hits.length===1)map.set(d.id,[hits[0].width,hits[0].height])
+ }
+ return map
+}
+function outputReader(screen,refresh){
+ let modes=new Map(),revision=0,timer;
+ function scan(){
+  if(process.platform!=='win32'||!screen.dipToScreenPoint)return;
+  const id=++revision;
+  clearTimeout(timer);modes.clear();
+  timer=setTimeout(()=>{
+   const exe=require('node:path').join(process.env.SystemRoot||'C:\\Windows','System32/WindowsPowerShell/v1.0/powershell.exe');
+   require('node:child_process').execFile(exe,['-NoProfile','-NonInteractive','-Command',modeQuery],
+    {windowsHide:true,timeout:8000,maxBuffer:32768},(err,result)=>{
+     if(err||id!==revision)return;
+     try{modes=nativeModes(screen,JSON.parse(result))}catch{return}
+     if(modes.size)refresh()
+    })
+  },250)
+ }
+ const decorate=d=>d&&modes.has(d.id)?{...d,outputPixels:modes.get(d.id)}:d;
+ return {scan,decorate,all:()=>screen.getAllDisplays().map(decorate)}
+}
+Object.assign(module.exports,{nativeModes,outputReader});

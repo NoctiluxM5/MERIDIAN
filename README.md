@@ -1,6 +1,6 @@
 [English](README.en.md)　·　[下载稳定版](https://github.com/NoctiluxM5/MERIDIAN/releases/latest)　·　[使用指南](docs/INSTRUMENTS.md)　·　[参与开发](CONTRIBUTING.md)
 
-# MERIDIAN 子午线　·　1.6
+# MERIDIAN 子午线　·　1.6.1
 
 ![HORIZON · Origin 400i 掠过晨光中的地平线](docs/preview-16/horizon.webp)
 
@@ -12,6 +12,8 @@
 
 MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上没有按钮，不用绑键，也不用手动翻页。它从游戏遥测中判断你正在做什么，让最要紧的信息先出现，等这一刻过去，再把画面还给飞行仪表。
 
+**[官网互动演示 · meridian.moe ↗](https://meridian.moe/)**　滚动页面或按下播放，跟着罗盘进入量子航行，再看仪表切换到 HORIZON 浅色主题。
+
 [▶ 1.6 预告片 ↗](https://www.youtube.com/watch?v=kwl0AwXuBJo)　·　[▶ 1.6 完整教程 ↗](https://www.youtube.com/watch?v=T4w896d3gvw)<br>
 [1.2 连接教程 ↗](https://youtu.be/BMVQTmeN3sg?t=114)　·　[从源码运行](#从源码运行)
 
@@ -20,7 +22,7 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
   <strong><a href="https://www.youtube.com/watch?v=kwl0AwXuBJo">▶ MERIDIAN 1.6 预告片</a></strong> · YouTube · 0:46 · 4K60
 </p>
 
-> **Windows x64 · 1.6.0**　[完整版 · 飞行与性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-1.6.0-LIVE-win-x64.zip)　·　[Performance · 纯性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.0/MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip)　·　[更新说明](docs/releases/1.6.0.md)
+> **Windows x64 · 1.6.1**　[完整版 · 飞行与性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.1/MERIDIAN-1.6.1-LIVE-win-x64.zip)　·　[Performance · 纯性能监控](https://github.com/NoctiluxM5/MERIDIAN/releases/download/v1.6.1/MERIDIAN-Performance-1.6.1-LIVE-win-x64.zip)　·　[更新说明](docs/releases/1.6.1.md)
 
 ## 从坐进驾驶席的那一刻起
 
@@ -41,6 +43,8 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 <p align="center"><img src="docs/preview-16/jump.webp" width="510" alt="模拟 M80 航程，顶部提示灯逐渐合拢，倒计时过渡至 Crusader 抵达画面"></p>
 
 **ACCELERATION → CRUISE → APPROACHING**　进度条标出加速、巡航和接近目的地的分界。短途可能跳过巡航。中途起身去船舱，航程缩成顶部一条细线，保留预计剩余时间。坐回来，完整仪表接着显示。
+
+**到那边，天还亮吗？** 站名上方会预报量子航行结束时的当地时间和光照。仪表需要准确识别目标地面站，并取得实时 ETA 和可靠的服务器时间，才会显示预报。抵达后，只有确认所在站点且时间可靠时，顶栏才显示当地时间。只知道星球名称时，不再显示 REF 参考时间。
 
 <details>
 <summary>读懂燃料预测和量子驱动器识别</summary>
@@ -66,6 +70,8 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 
 手机或平板扫码即可连接，也可以在浏览器输入地址和六位配对码。个人设备可选择记住 30 天。**局域网传输未加密，请只在可信的专用网络使用。**
 
+**两块屏幕，各看各的。** 在完整版设置中启用「独立显示」，桌面端选「常驻性能仪表 · 含 SC 服务器帧率」，移动端选「仅星际公民」。这样，电脑上能看到帧时间曲线，手机上能看到进近时的雷达高度。切回「同步显示」后，两端都跟随桌面端的选择。
+
 **MERIDIAN 1.2 连接教程**　[01:54 电脑设置](https://youtu.be/BMVQTmeN3sg?t=114) · [02:12 桌面副屏](https://youtu.be/BMVQTmeN3sg?t=132) · [02:30 手机和平板](https://youtu.be/BMVQTmeN3sg?t=150)
 
 ## 刚才那一下卡顿，发生了什么？
@@ -74,7 +80,9 @@ MERIDIAN 是为《星际公民》设计的只读副屏仪表。飞行界面上�
 
 帧率数字已经恢复，帧时间曲线上还留着一根尖峰。配合 1% LOW、CPU、GPU 和内存负载，可以看清当时电脑的状态。你可以让性能页常驻，也可以让它在进入《星际公民》时自动切到飞行仪表。
 
-1.6 分为两个版本。**MERIDIAN** 包含飞行仪表与电脑性能监控，**MERIDIAN Performance** 专注电脑性能监控。两版都保留待机时钟。
+**MERIDIAN** 包含飞行仪表与电脑性能监控，**MERIDIAN Performance** 专注电脑性能监控。两版都保留待机时钟。
+
+两版的「桌面渲染」默认选中「均衡」。想降低负载可选「节能」（最高 30 FPS），想在高分辨率副屏上看清更多细节可选「高清」或「原生」。均衡、高清和原生最高均为 60 FPS。
 
 在中英文设置窗口中选好显示器和主题，拖动时间轴就能预览各个场景。手动双击根目录的 `MERIDIAN.exe` 会打开或唤回设置窗口。关闭设置后，已有仪表继续运行。开机自启动只恢复已保存的输出，不弹出设置或配对窗口。需要配对时，请在设置中启用手机并保存。
 
@@ -106,7 +114,7 @@ npm run demo
 
 ## Linux
 
-1.6.0 提供 Windows x64 版。Linux 支持在 [feature/linux](https://github.com/NoctiluxM5/MERIDIAN/tree/feature/linux) 分支单独验证。
+1.6.1 提供 Windows x64 版。Linux 支持在 [feature/linux](https://github.com/NoctiluxM5/MERIDIAN/tree/feature/linux) 分支单独验证。
 
 MERIDIAN 是独立的《星际公民》玩家项目，与 Cloud Imperium Games 和 Roberts Space Industries 无隶属或背书关系。仪表只读取遥测，不向游戏发送控制指令。提交反馈前请遮住配对码、局域网地址、口令和个人信息。
 

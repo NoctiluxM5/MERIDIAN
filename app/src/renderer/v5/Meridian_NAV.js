@@ -1,4 +1,4 @@
-// MERIDIAN 1.6.0 | Master modes | NAV
+// MERIDIAN 1.6.1 | Master modes | NAV
 'use strict';
 var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
   const HOLD = 1.68;           // includes entry and return
@@ -11,9 +11,19 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
   // Host integration: V5's raw alarms list also carries persistent minor faults such as
   // WPN/RADR MINOR_ON. Our director exposes arrivalBlocked only for genuine safety threats;
   // minor faults stay visible in the status area but must not suppress the mode change UI.
-  const canPaint = s => !s.brief?.risk && !s.brief?.life && !s.overlay && !s.extra?.layer && !s.extra?.ann?.major && !s.v.notice && !s.v.arrivalBlocked &&
-    !s.v.stale && !s.v.contact && !s.boost?.held && !(s.boost?.fan > .025) &&
+  const clearFlight = s => !s.brief?.risk && !s.brief?.life && !s.overlay && !s.extra?.layer && !s.v.notice && !s.v.arrivalBlocked &&
+    !s.v.stale && !s.v.contact && !s.boost?.held &&
     !s.v.model?.flags?.landed && !s.v.model?.context?.menuOpen;
+
+  const canPaint = s => clearFlight(s) && !s.extra?.ann?.major && !(s.boost?.fan > .025);
+  const shieldOnly = a => a?.major && a.keys?.length===1 && a.keys[0]==='SHLD';
+  // A brief shield start, boost tail or alignment exit can occupy the confirmed edge.
+  // Wait at most 1.2 seconds. Never hide another warning or replay after a hazard.
+  const canWait = h => {
+    const s=h.current, a=s.extra?.ann;
+    return clearFlight(s) && !s.v.proxBand && s.key==='flight' && s.v.dial==='compass' &&
+      (h.p>=1 || h.old?.key==='align') && (!a?.major || shieldOnly(a));
+  };
 
   // One observation per distinct model that survived V5's AutoDirector.
   // The renderer can sample the same model many times between packets.
@@ -21,7 +31,7 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
     constructor(){ this.reset() }
     reset(){
       this.since = null; this.lastFrame = -Infinity; this.seq = null; this.frame = null;
-      this.mode = this.candidate = this.event = null; this.lock = -Infinity;
+      this.mode = this.candidate = this.event = this.pending = null; this.lock = -Infinity;
     }
     sample(h,t){
       const s=h.current, v=s.v, m=v.model, to=nameOf(s);
@@ -40,12 +50,22 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
         } else if(t-this.edge >= VERIFY-1e-6){
           const from=this.mode;
           this.mode=to; this.candidate=null;
-          this.event=null;
+          this.pending=this.event=null;
           // Set the baseline on spawn, seat change and reconnect, including after a jump.
           if(from && t>=this.lock && s.key==='flight' && h.p>=1 && v.dial==='compass' && canPaint(s)){
             this.event={from,to,start:t};
             this.lock=t+HOLD+.27;
+          }else if(from==='NAV' && to==='SCM' && canWait(h)){
+            this.pending={from,to,until:t+1.2,after:Math.max(t,this.lock)};
           }
+        }
+      }
+      const p=this.pending;
+      if(p){
+        if(t>p.until || to!==p.to || !canWait(h))this.pending=null;
+        else if(t>=p.after && h.p>=1 && canPaint(s)){
+          this.event={from:p.from,to:p.to,start:t,deferred:true};
+          this.pending=null;this.lock=t+HOLD+.27;
         }
       }
       const ev=this.event;
@@ -55,6 +75,9 @@ var MeridianMasterModes = globalThis.MeridianMasterModes || (() => {
       const link=h.old?.key==='flight' && h.p<1 && (s.key==='landing' || (s.key==='align' && ev.to==='NAV'));
       if((t-ev.start>=HOLD && !link) || !canPaint(s) ||
          !(link || (s.key==='flight' && v.dial==='compass' && h.p>=1))){
+        if(ev.to==='SCM' && to===ev.to && !ev.deferred && t-ev.start<.32 &&
+           shieldOnly(s.extra?.ann) && canWait(h))
+          this.pending={from:ev.from,to,after:t,until:ev.start+1.2};
         this.event=null; return null;
       }
       // A single contradictory packet must not punch a one-frame hole in the animation.

@@ -251,10 +251,10 @@ function horizonCheck(i){
    const j=floor((t-48)/6.08);
    if(j>=0&&j<4){
      const [body,city]=towns[j],u=t-48-j*6.08;
-     m.nav={system,body,site:city,city,minute:u<3.17?1079:1080,rise:360,set:1080,phase:'SUNSET'};
+     m.nav={system,body,site:city,city,reference:false,minute:u<3.17?1079:1080,rise:360,set:1080,phase:'SUNSET'};
      m.location.hierarchy.push(body,city)
    }else if(j===4){
-     m.nav={system,body:'MICROTECH',site:'SHUBIN MINING FACILITY',minute:t<75.05?1079:1080,rise:360,set:1080,phase:'SUNSET'};
+     m.nav={system,body:'MICROTECH',site:'SHUBIN MINING FACILITY',reference:false,minute:t<75.05?1079:1080,rise:360,set:1080,phase:'SUNSET'};
    }
  }
  return m

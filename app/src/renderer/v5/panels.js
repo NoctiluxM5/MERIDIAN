@@ -135,6 +135,19 @@ function prepDial(m,x,y){
 function prepReadings(s,left=50,right=910,height=640){
  const m=s.v.model,q=m.quantum;
  const width=(right-left-58)*.5,y=height-76;
+ const dest=(q.dest||'QUANTUM').toUpperCase(),lock=soft(min(q.spool||0,q.calibration||0),.965,1);
+ const cx=left+14,cy=height-171;
+ const cap=min(520,right-left-336),nameW=min(cap,metricWidth(dest,36,1.4,'B',600));
+ const word=q.spool>=.995&&q.calibration>=.995?'READY':q.spool<q.calibration?'SPOOLING':'CALIBRATING';
+ const ww=metricWidth(word,25,2.2,'B',600);
+ ln(left+58+nameW,cy,right-ww-24,cy,HAIR,1.5);
+ for(let j=0;j<4;j++){
+  const a=j*PI/2-.35*(1-lock);
+  arc(cx,cy,12,a+.14,a+PI/2-.14,SIGNAL,2.4)
+ }
+ dot(cx,cy,3+3*lock,SIGNAL);
+ type(dest,left+43,cy+12,36,INK,'left',1.4,600,'B',cap);
+ type(word,right,cy+9,25,SIGNAL,'right',2.2,600,'B',250);
  for(let j=0;j<2;j++){
    const x=left+j*(width+58),value=j?q.calibration:q.spool;
    label(j?'CALIBRATION':'SPOOL',x,y-26,DIM,'left',25,2.3);
@@ -162,7 +175,15 @@ function primary(s,l,t,white){
    roll(hm(base-1),hm(base),quiet?1:mod(z,60)/.49,45,185,165,INK,8.6,9.7,SIGNAL);return
  }
  if(l.tunnel||l.contact)return;
- if(l.prep)return prepSpeed(s,l);
+ if(l.prep){
+   const pilot={...s,key:'flight'};
+   const face=content(pilot,t);
+   if(s.adaptive&&s.extra?.flight){
+     pilot.l=face;
+     return FlightUI.normalSpeed(pilot,FlightUI.pilotState(pilot,t))
+   }
+   return primary(pilot,face,t,white)
+ }
  if(l.words){
   label(l.title,50,159,SIGNAL,'left',25,2.4);
   const outlined=DisplayTheme.light&&l.words.every(x=>!x||Number.isFinite(HorizonFace.width(x.toUpperCase())));
@@ -218,14 +239,15 @@ function specialFooter(s,l,t){
    prepReadings(s)
  }else if(l.tunnel||l.complete){
    const r=s.v.transit,q=s.v.model.quantum;
-   const p=l.complete?1:r?.first>0&&finite(q.remainingM)?cl(1-q.remainingM/r.first):null;
+   const p=l.complete?1:routeAmount(s);
    if(l.complete)label('ROUTE COMPLETE',50,523,INK,'left',25,2.3);
    else{
     label('REMAINING',50,522,DIM,'left',25,2.35);
     const value=!finite(q.remainingM)?'--':q.remainingM<1000?round(q.remainingM)+' m':round(q.remainingM/1000).toLocaleString('en-US')+' km';
     type(value,248,525,37,INK,'left',-.45,500,'B',485);
    }
-   if(p!==null){
+   if(p===null)unknownRoute(50,575,860,t);
+   else{
     if(!l.complete&&qtTrack(s,t,p,50,910,562,608,525))return;
     type((l.complete?100:min(99,floor(p*100)))+'%',910,525,43,INK,'right',.3,500);
     progressLine(50,575,860,p,SIGNAL);dot(50,577,6,SIGNAL);dot(910,577,6,l.complete?SIGNAL:MID);

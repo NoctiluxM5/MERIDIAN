@@ -16,12 +16,13 @@ function gauges(){
   const pods=m.weapons?.countermeasures;
   const values=array(m.defense?.faces,8);
   return {
-   source:m.source==='offline'?'offline':'live',...pick(m,'frameSeq timestamp'),
+   source:m.source==='offline'?'offline':'live',...pick(m,'frameSeq timestamp routeFraction'),
    life:m.life?pick(m.life,'phase serial age place'):undefined,
    ship:m.ship?pick(m.ship,'name manufacturer code'):null,
    boarding:m.boarding?pick(m.boarding,'id style edition age'):undefined,
    flags:pick(m.flags,'hasVehicle landed shieldPowered onFoot spooled'),
    nav:m.nav?pick(m.nav,'system body city site minute phase rise set reference'):undefined,
+   solarForecast:m.solarForecast?pick(m.solarForecast,'minute phase'):undefined,
    context:{...pick(m.context,'vtol lock epoch game landingKnown role motion op turret kind gear menuOpen missileKnown'),
     session:Number.isSafeInteger(m.context?.session)?m.context.session:undefined,
     lamps:pick(m.context?.lamps,'misl prox pwr thr shld cool qdrv wpn radr')},

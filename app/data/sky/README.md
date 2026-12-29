@@ -51,3 +51,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Files under scsdk/proto/, scsdk/fields.toml and scsdk/bridge/src/profile.rs are Cloud Imperium Games' or adapted from theirs, under the Star Citizen Developer Terms and Licence in scsdk/LICENSE-CIG.txt; the MIT licence does not cover them.
+
+## Site lookup supplement (1.6.1 preview)
+
+site-aliases.json uses rows [system, body, English name, candidate keys,
+alternate labels, project Chinese aliases]. Join by exact body and site.
+Full record names, object-container keys, embedded GUIDs and alternative
+Onyx Facility labels use the same MIT-licensed source credited above,
+[locations.json build 13486822](https://github.com/bshehram/starcitizen-moza-hotas/blob/7d2ceae098a0abb53a6c5d79925627dd5cc95d2e/dashboard/reference/locations.json).
+These are lookup candidates, not confirmed actor hierarchy IDs. Nyx I
+record names include parenthesized labels. A prefab alone is ambiguous.
+Map labels that already identify other sites are not reassigned.
+Chinese variants are project translations and transliterations, not an
+export from any localization pack. NT and TPF codes are kept as written.
+No PTU-to-LIVE rename is asserted. Solar parameters are unchanged.

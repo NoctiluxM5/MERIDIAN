@@ -35,7 +35,7 @@ const qtDuration=state=>state==='COOLDOWN'?CFG.planet:3660;
 class AutoDirector {
  constructor(){this.leg=0;this.trace=[];this.reset()}
  record(now,from,to,r,reason){
-   const item={build:'1.6.0',leg:this.leg,from,to,reason,known:!!r?.dest,matched:r?.dest==='Levski',
+   const item={build:'1.6.1',leg:this.leg,from,to,reason,known:!!r?.dest,matched:r?.dest==='Levski',
     eta:finite(r?.eta),range:finite(r?.remain),age:finite(r?.at)?Math.round(now-r.at):0};
    if(this.trace.length>=32)this.trace.shift();
    this.trace.push(item);
@@ -432,8 +432,11 @@ class AutoDirector {
     const lost=this.stable('prepLost',!prep,now,350);
     this.readyDial=primed||this.readyDial&&!lost&&(nav||!q.state)&&q.state!=='OFF'&&q.state!=='COOLDOWN'
   }
-  const dial= !isPilot?this.home:this.grounded?'park':this.near?'approach':
-    this.readyDial&&!ending?.ok&&this.notice?.id!=='planet'?'calibration':'compass';
+  // Keep tracking the deck while calibration owns the airborne instrument.
+  const calibrating=this.readyDial&&!ending?.ok&&this.notice?.id!=='planet';
+  const dial=!isPilot?this.home:this.grounded?'park':
+    calibrating&&(!this.near||!this.proxBand&&!criticalAlertsBy(dangers))?'calibration':
+    this.near?'approach':'compass';
   if(dial!==this.dial){this.dial=dial;this.dialAt=now}
   const permitsInsert=isPilot&&dial==='compass'&&!this.proxBand&&!this.launchHold&&!criticalAlertsBy(dangers);
   if(!permitsInsert&&this.notice?.id!=='health')this.cancel(now);

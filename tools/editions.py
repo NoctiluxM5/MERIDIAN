@@ -9,7 +9,7 @@ PRODUCTS = {DEFAULT: 'MERIDIAN', PERFORMANCE: 'MERIDIAN Performance'}
 PERF_TOOLS = ('Check-Startup.cmd', 'Start-System.cmd', 'Start-System-Demo.cmd',
               'Start-SensorBridge.cmd', 'Start-FPS.cmd')
 PERF_MODULES = ('auto-start', 'displays', 'frame-source', 'hardware', 'launch-settings', 'main',
-                'mobile-host', 'mobile-model', 'pair-preload', 'preload', 'rates', 'remembered-display',
+                'mobile-host', 'mobile-model', 'outputs', 'pair-preload', 'preload', 'rates', 'remembered-display',
                 'sensor-manager', 'setup-preload', 'tray-labels')
 PERF_UI = ('index.html', 'demo.html', 'mobile.html', 'pair.html', 'setup.html',
            'mobile.css', 'pair.css', 'setup.css', 'window-frame.css', 'window-frame.js',

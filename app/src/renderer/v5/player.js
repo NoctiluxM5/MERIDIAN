@@ -1,7 +1,7 @@
 'use strict';
 // In LIVE the only producer of flight data is preload.onTelemetry. No fixture is loaded in index.html.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'MERIDIAN 1.6.0 DEMO':'MERIDIAN 1.6.0 LIVE');
+c.setAttribute('aria-label',showcase?'MERIDIAN 1.6.1 DEMO':'MERIDIAN 1.6.1 LIVE');
 const suiteDemo=showcase?SystemDisplay.preview(window.mobileMode?.study||window.location.hash.slice(1)):'';
 const reel=showcase&&window.location.hash==='#random-boarding'?new BoardingReel():null;
 let systemMoving=false;
@@ -69,8 +69,7 @@ function draw(){
  if(reel&&!reel.cue)return;
  if(reel?.cue.held&&reel.rendered===reel.revision&&ms-frameAt<140)return;
  const resting=!startedInClock&&engine.active==='clock'&&!systemMoving&&ms-engine.started>1000&&!showcase;
- const interval=resting?1000/30:1000/60;
- if(ms-frameAt<interval-1.1)return;
+ if(!DesktopQuality.due(ms,resting))return;
  frameAt=ms;timebase??=ms;
  try{
    localClock();
@@ -122,7 +121,7 @@ function draw(){
      mon?.report({id:scene,diag});lastPage=scene
    }
    if(reel)reel.rendered=reel.revision;
-   window.__monitorStats={build:'1.6.0',width:c.width,height:c.height,dpr:devicePixelRatio,reduced:quiet,visible:!document.hidden,painted:Math.round(ms),...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
+   window.__monitorStats={build:'1.6.1',width:c.width,height:c.height,dpr:devicePixelRatio,reduced:quiet,visible:!document.hidden,painted:Math.round(ms),...(reel?{review:reel.cue}:{}),id:scene,home:view.v.home,stale:view.v.stale,mode:showcase?'demo':'live',
      link:signals.status,fps:measured,system:!!system,transition:SystemDisplay.joining||(system?system.u<1:history.p<1)};
  }catch(err){displayError(err)}
 }
@@ -137,7 +136,7 @@ if(mon){
  };
  window.addEventListener('resize',inspect);inspect();
  mon.onHardware(s=>{sampleHardware(s);if(!showcase)SystemDisplay.sample(s)});
- mon.onControl(e=>{SystemDisplay.config(e);if(e.theme)DisplayTheme.set(e.theme);if(reel&&e.review)reel.accept(e.review,performance.now());visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
+ mon.onControl(e=>{DesktopQuality.configure(e.renderQuality,e.outputPixels);SystemDisplay.config(e);if(e.theme)DisplayTheme.set(e.theme);if(reel&&e.review)reel.accept(e.review,performance.now());visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);
   mon.onTelemetry(modelEvent)

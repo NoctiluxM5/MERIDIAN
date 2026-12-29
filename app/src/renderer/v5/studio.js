@@ -447,6 +447,24 @@ stage=function instrumentStage(h,t){
  if(!x||!v.model||s.key==='clock'){original(h,t);return}
  const e=x.layer,layer=e?.id;
  const n=v.stale&&x.heldAt!=null?x.heldAt/1000:t;
+ if(h.old?.deckSource!=null){
+   const next=()=>instrumentStage({current:s,p:1,old:null},t);
+   if(quiet||v.stale||s.overlay||v.alarms.length||v.proxBand||s.brief.risk||
+      ['hit','quad','missile'].includes(layer)||h.p>=1)return next();
+   // Stagger three rows, with one source per row and no full-panel flash.
+   const from=()=>instrumentStage({current:h.old,p:1,old:null},h.old.deckSource*.001);
+   rect(0,0,W,H,BG);
+   const roll=(top,height,delay)=>{
+     const k=cl((h.p-delay)/.54),enter=k>=.5;
+     const a=soft(abs(2*k-1),0,1);
+     clip(0,top,W,height,()=>isolate(a,()=>{
+       ctx.translate(0,(enter?1:-1)*(1-a)*min(43,height*.27));
+       if(enter)next();else from()
+     }))
+   };
+   roll(0,94,0);roll(94,355,.23);roll(449,191,.46);
+   return
+ }
  const base={...s,l:content(s,n)};
  // A contextual instrument is replaced only for its own finite event.
  let handled=false;
@@ -460,6 +478,9 @@ stage=function instrumentStage(h,t){
  }
  if(!handled){
    original(h,n);
+   // Reduced motion and a suppressed deck still render the landing panel.
+   if(s.key==='landing'&&!s.overlay&&!v.stale&&!v.notice)
+     FlightDisplay.deckRail(s);
    if(s.key==='planet'&&h.p>=1)globe(quiet?1:n-s.at/1000);
 
    if(!s.overlay&&s.key==='flight'&&!v.stale&&!FlightDisplay.rim(base,n))aft(base,n);

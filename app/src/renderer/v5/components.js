@@ -506,7 +506,7 @@ function qtHeaderLayout(s,t,right,scale,origin){
  const tagW=min(98,metricWidth(marker,px,1,'B',600)+2);
  const code=a?.keys?.length?(a.keys.length>2?a.keys[0]+' +'+(a.keys.length-1):a.keys.join(' / ')):'';
  const warnW=code?min(103,metricWidth(code,19,1,'B',600)+3):0;
- const reserve=code?warnW+26:clock&&!s.v.cue&&!s.extra?.qFuel?(clock.ref?111:80):0;
+ const reserve=code?warnW+26:clock&&!s.v.cue&&!s.extra?.qFuel?(clock.ref||clock.est?111:80):0;
  const gap=s.extra?.qFuel?.band===25?48:20;
  const age=t-s.at/1000,u=s.key==='tunnel'?(quiet?1:smo(age,.03,.68)):0;
  const width=393+155*u;
@@ -573,6 +573,17 @@ function qtFuelStrip(s,t,right,y,scale,origin=50){
   })
  }
  ctx.restore();return true
+}
+// Use real instrument data first. Host continuity is for the bottom rail only.
+function routeAmount(s){
+ const m=s.v.model,left=m.quantum.remainingM,first=s.v.transit?.first;
+ if(first>0&&finite(left))return cl(1-left/first);
+ return finite(m.routeFraction)&&m.routeFraction>=0&&m.routeFraction<=1?m.routeFraction:null
+}
+function unknownRoute(x,y,w,t){
+ rect(x,y,w,4,HAIR);
+ const u=(quiet||noFlash) ? .5 : .5-.5*cos(t*2.4);
+ rect(x+w*.86*u,y,w*.14,4,SIGNAL)
 }
 function qtTrack(s,t,p,left,right,y,baseline,percentY,scale=1){
  const r=s.v.transit,f=s.v.estimate;
