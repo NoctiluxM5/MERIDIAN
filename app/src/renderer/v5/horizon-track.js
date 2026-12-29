@@ -54,8 +54,12 @@ class HorizonTrack {
    const height=m.flight?.radarAltitude;
    return !m.flags?.landed&&!(height>0&&height<=250)&&!['DEPLOYING','DEPLOYED','RETRACTING'].includes(m.context?.gear)
  }
+ static timedSite(nav){
+   return nav?.reference===false&&nav.body&&typeof nav.site==='string'&&nav.site.trim()&&
+     nav.site!==nav.body&&Number.isInteger(nav.minute)&&nav.minute>=0&&nav.minute<1440
+ }
  locations(nav,now){
-   const timed=Number.isFinite(nav?.minute);
+   const timed=HorizonTrack.timedSite(nav);
    if(!nav?.site||!timed&&!HorizonTrack.port(nav)){
      // A single positive sample followed by empty rows must not satisfy dwell.
      if(this.place==='DELAMAR/LEVSKI'){
@@ -163,7 +167,8 @@ class HorizonTrack {
    if(this.next&&(!allow||now-this.next.created>3200||!this.slots[this.next.control]))this.next=null;
    if(this.next&&!this.active){this.play(this.next,now,2770);this.next=null}
    if(this.active?.id&&this.active.id!==this.place)this.active=null;
-   if(!allow||this.active||!this.pending||this.here!==this.place||!m.nav?.site)return;
+   if(!allow||this.active||!this.pending||this.here!==this.place||!m.nav?.site||
+      (!HorizonTrack.timedSite(m.nav)||this.pending.id!==m.nav.body+'/'+m.nav.site)&&!HorizonTrack.port(m.nav))return;
    if(now-this.pending.created>17000){this.pending=null;return}
    const first=this.pending.kind==='city';
    if(!first&&now-this.clockAt<20000)return;
@@ -183,7 +188,7 @@ class HorizonTrack {
      if(HorizonTrack.port(a.nav)){
        // Bridge a missed name sample only while the last confirmed place is valid.
        if(now-this.siteAt>=650||nav?.system&&nav.system!=='NYX'||nav?.site&&!HorizonTrack.port(nav))return
-     }else if(!nav?.site)return
+     }else if(!HorizonTrack.timedSite(nav)||a.id!==nav.body+'/'+nav.site)return
    }
    return a
  }

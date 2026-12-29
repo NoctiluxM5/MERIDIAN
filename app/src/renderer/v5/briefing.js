@@ -216,6 +216,7 @@ class VitalReserve {
   return this.open
  }
 }
+const isSolarMinute=n=>Number.isInteger(n)&&n>=0&&n<1440;
 class Briefing {
  constructor(){this.reset()}
  reset(){
@@ -229,12 +230,14 @@ class Briefing {
   if(m.context?.game!=='IN_GAME'||m.source==='offline'){this.reset();return}
   this.last=now;
   this.refills.ingest(m,now);this.reserve.ingest(m,now);
+  // A destination, even after a successful jump, is never a position fix.
   const nav=m.nav,minute=nav?.minute;
-  const site=nav?.site&&[nav.system,nav.body,nav.site,!!nav.reference].join('|');
-  if(!site||!Number.isInteger(minute)||minute<0||minute>=1440)this.clock=null;
+  const site=nav?.body&&typeof nav.site==='string'&&nav.site.trim()&&
+    nav.site!==nav.body&&nav.reference===false&&[nav.system,nav.body,nav.site].join('|');
+  if(!site||!isSolarMinute(minute))this.clock=null;
   else if(this.clock?.site!==site||this.clock.minute!==minute){
     const old=this.clock;
-    this.clock={site,minute,ref:nav.reference===true,at:now,
+    this.clock={site,minute,at:now,
       prior:old?.site===site&&(old.minute+1)%1440===minute?old.minute:null}
   }
   this.fps.step(m.telemetry?.serverFps,now);

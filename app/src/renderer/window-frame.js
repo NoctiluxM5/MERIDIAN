@@ -12,10 +12,26 @@
   name.textContent='MERIDIAN';
   bar.append(name);
   document.body.append(bar);
-  // Moving the pointer away must work even when Windows owns the drag region.
-  const hide=()=>bar.classList.remove('shown');
-  document.addEventListener('pointermove',e=>bar.classList.toggle('shown',e.clientY<(bar.classList.contains('shown')?44:22)),{passive:true});
-  document.documentElement.addEventListener('mouseleave',hide);
+  // A drag region stops DOM pointer delivery. Recheck only while a leave
+  // is unresolved, including an exit directly through a native window edge.
+  let pending=null;
+  function cancel(){clearTimeout(pending);pending=null}
+  function hide(){cancel();bar.classList.remove('shown')}
+  function leaving(){
+   if(pending!==null||!bar.classList.contains('shown'))return;
+   const timer=pending=setTimeout(async()=>{
+    const inside=await api.overTitle().catch(()=>false);
+    if(pending!==timer)return; // Re-entered or dismissed while IPC was in flight.
+    pending=null;
+    if(inside)leaving();else hide()
+   },200)
+  }
+  document.addEventListener('pointermove',e=>{
+   if(e.clientY>=44){leaving();return}
+   cancel();
+   if(e.clientY<22)bar.classList.add('shown')
+  },{passive:true});
+  document.documentElement.addEventListener('mouseleave',leaving);
   window.addEventListener('blur',hide);
   bar.addEventListener('keydown',e=>{if(e.key==='Escape'){document.activeElement.blur();hide()}})
  }

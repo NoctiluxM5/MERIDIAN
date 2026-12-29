@@ -1,8 +1,8 @@
 # MERIDIAN Windows x64 · 构建与验证
 
-当前版本为 `1.6.0`。预览构建输出两个 Windows x64 便携包和一份共用的源码快照。公开发行记录以仓库 Releases 为准。
+当前版本为 `1.6.1`。预览构建输出两个 Windows x64 便携包和一份共用的源码快照。公开发行记录以仓库 Releases 为准。
 
-[English](RELEASE.en.md) · [1.6.0 更新记录](releases/1.6.0.md)
+[English](RELEASE.en.md) · [1.6.1 更新记录](releases/1.6.1.md)
 
 ## 准备源码
 
@@ -38,9 +38,9 @@ python tools/check_repo.py
 
 ```sh
 python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip
-python tools/verify.py dist/MERIDIAN-1.6.0-LIVE-win-x64.zip
+python tools/verify.py dist/MERIDIAN-1.6.1-LIVE-win-x64.zip
 python tools/package.py ../MERIDIAN-1.4.2-LIVE-win-x64.zip --edition performance
-python tools/verify.py dist/MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip --edition performance
+python tools/verify.py dist/MERIDIAN-Performance-1.6.1-LIVE-win-x64.zip --edition performance
 ```
 
 开发版必须传入 `--preview`。正式版本须省略该参数。程序按应用版本编译根目录的 `MERIDIAN.exe`，自动填写 Windows 版本资源、预发布标志和清单。
@@ -64,7 +64,7 @@ Performance 从同一份源码按 `tools/editions.py` 的清单构建。它复�
 
 ## 交付与隐私
 
-两个便携包为 `MERIDIAN-1.6.0-LIVE-win-x64.zip` 与 `MERIDIAN-Performance-1.6.0-LIVE-win-x64.zip`，源码快照为 `MERIDIAN-1.6.0-Source.zip`。在本机计算成品 SHA-256 后再发布。源码归档仅从已审阅的 Git 树导出，排除依赖目录、账户信息、网络票据、配置、传感器快照、原始回放和开发日志。
+两个便携包为 `MERIDIAN-1.6.1-LIVE-win-x64.zip` 与 `MERIDIAN-Performance-1.6.1-LIVE-win-x64.zip`，源码快照为 `MERIDIAN-1.6.1-Source.zip`。在本机计算成品 SHA-256 后再发布。源码归档仅从已审阅的 Git 树导出，排除依赖目录、账户信息、网络票据、配置、传感器快照、原始回放和开发日志。
 
 ## 安全与支持
 

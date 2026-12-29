@@ -1,4 +1,4 @@
-# MERIDIAN 1.6.1-dev PREVIEW · Quick start
+# MERIDIAN 1.6.1 LIVE · Quick start
 
 **Independent displays** · Select Independent in settings, keep Phone or tablet enabled, then choose Desktop and Mobile separately. For example, set Desktop to Performance + SC server FPS and Mobile to Star Citizen only. Save and pair. Sync uses the desktop selection. Demos remain shared.
 
@@ -19,7 +19,7 @@ npm --prefix app ci --ignore-scripts
 
 ## Windows x64 · Second monitor, phone or tablet
 
-Quit the previous version from the Windows tray. Extract the whole `MERIDIAN-1.6.1-dev-PREVIEW-win-x64.zip` into a new local folder you can write to. Keep the folder structure intact. The runtime is included. Double-click `MERIDIAN.exe` in the top folder and keep `runtime` and `Tools` beside it. Double-click again to reopen settings. Closing settings keeps the dashboard running. Windows sign-in restores saved outputs silently. To pair again, enable the phone in settings and save.
+Quit the previous version from the Windows tray. Extract the whole `MERIDIAN-1.6.1-LIVE-win-x64.zip` into a new local folder you can write to. Keep the folder structure intact. The runtime is included. Double-click `MERIDIAN.exe` in the top folder and keep `runtime` and `Tools` beside it. Double-click again to reopen settings. Closing settings keeps the dashboard running. Windows sign-in restores saved outputs silently. To pair again, enable the phone in settings and save.
 
 ## See the instruments first
 

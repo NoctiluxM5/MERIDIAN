@@ -430,6 +430,7 @@ function quantum(s,t,previous){
    at(x,283,zoom,()=>{ctx.translate(-x,-283);
    isolate(alpha,()=>{
     dot(x,283,186,BG);arc(x,283,187,0,TAU,MID,1.7);
+    qtDestinationSky(s,x,283);
     type(shorten(r?.dest||q.dest||'IN TRANSIT',22).toUpperCase(),x,202,24,METAL,'center',2.5,600,'B',284);
     const n=Math.ceil(eta||0),slide=qtEtaPhase(r,t*1000);
     if(finite(eta)&&n>=5999){

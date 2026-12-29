@@ -29,7 +29,7 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
  const loginUntil=login?now()+12000:0;
  function set(value){
   if(state===value)return;
-  state=value;log('1.6.1-dev sensor '+state);changed()
+  state=value;log('1.6.1 sensor '+state);changed()
  }
  function later(fn,ms){delay(fn,ms)?.unref?.()}
  function ready(){set(child?'ready':'shared')}
