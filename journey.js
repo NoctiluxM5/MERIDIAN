@@ -194,7 +194,13 @@ function drive(dt,quiet){
  }
  lastPos=dest||playing?position(travel):clamp(scrollY/range)
 }
+// Expose settled sections, never the intermediate frames of a navigation jump.
+// The renderer has no dependency on the optional audience script.
+let lastScene
 function captions(p){
+ const scene=dest?'':p<.1?'instrument':p>=.388&&p<=.656?'quantum':
+   p>=.742&&p<=.8?'lens':p>=.895&&p<=1.49?'system':p>=1.88?'horizon':''
+ if(scene!==lastScene){lastScene=scene;stage.dataset.scene=scene}
  const head=1-ramp(p,.003,.062),end=ramp(p,1.822,1.89)
  fade($('intro'),head,phone?0:(head-1)*12)
  const cue=$('explore')
