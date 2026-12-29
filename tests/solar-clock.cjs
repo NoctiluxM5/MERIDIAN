@@ -148,10 +148,10 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
    Object.assign(m.context,{kind:'SPACESHIP',role:'PILOT',motion:'SEATED',op:'FLIGHT',gear:'DEPLOYED'});
    Object.assign(m.flight,{speedMps:0,vsi:0,radarAltitude:0})};
   go(planet,seated,135);
-  assert.equal(go(planet),'09:51 REF');assert.equal(r.state.v.home,'foot');
+  assert.equal(go(planet),'');assert.equal(r.state.v.home,'foot');
   // The time remains visible throughout the entire rolling refill cue.
-  go(planet,m=>m.vitals.health=85,24);
-  assert.equal(go(planet,undefined,23),'09:51 REF');
+  go(ground,m=>m.vitals.health=85,24);
+  assert.equal(go(ground,undefined,23),'09:07');
   assert.equal(r.state.brief.refill?.label,'HEALTH');
   const c=r.state.brief.refill;
   assert.deepEqual([c.from,c.to,c.full],[85,100,true]);
@@ -159,53 +159,53 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
   assert.ok(!paint(theme).includes('FULL'));
   assert.match(r.fonts.get('HEALTH'),theme==='dark'?/^600 (22|24)px B$/:/^500 (22|24)px B$/);
   assert.equal(r.fonts.get('%'),'500 20px B');
-  assert.equal(go(planet,undefined,9),'09:51 REF');
+  assert.equal(go(ground,undefined,9),'09:07');
   assert.ok(paint(theme).includes('85'));
-  assert.equal(go(planet,m=>m.vitals.oxygen=70,7),'');
+  assert.equal(go(ground,m=>m.vitals.oxygen=70,7),'');
   assert.equal(r.state.brief.refill,null);
   assert.ok(!paint(theme).includes('85'));
-  go(planet,undefined,65);
+  go(ground,undefined,65);
   assert.equal(r.state.brief.refill,null);
   assert.ok(!paint(theme).includes('85'));
   // A single oxygen status leaves room for the water reading but
   // keeps the clock suppressed. A food reminder can share this header too.
   const water=(oxygen,thirst,hunger=85)=>m=>Object.assign(m.vitals,{oxygen,thirst,hunger});
-  go(planet,water(87,39),24);
-  assert.equal(go(planet,water(87,83),14),'');
+  go(ground,water(87,39),24);
+  assert.equal(go(ground,water(87,83),14),'');
   assert.equal(r.state.brief.refill?.label,'WATER');
   assert.ok(paint(theme).includes('LOW BLOOD O2'));
   assert.ok(r.fonts.has('WATER'));
-  assert.equal(go(planet,water(87,83,12),4),'');
+  assert.equal(go(ground,water(87,83,12),4),'');
   assert.ok(r.fonts.has('WATER'));
   assert.ok(paint(theme).includes('LOW BLOOD O2'));
-  assert.equal(go(planet,water(70,83,12),4),'');
+  assert.equal(go(ground,water(70,83,12),4),'');
   assert.equal(r.state.brief.refill,null);
   assert.ok(!r.fonts.has('WATER'));
-  go(planet,water(100,83),80);
+  go(ground,water(100,83),80);
   assert.equal(go(ground),'09:07');
   assert.equal(go(['尼克斯','尼克斯Ⅰ',{id:'cluster_ht_a_agriculture_l_003_remote_low (Little Tract)',displayName:'新站名'}]),'03:04');
   assert.equal(go(['尼克斯','尼克斯Ⅰ','科瓦莱克斯主站J6IT41']),'09:07');
   assert.equal(go(ground,m=>m.vitals.oxygen=70),'');
   go(ground);assert.equal(go(ground),'09:07');
   assert.equal(go(['Nyx','Delamar','Levski']),'');
-  go(planet,seated,145);
-  assert.equal(go(planet,m=>{seated(m);m.context.lamps.wpn='MINOR_ON'},6),'');
-  assert.equal(go(planet,m=>{seated(m);m.context.lamps.wpn='MINOR_ON'},65),'09:51 REF');
+  go(ground,seated,145);
+  assert.equal(go(ground,m=>{seated(m);m.context.lamps.wpn='MINOR_ON'},6),'');
+  assert.equal(go(ground,m=>{seated(m);m.context.lamps.wpn='MINOR_ON'},65),'09:07');
   assert.ok(r.state.v.alarms.includes('WPN'));
-  assert.equal(go(planet,m=>{seated(m);m.context.lamps.wpn='MAJOR_ON'},4),'');
+  assert.equal(go(ground,m=>{seated(m);m.context.lamps.wpn='MAJOR_ON'},4),'');
   assert.ok(r.state.extra.ann.major);
-  assert.equal(go(planet,m=>{seated(m);m.context.lamps.prox='MINOR_ON'},6),'')
+  assert.equal(go(ground,m=>{seated(m);m.context.lamps.prox='MINOR_ON'},6),'')
  })
 }
 
 for(const mobile of [false,true])for(const theme of ['dark','light']){
  const id=(mobile?'mobile':'desktop')+' '+theme;
- test(id+' | survival reminders replace the header once, yield to a drink and release REF',()=>{
+ test(id+' | survival reminders replace the header once, yield to a drink and restore site time',()=>{
   const sim=driver(mobile),r={sim,now:0},paint=recorder(r,mobile);
   function go(thirst,hunger,frames){
    for(let i=0;i<frames;i++){
     const m=sim.frame();
-    m.context.lamps={};m.nav=navigation(planet,epoch);m.location={hierarchy:planet};
+    m.context.lamps={};m.nav=navigation(ground,epoch);m.location={hierarchy:ground};
     m.ship=null;m.flags.hasVehicle=false;m.flags.onFoot=true;
     Object.assign(m.context,{role:'UNSPECIFIED',motion:'ON_FOOT',op:'NONE',kind:undefined});
     Object.assign(m.vitals,{health:100,pressure:1,breathable:true,oxygen:100,thirst,hunger});
@@ -214,10 +214,10 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
    }
    return paint(theme)
   }
-  assert.ok(go(30,30,90).includes('REF'));
+  assert.ok(go(30,30,90).includes('09:07'));
   assert.ok(!go(20,20,30).includes('LOW RESERVES'));
   const alert=go(9,16,33);
-  assert.ok(alert.includes('LOW RESERVES')&&!alert.includes('REF'));
+  assert.ok(alert.includes('LOW RESERVES')&&!alert.includes('09:07'));
   assert.equal(r.state.brief.warn.mask,3);
   go(17,16,12);
   assert.ok(!r.state.brief.warn);
@@ -225,7 +225,7 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
   assert.deepEqual([c.label,c.from,c.to],['WATER',9,17]);
   assert.ok(c.painted);
   assert.ok(!go(17,16,100).includes('LOW RESERVES'));
-  assert.ok(go(40,40,160).includes('REF'));
+  assert.ok(go(40,40,160).includes('09:07'));
   assert.ok(go(40,18,28).includes('LOW FOOD'));
   go(40,40,96);
   assert.ok(go(18,40,28).includes('LOW WATER'))

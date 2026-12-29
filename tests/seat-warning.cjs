@@ -23,6 +23,8 @@ const env=vm.createContext({window:{},Path2D:class{},document:{body:{dataset:{mo
 for(const [,src] of read('demo.html').matchAll(/script src="(.*?)"/g))
  if(src!=='v5/player.js')vm.runInContext(read(src),env,{filename:src});
 const {Motion,horizonCheck,stage,JourneyStrip,DisplayTheme}=vm.runInContext('({Motion,horizonCheck,stage,JourneyStrip,DisplayTheme})',env);
+env.recordClock=s=>labels.push(s);
+vm.runInContext("const originalNums=nums;nums=(s,...args)=>{if(s==='10:58'&&ctx.globalAlpha>.01)recordClock(s);return originalNums(s,...args)}",env);
 function flight(mobile,home='GUNNER'){
  const e=new Motion(),project=mobile?gauges():m=>m;
  let now=0,seq=0,history;
@@ -34,7 +36,7 @@ function flight(mobile,home='GUNNER'){
    missileKnown:lamp!=='UNSPECIFIED',lamps:{misl:lamp,...faults}});
   m.vitals.health=hp;m.defense.hull=hull;
   m.weapons.countermeasures=[{type:'DECOY',amount:ammo}];
-  m.nav={site:'DELAMAR',system:'NYX',body:'DELAMAR',reference:true,minute:658};
+  m.nav={site:'LITTLE TRACT',system:'NYX',body:'NYX I',reference:false,minute:658};
   if(travel)m.quantum={state:'TRAVELING',dest:'Levski',etaSeconds:8.3,remainingM:800000};
   now+=dt;e.step(project(m),now);e.step(null,now);history=e.sample(now);
   return history.current
@@ -76,17 +78,17 @@ for(const mobile of [false,true]){
  });
  for(const theme of ['dark','light'])test(tag+' | '+theme+' fire control yields to missile, health, hull, then weapons',()=>{
   const f=flight(mobile),faults=wpn;
-  assert.match(f.draw(theme),/REF/);
+  assert.match(f.draw(theme),/10:58/);
   f.hold(16,{faults,hp:24,hull:21,lamp:'MAJOR_ON'});
   let text=f.draw(theme);
-  assert.match(text,/MISSILE/);assert.doesNotMatch(text,/LOW HEALTH|LOW HULL|WEAPONS FAULT|REF/);
+  assert.match(text,/MISSILE/);assert.doesNotMatch(text,/LOW HEALTH|LOW HULL|WEAPONS FAULT|10:58|REF/);
   f.hold(16,{faults,hp:24,hull:21});
-  text=f.draw(theme);assert.match(text,/LOW HEALTH.*24%/);assert.doesNotMatch(text,/LOW HULL|WEAPONS FAULT|REF/);
+  text=f.draw(theme);assert.match(text,/LOW HEALTH.*24%/);assert.doesNotMatch(text,/LOW HULL|WEAPONS FAULT|10:58|REF/);
   f.hold(16,{faults,hull:21});
-  text=f.draw(theme);assert.match(text,/LOW HULL.*21%/);assert.doesNotMatch(text,/WEAPONS FAULT|REF/);
+  text=f.draw(theme);assert.match(text,/LOW HULL.*21%/);assert.doesNotMatch(text,/WEAPONS FAULT|10:58|REF/);
   f.hold(16,{faults});
-  text=f.draw(theme);assert.match(text,/WEAPONS FAULT/);assert.doesNotMatch(text,/REF|GUNNER/);
-  f.hold(24);text=f.draw(theme);assert.match(text,/REF/);assert.match(text,/GUNNER/);
+  text=f.draw(theme);assert.match(text,/WEAPONS FAULT/);assert.doesNotMatch(text,/10:58|REF|GUNNER/);
+  f.hold(24);text=f.draw(theme);assert.match(text,/10:58/);assert.match(text,/GUNNER/);
   assert.doesNotMatch(text,/MISSILE|LOW HEALTH|LOW HULL|WEAPONS FAULT/)
  });
  for(const home of ['GUNNER','CREW'])test(tag+' | '+home+' suppresses only travel THR and restores it on exit',()=>{
@@ -97,7 +99,7 @@ for(const mobile of [false,true]){
   const s=f.hold(16,{faults:{...faults,...wpn},travel:true});
   assert.deepEqual(Array.from(s.v.alarms),['WPN']);
   if(home==='GUNNER'){
-   const text=f.draw('dark');assert.match(text,/WEAPONS FAULT/);assert.doesNotMatch(text,/THRUSTER|ETA|REF/);
+   const text=f.draw('dark');assert.match(text,/WEAPONS FAULT/);assert.doesNotMatch(text,/THRUSTER|ETA|10:58|REF/);
    f.hold(22,{faults,travel:true});assert.match(f.draw('dark'),/ETA/)
   }
   assert.ok(f.send({faults}).v.alarms.includes('THR'))

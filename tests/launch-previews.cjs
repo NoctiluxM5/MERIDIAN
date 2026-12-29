@@ -7,7 +7,8 @@ const launch=path.join(__dirname,'../launch');
 const app=path.resolve(process.env.MERIDIAN_TEST_APP||path.join(__dirname,'../app'));
 function preview(name){
  const noop=()=>{},gradient=()=>({addColorStop:noop}),words=[];
- const ctx=new Proxy({globalAlpha:1,measureText:t=>({width:String(t).length*12}),
+ const stack=[];
+ const ctx=new Proxy({globalAlpha:1,save(){stack.push(this.globalAlpha)},restore(){if(stack.length)this.globalAlpha=stack.pop()},measureText:t=>({width:String(t).length*12}),
    fillText:t=>words.push(t),createLinearGradient:gradient,createRadialGradient:gradient},
    {get:(o,k)=>o[k]??noop});
  const canvas={getContext:()=>ctx,style:{},parentNode:{}},events={};
@@ -15,7 +16,7 @@ function preview(name){
    getElementById:id=>id==='preview'?canvas:null,createElement:()=>canvas,
    addEventListener:(k,v)=>events[k]=v,fonts:{ready:{then:f=>f()}}};
  let tick;
- const env=vm.createContext({window:{screen:{},addEventListener:noop},document,navigator:{},performance:{now:()=>0},
+ const env=vm.createContext({recordTime:s=>words.push(s),window:{screen:{},addEventListener:noop},document,navigator:{},performance:{now:()=>0},
    Path2D:class{},requestAnimationFrame:f=>{tick=f},console});
  const html=fs.readFileSync(path.join(launch,name+'.html'),'utf8');
  for(const [,f] of html.matchAll(/<script src="([^"]+)"/g)){
@@ -54,9 +55,11 @@ for(const theme of ['dark','light']){
   const p=preview('Quantum');
   p.evaluate(`DisplayTheme.set('${theme}');
    const priorStep=Motion.prototype.step;
+   const originalNums=nums;
+   nums=(s,...args)=>{if(s==='09:07'&&ctx.globalAlpha>.01)recordTime(s);return originalNums(s,...args)};
    let faultLevel='MINOR_ON';
    Motion.prototype.step=function(m,t){
-    if(m)m.context.lamps={wpn:faultLevel};
+    if(m){m.context.lamps={wpn:faultLevel};m.nav={system:'NYX',body:'NYX I',site:'LITTLE TRACT',reference:false,minute:547}}
     return priorStep.call(this,m,t)
    }`);
   let ms=0;
@@ -65,12 +68,12 @@ for(const theme of ['dark','light']){
   assert.ok(p.words.includes('WPN'));
   assert.ok(p.words.includes('EST. RANGE'));
   assert.equal(p.words.filter(x=>x==='Q-FUEL').length,1);
-  assert.ok(!p.words.includes('REF'));
+  assert.ok(!p.words.includes('09:07'));
   p.evaluate("faultLevel='MAJOR_ON'");step(7);
   assert.ok(!p.words.includes('EST. RANGE'));
-  assert.ok(!p.words.includes('REF'));
+  assert.ok(!p.words.includes('09:07'));
   p.evaluate("faultLevel='OFF'");step(14);
-  assert.ok(p.words.includes('REF'));
+  assert.ok(p.words.includes('09:07'));
   assert.ok(p.words.includes('EST. RANGE'));
   p.evaluate("faultLevel='MINOR_ON'");step(37);
   for(const k of ['WPN','Q-FUEL','EST. BURN','ARRIVAL'])assert.ok(p.words.includes(k),k);

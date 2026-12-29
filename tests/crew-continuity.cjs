@@ -24,7 +24,7 @@ const seat=(mobile,role='GUNNER')=>{
   m.weapons={...m.weapons,available:true,groupIndex:0,list:[1,2].map(i=>({
     name:barrel+'_1000000000'+i,preset:true,ready:true,powered:i===1
   }))};
-  m.nav={system:'NYX',minute:1439,site:'TEST',reference:true};edit(m);
+  m.nav={system:'NYX',minute:1439,site:'LITTLE TRACT',body:'NYX I',reference:false};edit(m);
   engine.step(project(m),ms);engine.step(null,ms);return engine.sample(ms).current
  }
  for(let i=0;i<80;i++)next();
@@ -98,8 +98,8 @@ for(const mobile of [false,true]){
  test(id+' | local midnight, reference, invalid time and site loss',()=>{
    const next=seat(mobile);
    const c=next(m=>m.nav.minute=0).brief.clock;
-   assert.equal(c.prior,1439);assert.equal(c.minute,0);assert.equal(c.ref,true);
-   assert.equal(next(m=>m.nav.reference=false).brief.clock.ref,false);
+   assert.equal(c.prior,1439);assert.equal(c.minute,0);
+   assert.equal(next(m=>m.nav.reference=true).brief.clock,null);
    for(const minute of [-1,1440,1.4,null,NaN])assert.equal(next(m=>m.nav.minute=minute).brief.clock,null);
    assert.equal(next(m=>delete m.nav.site).brief.clock,null)
  });
