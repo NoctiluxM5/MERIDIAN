@@ -1,6 +1,13 @@
 # Contributing to MERIDIAN · 参与开发
 
-Target `dev` for 1.6 changes. Use a short-lived topic branch and describe the platform, steps to reproduce, expected behavior and tests. Existing pull requests can stay where they are while compatibility is reviewed.
+## Choosing a base branch
+
+- **Linux support** — Create a short-lived branch from the latest [`feature/linux`](https://github.com/NoctiluxM5/MERIDIAN/tree/feature/linux) and select `feature/linux` as the base for each Linux PR, including fixes that depend on the Linux integration.
+- **Other 1.6 changes** — Create a short-lived branch from `dev` and target `dev`.
+
+Describe the platform, steps to reproduce, expected behavior and tests. Existing pull requests can keep their current base while compatibility is reviewed.
+
+## Development and testing
 
 1. Use Node.js 24 and a matching Electron 45.8.2 executable on PATH for the desktop UI.
 2. From `app/`, run `npm ci --ignore-scripts` and `npm test`. From the checkout root, run `python tools/check_repo.py`.
@@ -17,4 +24,7 @@ Use the verified base archive specified by the preview workflow and MinGW-w64 x6
 
 ## 中文
 
-1.6 的新改动请向 `dev` 提交 PR，注明系统环境、复现步骤、预期行为及测试范围。已有 PR 可以保留原目标分支。请区分模拟回放、实机结果和待验证事项。请勿上传本机设置、口令、二维码、原始遥测、运行库或打包产物。提交前执行上方测试和目录检查。涉及桌面与移动共用的改动，请说明两端表现。
+- **Linux 适配**（含依赖 Linux 集成代码的修复）请从最新的 [`feature/linux`](https://github.com/NoctiluxM5/MERIDIAN/tree/feature/linux) 新建开发分支，提交 PR 时将目标分支（base）选为 `feature/linux`。
+- **其他 1.6 改动**请从 `dev` 新建开发分支，向 `dev` 提交 PR。
+
+已有 PR 可以保留原目标分支。请注明系统环境、复现步骤、预期行为及测试范围，并区分模拟回放、实机结果和待验证事项。请勿上传本机设置、口令、二维码、原始遥测、运行库或打包产物。提交前执行上方测试和目录检查。涉及桌面与移动共用的改动，请说明两端表现。
