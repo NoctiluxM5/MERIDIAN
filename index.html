@@ -16,6 +16,28 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="design.css?v=91966f25f0">
 <link rel="stylesheet" href="frequency.css?v=91966f25f0">
+<style>
+#links{display:flex;align-items:center;gap:clamp(28px,3vw,68px)}
+.apex{height:44px;gap:.74em;font:600 .875rem/1.2 B,Arial,sans-serif;letter-spacing:.108em}
+.apex svg{width:1.5em;height:1em;color:var(--signal);overflow:visible}
+.apex path{transition:transform .25s cubic-bezier(.23,.65,.31,1)}
+.cross .apex span{color:white;mix-blend-mode:difference}
+@media(hover:hover){
+ .apex:hover span{color:var(--signal);mix-blend-mode:normal}
+ .apex:hover path:first-child{transform:translateX(3px)}
+ .apex:hover path:nth-child(2){transform:translateX(1.5px)}
+}
+@media(min-width:1900px){.apex{font-size:clamp(.875rem,.86vw,1.35rem)}}
+@media(max-width:760px),(max-height:540px){.apex{font-size:.8125rem;gap:8px}#links{gap:22px}}
+@media(max-width:440px){
+ #links{gap:clamp(8px,3.5vw,16px)}
+ .download{width:44px;margin-right:-12px}
+ .download span{display:none}
+ .download svg{width:18px}
+}
+@media(max-width:300px){.apex{font-size:.75rem;gap:5px}#links{gap:4px}}
+@media(prefers-reduced-motion:reduce){.apex path{transition:none}}
+</style>
 </head>
 <body>
 <main id="stage" aria-label="MERIDIAN flight display" aria-describedby="description">
@@ -48,6 +70,15 @@
   <header>
     <button id="brand" aria-label="MERIDIAN, back to start" data-go="0"><svg class="emblem" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="-120 -76 240 152"><path stroke="#ff612d" stroke-width="17" d="M-108 63L-28 -63L9 -5M-9 63L71 -63L108 -5"/></svg><svg class="word" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="10" viewBox="-4 -4 925 108"><path transform="translate(0 0)" d="M3 100V3H5L64.5 79L124 3H126V100"/><path transform="translate(169 0)" d="M88 3H3V97H88M3 49H79"/><path transform="translate(297 0)" d="M3 100V3H61C80 3 93 13 93 30C93 47 80 57 61 57H3M58 57L97 100"/><path transform="translate(431 0)" d="M3 0V100"/><path transform="translate(482 0)" d="M3 3H48C81 3 102 21 102 50C102 79 81 97 48 97H3Z"/><path transform="translate(627 0)" d="M3 0V100"/><path transform="translate(663 0)" d="M3 100L57 3H59L113 100M37 69H95"/><path transform="translate(809 0)" d="M3 100V3H5L103 97H105V0"/></svg></button>
     <div id="links">
+      <a class="apex" href="/apex/" title="MERIDIAN APEX · Assetto Corsa racing HUD" aria-label="APEX — Assetto Corsa racing HUD">
+        <svg viewBox="0 0 24 16" fill="currentColor" aria-hidden="true" focusable="false">
+          <g transform="translate(3.6 2) skewX(-15)">
+            <path d="M0 0h4v4H0zM8 0h4v4H8zM16 0h4v4h-4z"/>
+            <path d="M4 4h4v4H4zM12 4h4v4h-4z"/>
+            <path d="M0 8h4v4H0zM8 8h4v4H8zM16 8h4v4h-4z"/>
+          </g>
+        </svg><span>APEX</span>
+      </a>
       <a class="download" href="https://github.com/NoctiluxM5/MERIDIAN/releases/latest" target="_blank" rel="noopener noreferrer" title="Download MERIDIAN for Windows x64 on GitHub" aria-label="Download MERIDIAN for Windows x64 from GitHub Releases"><span>Download</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
     </div>
   </header>
