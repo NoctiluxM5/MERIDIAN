@@ -1,4 +1,8 @@
 'use strict';
+const {SolarJourney}=require('./solar-journey.cjs');
+const {solarUtc}=require('./context.cjs');
+const {navigation}=require('./navigation.cjs');
+const SOLAR_HOLD_MS=2000;
 // Reduce one-shot protobuf events before the desktop and mobile latest-frame buffers.
 // Preserve annunciator values. Presentation is decided by the active instrument.
 // Process-local counter only. A new connection or shard can reuse a sequence.
@@ -12,6 +16,8 @@ class EventStream {
  }
  beginEpoch(){
   this.epoch++;
+  this.solar=new SolarJourney();
+  this.utcAnchor=null;
   this.location='';this.phase=null;this.place='';this.recovery=null;this.zero=false;
  }
  push(m,raw,now){
@@ -61,6 +67,18 @@ class EventStream {
   if(this.phase==='RESPAWN'&&now-this.at>=5200)enter(null);
   if(this.phase)m.life={phase:this.phase,serial:this.serial,age:now-this.at,
     place:this.phase==='DEAD'?this.place:this.location};
+  // Only accepted frames can set an anchor. Never extend it with a prediction.
+  let utc=solarUtc(raw);
+  if(utc!=null)this.utcAnchor={utc,at:now};
+  else if(this.utcAnchor){
+   const age=now-this.utcAnchor.at;
+   if(age>=0&&age<=SOLAR_HOLD_MS){
+    utc=this.utcAnchor.utc+age;
+    // Re-evaluate the current hierarchy, never reuse an earlier site's clock.
+    if(m.nav)Object.assign(m.nav,navigation(raw.actor?.state?.location?.hierarchy,utc))
+   }else this.utcAnchor=null
+  }
+  this.solar.step(m,raw,now,utc);
   return m
  }
 }

@@ -1,5 +1,16 @@
 'use strict';
 const {navigation,isLevskiTarget}=require('./navigation.cjs');
+function frameUtc(raw,fallback){
+ const stamp=raw.header?.gameTimeUnixMs;
+ const utc=typeof stamp==='string'&&/^\d+$/.test(stamp)?Number(stamp):stamp;
+ return Number.isSafeInteger(utc)&&utc>0?utc:fallback
+}
+// Only use server milliseconds for solar calculations. Reject seconds,
+// microseconds and invalid dates without comparing to the user's wall clock.
+function solarUtc(raw){
+ const utc=frameUtc(raw);
+ return utc>=946684800000&&utc<253402300800000?utc:null
+}
 // Extend the incoming telemetry frame with the controls and states needed for automatic routing.
 // Keep missing values distinct from known zeros. Never synthesize a time, position or arrival.
 function withContext(model,raw){
@@ -29,9 +40,7 @@ function withContext(model,raw){
  const ends=Number(d?.endsAtUnixMs);
  // Both contract deadlines and the frame header use server UTC. Keep the
  // receive timestamp for other consumers, including recordings without UTC.
- const stamp=raw.header?.gameTimeUnixMs;
- const utc=typeof stamp==='string'&&/^\d+$/.test(stamp)?Number(stamp):stamp;
- const contractTime=Number.isSafeInteger(utc)&&utc>0?utc:model.timestamp;
+ const contractTime=frameUtc(raw,model.timestamp);
  const contract={id:d?.contractId||'',tracked:!!(tc||d),pending:!!tc&&!d,revision:tc?.revision,
    expired:ends>0&&ends<=contractTime,title:String(d?.title||'').slice(0,1024),
    giver:String(d?.giverName||'').slice(0,180),objective:String(d?.currentObjective?.text||'').slice(0,2048),
@@ -46,7 +55,7 @@ function withContext(model,raw){
  const title=String(state?.name||'').trim()||String(state?.className||'').replace(/_/g,' ').trim();
  const ship=state?{name:title.slice(0,180),code:String(state.className||'').trim().slice(0,100),manufacturer:String(state.manufacturer||'').trim().slice(0,100)}:null;
  return {flight,defense,flags,location,resources,systems,quantum,weapons,vitals,telemetry,source,timestamp,ship,
-   nav:navigation(actor?.location?.hierarchy),contract,
+   nav:navigation(actor?.location?.hierarchy,solarUtc(raw)),contract,
    frameSeq:raw.header?.sequence==null?undefined:String(raw.header.sequence),
    context:{
     vtol:shorten(state?.flight?.state?.vtol,'VEHICLE_COMPONENT_DEPLOYMENT_STATE_'),
@@ -63,4 +72,4 @@ function withContext(model,raw){
     gear:shorten(state?.flight?.state?.gear,'VEHICLE_COMPONENT_DEPLOYMENT_STATE_'),lamps
    }}
 }
-module.exports={withContext};
+module.exports={withContext,frameUtc,solarUtc};

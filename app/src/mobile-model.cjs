@@ -22,6 +22,7 @@ function gauges(){
    boarding:m.boarding?pick(m.boarding,'id style edition age'):undefined,
    flags:pick(m.flags,'hasVehicle landed shieldPowered onFoot spooled'),
    nav:m.nav?pick(m.nav,'system body city site minute phase rise set reference'):undefined,
+   solarForecast:m.solarForecast?pick(m.solarForecast,'minute phase'):undefined,
    context:{...pick(m.context,'vtol lock epoch game landingKnown role motion op turret kind gear menuOpen missileKnown'),
     session:Number.isSafeInteger(m.context?.session)?m.context.session:undefined,
     lamps:pick(m.context?.lamps,'misl prox pwr thr shld cool qdrv wpn radr')},

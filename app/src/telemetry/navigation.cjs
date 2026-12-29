@@ -74,6 +74,9 @@ Object.assign(aliases,{
  '克利奥':'clio','欧忒耳佩':'euterpe'
 });
 const siteIndex=new Map();
+// A route may point to another moon. Only a globally unique surface key can
+// supply its solar time. Keep these lookups separate from actor locations.
+const targets={ids:new Map(),labels:new Map()};
 const opaque=x=>String(x||'').normalize('NFKC').toLowerCase().trim();
 try{
  for(const [,planet,name,ids,other,zh] of require('../../data/sky/site-aliases.json')){
@@ -83,10 +86,14 @@ try{
    if(!siteIndex.has(b))siteIndex.set(b,{ids:new Map(),labels:new Map()});
    const {ids:codes,labels}=siteIndex.get(b);
    const add=(m,k)=>m.set(k,m.has(k)&&m.get(k)!==hits[0]?null:hits[0]);
-   for(const id of ids)add(codes,opaque(id));
-   for(const label of [name,...other,...zh])add(labels,key(label));
+   for(const id of ids){
+     add(codes,opaque(id));add(targets.ids,opaque(id))
+   }
+   for(const label of [name,...other,...zh]){
+     add(labels,key(label));add(targets.labels,key(label))
+   }
  }
-}catch{siteIndex.clear()}
+}catch{siteIndex.clear();targets.ids.clear();targets.labels.clear()}
 function localized(index,rec){
  const {ids,labels}=index;
  const code=ids.get(opaque(rec?.id??rec));
@@ -108,6 +115,24 @@ function localized(index,rec){
    }
  }
  return results.size>1?null:results.values().next().value
+}
+function surfaceTarget(rec){
+ if(!rec)return;
+ let site;
+ for(const part of [rec.id,rec.displayName]){
+   if(!part)continue;
+   const k=key(part);
+   if(bodies.has(k)||levskiKeys.has(k)||Object.hasOwn(systemNames,k))return;
+   const hit=localized(targets,part);
+   if(hit===null||hit&&site&&site!==hit)return;
+   if(hit)site=hit
+ }
+ return site
+}
+// A more specific, unrecognized leaf might be an orbital station. Do not
+// overwrite it with a nearby ground site just because both share a parent.
+function bodyOnly(rows,site){
+ return Array.isArray(rows)&&names(rows.at(-1)).some(k=>bodies.get(k)===site.b)
 }
 function navigation(rows,now=Date.now()){
  if(!Array.isArray(rows)||!rows.length)return;
@@ -144,7 +169,14 @@ function navigation(rows,now=Date.now()){
  if((!system||system==='NYX')&&(!body||body.name==='DELAMAR')&&!site&&tiers.some(t=>t.some(k=>levskiKeys.has(k)))){
    return {system,body:'DELAMAR',site:'LEVSKI',city:'LEVSKI'}
  }
- const b=site?.b||body;if(!b||!Number.isFinite(now))return system?{system}:undefined;
+ const b=site?.b||body;if(!b)return system?{system}:undefined;
+ // A missing clock must not erase the real place used by the flight director.
+ if(!Number.isFinite(now))return site?
+   {system,body:b.name,site:site.site,city:site.city,reference:false}:
+   {system,body:b.name,site:b.name,reference:true};
+ return solarTime(site,now,b,system)
+}
+function solarTime(site,now,b=site.b,system){
  const minute=Math.floor(1440*cycle((now-Date.UTC(2020,0,1))/b.period+b.origin+(site?.lon||0)));
  const data={system,body:b.name,minute,reference:!site};
  if(!site)return {...data,site:b.name,phase:'REF TIME'};
@@ -155,4 +187,4 @@ function navigation(rows,now=Date.now()){
 // Normalize the display name and stable ID of a quantum target together.
 // This only identifies the selected route. Never promote it into actor.nav.
 const isLevskiTarget=destination=>!!destination&&names(destination).some(k=>levskiKeys.has(k));
-module.exports={navigation,isLevskiTarget};
+module.exports={navigation,isLevskiTarget,surfaceTarget,solarTime,bodyOnly};

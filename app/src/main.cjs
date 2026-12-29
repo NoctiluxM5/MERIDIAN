@@ -614,6 +614,17 @@ function windowCommand(e,action){
   if(w.isMaximized())w.unmaximize();else w.maximize()
  }
 }
+// A Windows non-client drag can look like a document mouseleave. Only the
+// windowed dashboard can ask, and it never receives global cursor coordinates.
+const movingTitles=new WeakSet();
+function titleHovered(e){
+ if(closing||target||!alive(win)||e.sender!==win.webContents||!e.senderFrame||
+    e.senderFrame!==win.webContents.mainFrame||!win.isVisible()||win.isMinimized())return false;
+ if(movingTitles.has(win))return true;
+ // Both the bounds and cursor use screen DIPs, including on mixed-DPI desktops.
+ const p=screen.getCursorScreenPoint(),b=win.getContentBounds();
+ return p.x>=b.x&&p.x<b.x+b.width&&p.y>=b.y&&p.y<b.y+Math.min(b.height,44*win.webContents.getZoomFactor())
+}
 function secureWindow(w){
  if(w===panel||w===win&&!target){
   const notify=()=>{
@@ -647,6 +658,10 @@ function place(force=false){
    icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
    webPreferences:{...webPreferences('preload.cjs'),additionalArguments:['--meridian-theme='+desktopTheme(),...(normal?['--meridian-windowed','--meridian-lang='+trayLanguage()]:[])]}});
  win=w;minimized=false;secureWindow(w);
+ if(normal){
+   w.on('will-move',()=>movingTitles.add(w));
+   for(const event of ['moved','blur','hide','minimize'])w.on(event,()=>movingTitles.delete(w))
+ }
  if(review&&normal)w.webContents.on('before-input-event',(e,k)=>reviewKeyboard(w,e,k)); // @flight-only
  w.on('minimize',()=>{if(w===win){minimized=true;visibility()}});
  w.on('restore',()=>{if(w===win){minimized=false;visibility()}});
@@ -874,6 +889,7 @@ else{
  app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
  app.whenReady().then(()=>{
   ipcMain.on('meridian-window',windowCommand);
+  ipcMain.handle('meridian-title-hover',titleHovered);
   ipcMain.handle('meridian-setup',panelRequest);
   ipcMain.on('pair-action',(e,action,value)=>{
    if(!mobile||!alive(pairWindow)||e.sender!==pairWindow.webContents||!e.senderFrame||e.senderFrame.parent!==null)return;

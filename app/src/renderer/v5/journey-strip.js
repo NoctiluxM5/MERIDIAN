@@ -282,7 +282,7 @@ const JourneyStrip=(()=>{
    }
    blocked=t;position=null;return
   }
-  const a=v.crewQt,clock=b?.clock;
+  const a=v.crewQt,clock=b?.clock?.ref||b?.clock?.est?null:b?.clock;
   const refill=b?.refill;
   if(!a&&!clock&&!refill){position=null;return}
   const [lo,hi]=bounds(s,t,width,margin,adaptive,compact),space=hi-lo;
@@ -295,8 +295,8 @@ const JourneyStrip=(()=>{
    position=null;
    refillMark(refill,t,lo,min(hi,oxygenEdge),y,width*.5);return
   }
-  const {minute,ref,prior,at}=clock;
-  const h=24,gap=10,w=numw('00:00',h,gap),total=w+(ref?46:0);
+  const {minute,prior,at}=clock;
+  const h=24,gap=10,total=numw('00:00',h,gap);
   const zoom=min(1,space/total);
   if(zoom<.78){blocked=t;position=null;return}
   const target=cl(b.gun?550:adaptive?(lo+hi)*.5:width*.5,lo+total*zoom/2,hi-total*zoom/2),side=total*zoom/2;
@@ -313,7 +313,6 @@ const JourneyStrip=(()=>{
    const x=-total/2,k=(t-at/1000)/.46;
    if(!quiet&&prior!=null&&k<1)roll(TM(prior),TM(minute),cl(k),x,-h/2,h,INK,10.1,gap,INK);
    else nums(TM(minute),x,-h/2,h,INK,'left',10.1,gap);
-   if(ref)type('REF',x+w+10,9,17,METAL,'left',1.3,600,'B',36)
   })
  }
  return {draw}

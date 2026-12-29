@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('meridianFrame',Object.freeze({
  minimize:()=>ipcRenderer.send('meridian-window','minimize'),
  close:()=>ipcRenderer.send('meridian-window','close'),
  maximize:()=>ipcRenderer.send('meridian-window','maximize'),
+ overTitle:()=>ipcRenderer.invoke('meridian-title-hover'),
  chinese:process.argv.includes('--meridian-lang=zh-CN'),
  watch:cb=>{if(typeof cb==='function')ipcRenderer.on('meridian-window-state',(_,on)=>cb(on===true))}
 }));

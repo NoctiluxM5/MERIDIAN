@@ -506,7 +506,7 @@ function qtHeaderLayout(s,t,right,scale,origin){
  const tagW=min(98,metricWidth(marker,px,1,'B',600)+2);
  const code=a?.keys?.length?(a.keys.length>2?a.keys[0]+' +'+(a.keys.length-1):a.keys.join(' / ')):'';
  const warnW=code?min(103,metricWidth(code,19,1,'B',600)+3):0;
- const reserve=code?warnW+26:clock&&!s.v.cue&&!s.extra?.qFuel?(clock.ref?111:80):0;
+ const reserve=code?warnW+26:clock&&!s.v.cue&&!s.extra?.qFuel?(clock.ref||clock.est?111:80):0;
  const gap=s.extra?.qFuel?.band===25?48:20;
  const age=t-s.at/1000,u=s.key==='tunnel'?(quiet?1:smo(age,.03,.68)):0;
  const width=393+155*u;
