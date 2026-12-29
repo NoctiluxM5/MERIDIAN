@@ -39,6 +39,7 @@ a:focus-visible,button:focus-visible,#probe:focus-visible{outline:1.5px solid #f
  <canvas id="race" aria-hidden="true"></canvas>
  <div id="safe"></div>
  <button id="start" aria-label="MERIDIAN APEX, back to start"></button>
+ <a id="flight" href="/" aria-label="Flight — MERIDIAN home, Star Citizen flight HUD" title="MERIDIAN · Star Citizen flight HUD"></a>
  <a id="github" target="_blank" rel="noopener noreferrer" href="https://github.com/NoctiluxM5/MERIDIAN-APEX" aria-label="MERIDIAN APEX on GitHub" title="GitHub"></a>
  <button id="full" aria-label="Enter full screen" title="Full screen"></button>
  <nav aria-label="Scenes">
@@ -2330,13 +2331,36 @@ function layout(w,h,p,state={}){
  const playX=w-left-16
  const ticks=w<374?0:slim?(w<430?12:19):36,spacing=slim?3:3.8*sc
  const scrub=[playX-36*sc-(ticks+1)*spacing*.5,by,ticks*spacing+10,42]
- const right=w-left,wide=phone?min(183,w*.496):215*sc
+ const right=w-left,gitX=right-11-max(42,(slim?46:60)*sc)
+ // Give the ship a separate hit area even with landscape safe insets.
+ const flightScale=cl(w/1320,.93,1.32),flightRight=gitX-(slim?23:37*sc)
+ const room=flightRight-left-14,flightLabel=room>=154+86*flightScale
+ const flightW=flightLabel?86*flightScale:44
+ const wide=min(phone?min(183,w*.496):215*sc, max(44,room-flightW-(flightLabel?10:0)))
  const buttons={
-  start:[left+wide/2,ty,wide+10,42],github:[right-11-(slim?46:60)*sc,ty,40,42],full:[right-11,ty,40,42],
+  start:[left+wide/2,ty,wide+10,42],flight:[flightRight-flightW/2,ty,flightW,44],
+  github:[gitX,ty,40,42],full:[right-11,ty,40,42],
   ...Object.fromEntries(nav.map((x,i)=>['nav'+i,[x,by,slim?min(43,step):fs*(i===2?5.85:7.65),43]])),
   play:[right-16,by,44,44],next:[nx0,by,w<570?35:101,43],
  }
- return {ticks,spacing,scrub,w,h,left,ty,by,right,wide,sc,phone,short,slim,fs,nav,buttons}
+ return {ticks,spacing,scrub,w,h,left,ty,by,right,wide,sc,phone,short,slim,fs,nav,buttons,flightScale,flightLabel}
+}
+// Swept wings, cockpit and twin drives. The same paths are used on both
+// sides of the liquid boundary so the header refracts with the instrument.
+const flightShip=new Path2D('M0 -12 Q1 -11.5 2.7 -3.5 L9.8 4.1 L10 7.4 L4.6 5.6 L4.3 8.6 L1.4 8.6 L0 6.8 L-1.4 8.6 L-4.3 8.6 L-4.6 5.6 L-10 7.4 L-9.8 4.1 L-2.7 -3.5 Q-1 -11.5 0 -12Z M0 -6 L-1.35 .6 L0 -.3 L1.35 .6Z')
+function flightLink(l,hot,quiet){
+ const [x,y]=l.buttons.flight,scale=l.flightScale
+ stack(x,y,()=>{
+   ctx.scale(scale,scale)
+   stack(l.flightLabel?-30:0,0,()=>{
+     ctx.rotate(.58)
+     if(hot&&!quiet)ctx.translate(0,-1.5)
+     ctx.fillStyle=SIGNAL;ctx.fill(flightShip,'evenodd')
+     const plume=hot&&!quiet?3.4:1.6
+     for(const dx of [-2.8,2.8])rect(dx-1.15,10,2.3,plume,SIGNAL)
+   })
+   if(l.flightLabel)type('FLIGHT',-11,4.95,14,hot?SIGNAL:INK,'left',1.5,600,'B',53)
+ })
 }
 const chapterIndex=p=>p<.1125?0:p<.283?1:p<.611?2:p<.778?3:4
 function chrome(s){
@@ -2348,6 +2372,7 @@ function chrome(s){
  Meridian.word(ctx,left+95*k,ty,11.6*k,bright('start'),1,2)
  ln(left+157*k,ty+7*k,left+162*k,ty-7*k,'#777e83',1.35*k)
  type('APEX',left+174*k,ty+5.3*k,15.5*k,INK,'left',1.6*k,600)
+ flightLink(l,hover==='flight',s.quiet)
  stack(buttons.github[0],ty,()=>{ctx.scale(sc*.9,sc*.9);ctx.translate(-12,-12);ctx.fillStyle=bright('github');ctx.fill(github)})
  }
  stack(buttons.full[0],ty,()=>{
