@@ -456,3 +456,35 @@ test('an idle NAV calibration has the original short time limit',()=>{
  for(let i=0;i<89;i++)tick(prep);
  assert.equal(tick(prep).key,'flight')
 });
+
+for(const mobile of [false,true])for(const kind of ['normal','major','late','align','reverse','boost','missile','fault','hit']){
+ test('NAV to SCM '+(mobile?'mobile ':'desktop ')+kind,()=>{
+  const e=new Motion(),track=new api.MeridianMasterModes.Tracker();
+  const project=mobile?load('./src/mobile-model.cjs').gauges():m=>m;
+  const events=new Set(),screens=new Set();
+  for(let i=-90;i<95;i++){
+   const m=sampleFrame(700),nav=i<0&&(kind!=='reverse'||i>=-16),t=(i+90)*50;
+   m.frameSeq=i+100;m.source='live';m.contract={tracked:false};
+   m.flight.masterMode=nav?'NAV':'SCM';m.context.op='FLIGHT';m.context.lamps={};
+   m.flags.landed=false;m.context.gear='RETRACTED';m.flags.shieldPowered=!nav;
+   let n=nav?0:Math.min(100,i*3);
+   if(kind==='hit')n=i<4?90:40;
+   m.defense.faces=[n,n,n,n];m.defense.shield=n;
+   m.quantum=kind==='align'&&nav?{state:'ALIGNING',dest:'Hurston',spool:1,calibration:.77}:{state:'OFF'};
+   if(i>=0&&i<8&&kind==='major')m.context.lamps.shld='MAJOR_ON';
+   if((kind==='late'&&i>=5&&i<11)||(kind==='fault'&&i>=0&&i<65))m.context.lamps.shld='MAJOR_ON';
+   if(kind==='boost'&&i>=-7&&i<1)m.flight.boost.engaged=true;
+   if(kind==='missile'&&i>=0&&i<6)m.context.lamps.misl='MAJOR_ON';
+   e.step(project(m),t);
+   const h=e.sample(t),s=h.current,q=track.sample(h,t/1000);
+   screens.add(s.extra?.layer?.id||s.key);
+   if(q?.ev.to==='SCM'){
+    assert.ok(!s.extra?.ann?.major && !s.extra?.layer);
+    events.add(Math.round(q.ev.start*1000)-4500)
+   }
+   if(i===94)assert.ok(!q)
+  }
+  if(kind==='hit')assert.ok(screens.has('quad'));
+  else assert.deepEqual([...events],({normal:[100],major:[700],late:[100,850],align:[750],reverse:[1250],boost:[600],fault:[],missile:[]})[kind])
+ })
+}

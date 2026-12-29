@@ -61,6 +61,54 @@ try{
    nyxSites.set(id,nyxSites.has(id)?null:{site:name.toUpperCase(),b:nyxI,lon:longitude/360,half:360})
  }
 }catch{nyxSites.clear()} // An absent site supplement still permits REF.
+// Only match within an identified body. Keep opaque record keys intact:
+// e.g. the same Nyx prefab prefix can describe dozens of different settlements.
+Object.assign(aliases,{
+ '斯坦顿一号星':'hurston','赫斯顿星':'hurston','十字军星':'crusader','弧光':'arccorp',
+ '尼克斯一':'nyxi','尼克斯1号星':'nyxi','派罗一号星':'pyroi','派罗一':'pyroi','派罗i':'pyroi','派罗1':'pyroi',
+ '派罗四号星':'pyroiv','派罗四':'pyroiv','派罗iv':'pyroiv','派罗4':'pyroiv',
+ '布鲁姆':'bloom','繁花星':'bloom','莫诺克斯':'monox','终点星':'terminus','特米纳斯':'terminus',
+ '伊格尼斯':'ignis','阿迪尔':'adir','法伊罗':'fairo','瓦特拉':'vatra',
+ '塞林':'cellin','戴玛':'daymar','戴马尔':'daymar','耶拉':'yela','莉里亚':'lyria','瓦拉':'wala',
+ '阿伯丁':'aberdeen','伊塔':'ita','玛格达':'magda','艾瑞尔':'arial','卡利俄佩':'calliope',
+ '克利奥':'clio','欧忒耳佩':'euterpe'
+});
+const siteIndex=new Map();
+const opaque=x=>String(x||'').normalize('NFKC').toLowerCase().trim();
+try{
+ for(const [,planet,name,ids,other,zh] of require('../../data/sky/site-aliases.json')){
+   const b=bodies.get(key(planet));if(!b)continue;
+   const hits=b===nyxI?[nyxSites.get(key(name))]:(stops.get(key(name))||[]).filter(p=>p.b===b);
+   if(hits.length!==1||!hits[0])continue;
+   if(!siteIndex.has(b))siteIndex.set(b,{ids:new Map(),labels:new Map()});
+   const {ids:codes,labels}=siteIndex.get(b);
+   const add=(m,k)=>m.set(k,m.has(k)&&m.get(k)!==hits[0]?null:hits[0]);
+   for(const id of ids)add(codes,opaque(id));
+   for(const label of [name,...other,...zh])add(labels,key(label));
+ }
+}catch{siteIndex.clear()}
+function localized(index,rec){
+ const {ids,labels}=index;
+ const code=ids.get(opaque(rec?.id??rec));
+ if(code)return code;
+ const results=new Set();
+ for(const raw of [rec?.id,rec?.displayName,typeof rec==='string'?rec:null]){
+   if(!raw)continue;
+   const str=String(raw).normalize('NFKC').trim();
+   const hit=labels.get(key(str))||ids.get(opaque(str));
+   if(hit){results.add(hit);continue}
+   // Accept bilingual packs only at complete boundaries, never free text.
+   if(!/[\u3400-\u9fff]/.test(str)||!/[a-z]/i.test(str))continue;
+   const pair=str.match(/^(.+?)\s*[([【](.+)[)\]】]$/)||
+     str.match(/^(.+?)\s*(?:\/|\|| - )\s*(.+)$/)||
+     str.match(/^([\u3400-\u9fff]+)\s+([a-z0-9].*)$/i)||
+     str.match(/^([a-z0-9].*?)\s+([\u3400-\u9fff]+)$/i);
+   if(pair)for(const part of pair.slice(1)){
+     const p=labels.get(key(part));if(p)results.add(p);
+   }
+ }
+ return results.size>1?null:results.values().next().value
+}
 function navigation(rows,now=Date.now()){
  if(!Array.isArray(rows)||!rows.length)return;
  const tiers=rows.slice(0,12).map(names);
@@ -78,6 +126,14 @@ function navigation(rows,now=Date.now()){
  if(body===nyxI){
    // A port or asteroid is never a reference to its neighbouring planet.
    if(tiers.some(t=>t.some(k=>levskiKeys.has(k)||k==='delamar')))return {system};
+ }
+ const idx=siteIndex.get(body);
+ if(idx){
+   for(const row of rows.slice(0,12)){
+     const match=localized(idx,row);
+     if(match!==undefined)site=match;
+   }
+ }else if(body===nyxI){
    for(const tier of tiers){
      const found=tier.map(k=>nyxSites.get(k)).filter(Boolean);
      if(found.length)site=found.every(p=>p===found[0])?found[0]:null

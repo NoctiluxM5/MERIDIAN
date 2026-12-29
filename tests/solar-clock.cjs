@@ -183,6 +183,8 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
   assert.ok(!r.fonts.has('WATER'));
   go(planet,water(100,83),80);
   assert.equal(go(ground),'09:07');
+  assert.equal(go(['尼克斯','尼克斯Ⅰ',{id:'cluster_ht_a_agriculture_l_003_remote_low (Little Tract)',displayName:'新站名'}]),'03:04');
+  assert.equal(go(['尼克斯','尼克斯Ⅰ','科瓦莱克斯主站J6IT41']),'09:07');
   assert.equal(go(ground,m=>m.vitals.oxygen=70),'');
   go(ground);assert.equal(go(ground),'09:07');
   assert.equal(go(['Nyx','Delamar','Levski']),'');
@@ -229,3 +231,30 @@ for(const mobile of [false,true])for(const theme of ['dark','light']){
   assert.ok(go(18,40,28).includes('LOW WATER'))
  })
 }
+
+test('Ground clocks | localized names and record IDs through actor and mobile telemetry',()=>{
+ const rows=require(app+'/data/sky/site-aliases.json'),project=gauges();
+ assert.equal(rows.length,1167);
+ let seq=0;
+ for(const [system,body,name,ids,other,zh] of rows){
+  const at=leaf=>navigation([system,body,leaf],epoch),ref=at(name);
+  assert.equal(ref.site,name.toUpperCase());
+  assert.equal(ref.reference,false);
+  for(const id of ids)assert.deepEqual(at({id,displayName:'新名称'}),ref,id);
+  for(const displayName of [...zh,...other,'中文译名 ('+name+')',name+' / 中文译名'])
+   assert.deepEqual(at({displayName}),ref,displayName);
+  for(const leaf of [{id:ids[0],displayName:ids.length?'未收录译名':name},{displayName:zh[0]},{displayName:'译名 ('+name+')'}]){
+   const raw={header:{sequence:++seq},actor:{state:{location:{hierarchy:[{id:system},{displayName:body},leaf]}}},
+    vehicle:{state:{quantumTravel:{destination:{displayName:'Levski'}}}}};
+   const model=withContext(buildLiveModel(raw,1000),raw);
+   assert.equal(model.nav.site,name.toUpperCase());
+   assert.deepEqual(project(model).nav,JSON.parse(JSON.stringify(model.nav)));
+  }
+ }
+});
+test('Ground clocks | ambiguous, incomplete and off-body keys do not identify a site',()=>{
+ assert.equal(navigation(['尼克斯','尼克斯Ⅰ','小地块'],epoch).minute,184);
+ for(const name of ['cluster_ht_a_agriculture_l_003_remote_low','前往 Little Tract 完成任务','小地块 (Covalex Main Site J6IT41)'])
+  assert.equal(navigation([...planet,name],epoch).reference,true);
+ assert.equal(navigation(['Stanton','Hurston','Pyro3_Outpost_col_m_hmstd_indy_001'],epoch).reference,true);
+});
