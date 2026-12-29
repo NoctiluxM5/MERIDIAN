@@ -154,12 +154,37 @@ function fade(el,a,offset){
  el.style.transform='translate('+offset+'%,-50%)'
  el.inert=a<.4
 }
+// Elide the complete optional layer on missing data, failed imports and
+// unsupported canvases. It is never required to start or finish the flight.
+let visitorSky,loadingSky=false,visitorCount=null,visitorArrival=0
+function readVisitors(){
+ const snapshot=window.meridianSkySnapshot
+ if(!snapshot||!Number.isSafeInteger(snapshot.count)||snapshot.count<0){
+   if(visitorCount!==null){visitorCount=null;invalidate()}
+   return
+ }
+ const signal=Number.isSafeInteger(snapshot.arrival)&&snapshot.arrival>=0?snapshot.arrival:0
+ if(snapshot.count!==visitorCount||signal!==visitorArrival){
+   visitorCount=snapshot.count;visitorArrival=signal;invalidate()
+ }
+ if(!loadingSky){
+   loadingSky=true
+   import('./visitor-sky.js?v=5c7055a753').then(({createVisitorSky})=>{
+     visitorSky=createVisitorSky($('dust'));invalidate()
+   }).catch(()=>{})
+ }
+}
 function opening(state){
  sky.paint(state)
  const {p,w,h,phone,x,y}=state
  const dust=$('dust')
- dust.style.opacity=(.53+.47*ramp(p,0,.125))*(1-.75*ramp(p,.719,.895))*(1-ramp(p,.94,1.02))
  dust.style.transform='translate3d('+((x-.5)*-2.8)+'%,'+((y-.5)*-3.1)+'%,0)'
+ let visitorMix=0
+ if(visitorSky){
+   try{visitorMix=visitorSky.paint(state,visitorCount,visitorArrival)}
+   catch{visitorSky.dispose();visitorSky=null}
+ }
+ dust.style.opacity=(1-visitorMix)*(.53+.47*ramp(p,0,.125))*(1-.75*ramp(p,.719,.895))*(1-ramp(p,.94,1.02))
  if(p>=releaseEnd){$('parts').hidden=true;return}
  const hud=arrangement(w,h,phone)
  // Follow the actual compass origin as the surrounding readouts retract.
@@ -227,6 +252,7 @@ function captions(p){
 }
 function frame(ms){
  if(failed||document.hidden)return
+ readVisitors()
  const quiet=reduced.matches&&!playing
  const active=ms<until||held
  // Stable end frames keep real telemetry animation at 30 Hz. During input
