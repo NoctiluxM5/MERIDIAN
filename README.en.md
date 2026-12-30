@@ -116,7 +116,7 @@ On Windows, `npm start` opens settings and restores configured displays. The sou
 
 ## Linux · source preview
 
-This branch integrates [solariz’s contribution](https://github.com/NoctiluxM5/MERIDIAN/pull/1) with MERIDIAN 1.6.1. Download the Linux package (`MERIDIAN-*-linux-x64.tar.gz`) if the release has one, extract it and double-click `linux_start.sh`. It works offline and adds MERIDIAN to the app menu. From the source archive the same file first downloads and checks Electron 45.8.2 and the pinned packages.
+This branch integrates [solariz’s contribution](https://github.com/NoctiluxM5/MERIDIAN/pull/1) with MERIDIAN 1.6.1. Download the Linux package (`MERIDIAN-*-linux-x64.tar.gz`) if the release has one, extract it and double-click `linux_start.sh`. It works offline and adds MERIDIAN to the app menu. Ubuntu 24.04 and later may need a [one-time administrator setup](docs/START-HERE.en.md#sandbox-on-ubuntu) first. From the source archive the same file first downloads and checks Electron 45.8.2 and the pinned packages.
 
 ```sh
 ./linux_start.sh

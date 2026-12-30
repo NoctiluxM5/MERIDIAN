@@ -116,7 +116,7 @@ npm run demo
 
 ## Linux · 源码预览
 
-本分支已将 [solariz 的贡献](https://github.com/NoctiluxM5/MERIDIAN/pull/1) 适配到 MERIDIAN 1.6.1。如果发布页提供 Linux 包（`MERIDIAN-*-linux-x64.tar.gz`），下载并解压后双击 `linux_start.sh` 即可，无需联网，并会把 MERIDIAN 加入应用菜单。从源码包启动时，同一文件会先下载并校验 Electron 45.8.2 和锁定版本的依赖。
+本分支已将 [solariz 的贡献](https://github.com/NoctiluxM5/MERIDIAN/pull/1) 适配到 MERIDIAN 1.6.1。如果发布页提供 Linux 包（`MERIDIAN-*-linux-x64.tar.gz`），下载并解压后双击 `linux_start.sh` 即可，无需联网，并会把 MERIDIAN 加入应用菜单。Ubuntu 24.04 及更高版本可能需要先由管理员完成[一次性设置](docs/START-HERE.md#ubuntu-沙箱)。从源码包启动时，同一文件会先下载并校验 Electron 45.8.2 和锁定版本的依赖。
 
 ```sh
 ./linux_start.sh

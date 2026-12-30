@@ -94,7 +94,9 @@ test('Linux start | the package uses its own runtime and never downloads',{skip}
  put(path.join(runtime,'electron'),c.electron,0o755);put(path.join(runtime,'version'),'45.8.2');
  // The packaged Electron wins over another installation.
  c.tool('electron','[[ "$1" == --version ]] && echo v45.8.2 || echo "OTHER $*"');
- r=c.run(['--demo']);assert.equal(r.code,0,r.err);assert.match(r.out,/RUN .*app --demo\n$/);assert.equal(r.err,'');
+ r=c.run(['--demo']);assert.equal(r.code,0,r.err);assert.match(r.out,/RUN .*app --demo\n$/);
+ // Ubuntu restricts the sandbox by default and gets a notice. Nothing else may be reported.
+ assert.equal(r.err.replace(/^Sandbox restrictions detected\.[^\n]*\n$/,''),'');
  assert.ok(!fs.existsSync(path.join(c.data,'meridian')))
 });
 test('Linux launcher | works through a link, prefers the tested Electron and names another version',{skip},t=>{

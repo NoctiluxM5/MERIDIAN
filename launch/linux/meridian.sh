@@ -75,7 +75,7 @@ if [[ $no_sandbox -eq 0 ]]; then
   if [[ $restricted -eq 1 && $setuid_root -eq 0 ]]; then
     # System-wide sysctls do not account for per-app profiles. Chromium
     # makes the final decision and must never be silently relaunched unsandboxed.
-    echo "Sandbox restrictions detected. If startup fails, use a sandbox-enabled Electron installation or ask your administrator about its AppArmor profile." >&2
+    echo "Sandbox restrictions detected. If startup fails, see \"Sandbox on Ubuntu\" in docs/START-HERE.en.md for the one-time setup." >&2
   fi
 fi
 
