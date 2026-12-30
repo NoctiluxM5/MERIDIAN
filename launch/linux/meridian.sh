@@ -3,6 +3,7 @@
 # Usage: ./launch/linux/meridian.sh [--live|--demo|--windowed|--desktop-only|--mobile-only|--configure|...]
 # Electron 45.8.2 for Linux: MERIDIAN_ELECTRON=/path/to/electron, or "electron" on PATH.
 # Set MERIDIAN_NO_SANDBOX=1 to pass --no-sandbox explicitly.
+# Wayland sessions use XWayland by default. Pass --ozone-platform=wayland to opt out.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,9 +35,13 @@ fi
 electron_flags=()
 app_args=()
 no_sandbox=0
+ozone=0
 for arg in "$@"; do
   if [[ "$arg" == "--no-sandbox" ]]; then
     no_sandbox=1
+  elif [[ "$arg" == --ozone-platform=* ]]; then
+    ozone=1
+    electron_flags+=("$arg")
   else
     app_args+=("$arg")
   fi
@@ -50,6 +55,11 @@ if [[ ${#app_args[@]} -eq 0 ]]; then
 fi
 if [[ $no_sandbox -eq 1 ]]; then
   electron_flags+=(--no-sandbox)
+fi
+# Wayland clients cannot choose their monitor. Use XWayland, when present, so the
+# dashboard opens on the selected display. An explicit --ozone-platform wins.
+if [[ $ozone -eq 0 && -n "${WAYLAND_DISPLAY:-}" && -n "${DISPLAY:-}" ]]; then
+  electron_flags+=(--ozone-platform=x11)
 fi
 
 if [[ $no_sandbox -eq 0 ]]; then

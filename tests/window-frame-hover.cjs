@@ -7,7 +7,7 @@ const read=f=>fs.readFileSync(path.join(src,f),'utf8');
 const main=read('main.cjs'),noop=()=>{};
 // Execute the real placement, IPC, preload and floating bar against a
 // fake desktop. Model native takeover by stopping DOM events after mouseleave.
-function desktop(full=false){
+function desktop(full=false,platform=process.platform){
  const bounds={x:-1300,y:120,width:1000,height:500},cursor={x:-1200,y:132};
  const handlers=new Map(),timers=new Map(),calls=[],window=new EventTarget();
  class BrowserWindow extends EventEmitter{
@@ -25,7 +25,7 @@ function desktop(full=false){
   screen:{getPrimaryDisplay:()=>({id:1}),getCursorScreenPoint:()=>cursor},
   pick:()=>full?{id:2}:null,outputs:{all:noop},layout:()=>bounds,windowOnly:!full,preferred:'auto',layoutSig:'',
   steady:false,demo:false,study:'',fleet:false,highlights:false,horizon:false,tour:false,review:null,win:null,panel:null,
-  windowPaper:noop,path,root:path.dirname(src),process:{platform:process.platform},ui:src,name:'Test',webPreferences:noop,desktopTheme:noop,trayLanguage:noop,
+  windowPaper:noop,path,root:path.dirname(src),process:{platform},ui:src,name:'Test',webPreferences:noop,desktopTheme:noop,trayLanguage:noop,
   monitorHardware:noop,hidden:false,alive:Boolean,send:noop,sendPlayback:noop,statusFor:noop,localRoute:noop,
   lastSample:null,latest:null,localVisible:noop,sync:noop,log:noop,updateTray:noop,physical:()=>[1920,462]};
  vm.runInNewContext(main.match(/^const linux=.*\bwindowIcon=.*;$/m)[0]+'\n'+
@@ -33,7 +33,7 @@ function desktop(full=false){
   main.slice(main.indexOf('function place('),main.indexOf('// The portable entry point'))+
   main.match(/ipcMain\.handle\('meridian-title-hover'.*?;/)[0]+'place()',env);
  const win=env.win,event={sender:win.webContents,senderFrame:win.webContents.mainFrame};
- assert.equal(win.options.icon,path.join(env.root,'assets',process.platform==='linux'?'icon.png':'icon.ico'));
+ assert.equal(win.options.icon,path.join(env.root,'assets',platform==='linux'?'icon.png':'icon.ico'));
  const ipcRenderer={on:noop,send:noop,invoke:async k=>handlers.get(k)(event)};
  vm.runInNewContext(read('preload.cjs'),{process:{argv:win.options.webPreferences.additionalArguments},
   require:()=>({ipcRenderer,contextBridge:{exposeInMainWorld:(k,v)=>window[k]=v}})});
@@ -76,9 +76,14 @@ test('Frame | a stale reply, re-entry, blur and Escape cannot restart a pending 
  assert.ok(!d.shown());assert.equal(d.timers.size,0)
 });
 test('Frame | physical display stays fullscreen and click-through without a bar, IPC access or timers',async()=>{
- const d=desktop(true);d.move(4);d.leave();
- assert.deepEqual(d.calls,['bounds',['full',true],['top',true],['ignore',true],'show']);
- assert.equal(d.bar,undefined);assert.equal(d.window.meridianFrame,undefined);
- assert.equal(await d.ipcRenderer.invoke('meridian-title-hover'),false);
- assert.equal(d.win.listenerCount('will-move'),0);assert.equal(d.timers.size,0)
+ const calls={win32:['bounds',['full',true],['top',true],['ignore',true],'show'],
+  // X11 focuses a window that is already fullscreen when it is first shown.
+  linux:['bounds','show',['full',true],['top',true],['ignore',true]]};
+ for(const platform of Object.keys(calls)){
+  const d=desktop(true,platform);d.move(4);d.leave();
+  assert.deepEqual(d.calls,calls[platform]);
+  assert.equal(d.bar,undefined);assert.equal(d.window.meridianFrame,undefined);
+  assert.equal(await d.ipcRenderer.invoke('meridian-title-hover'),false);
+  assert.equal(d.win.listenerCount('will-move'),0);assert.equal(d.timers.size,0)
+ }
 });

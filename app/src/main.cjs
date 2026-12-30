@@ -5,14 +5,14 @@ const stampBoarding=require('./boarding.cjs').createBoarding(); // @flight-only
 const {HardwareSampler}=require('./hardware.cjs');
 const trayLabels=require('./tray-labels.cjs');
 
-const {physical,pick,layout,checkViewport}=require('./displays.cjs');
+const {physical,pick,layout,checkViewport,displayKey}=require('./displays.cjs');
 const outputs=require('./displays.cjs').outputReader(screen,()=>{
  if(closing)return;
  if(target)target=outputs.decorate(target);
  if(alive(panel))panelSend('meridian-displays',displayOptions());
  if(!firstRun&&desktop)send('control',{visible:localVisible(),steady});
  updateTray()
-});
+},process.platform==='linux');
 const {productName,version,edition}=require('../package.json');
 const performanceOnly=edition==='performance';
 const name=productName+' '+version,root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
@@ -568,8 +568,8 @@ function updateTray(){
   {label:text.location,enabled:desktop,submenu:[
     {label:text.auto,type:'radio',checked:!windowOnly&&preferred==='auto',click:()=>setTarget('auto')},
     {label:text.windowed,type:'radio',checked:windowOnly||preferred==='window',click:()=>setTarget('window')},
-    ...opts.map((d,i)=>({label:text.display+' '+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
-       type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
+    ...opts.map((d,i)=>({label:text.display+' '+(d.number||i+1)+(text.sides[d.side]||'')+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
+       type:'radio',checked:!windowOnly&&preferred===displayKey(d),click:()=>setTarget(displayKey(d))}))
   ]},
   {label:zh?'仪表模式':'Dashboard',submenu:[
     // @flight
@@ -660,8 +660,10 @@ function place(force=false){
  const normal=!target;
  scene='clock';monitorHardware();
  const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:windowPaper(),
-   frame:false,focusable:normal,skipTaskbar:!normal,fullscreenable:!normal,thickFrame:normal,autoHideMenuBar:true,
-   maximizable:normal,minimizable:normal,resizable:normal,
+   // Linux window managers only size and place a managed, resizable window
+   // for fullscreen. It is still shown inactive and ignores the mouse.
+   frame:false,focusable:normal||linux,skipTaskbar:!normal,fullscreenable:!normal,thickFrame:normal,autoHideMenuBar:true,
+   maximizable:normal,minimizable:normal,resizable:normal||linux,
    icon:windowIcon,title:name+(demo?' DEMO':' LIVE'),
    webPreferences:{...webPreferences('preload.cjs'),additionalArguments:['--meridian-theme='+desktopTheme(),...(normal?['--meridian-windowed','--meridian-lang='+trayLanguage()]:[])]}});
  win=w;minimized=false;secureWindow(w);
@@ -710,9 +712,11 @@ function place(force=false){
      // On Windows, DWM can inset or enlarge a frameless window. Keep thickFrame off for the native display. Place it on
      // the secondary display in DIPs before entering native fullscreen.
      w.setBounds(bounds);
+     // On X11, mapping a fullscreen window takes focus from the game. Map it first.
+     if(linux&&!hidden)w.showInactive();
      w.setFullScreen(true);
      w.setAlwaysOnTop(true,'pop-up-menu');w.setIgnoreMouseEvents(true);
-     if(!hidden)w.showInactive()
+     if(!linux&&!hidden)w.showInactive()
    }else if(!hidden){
      if(review)w.show();else w.showInactive()
    }

@@ -23,7 +23,8 @@ const copy={
  system:['System monitor with standby clock','性能监控 · 空闲时显示时钟'],
  pin:['Performance + SC server FPS','常驻性能仪表 · 含 SC 服务器帧率'], // @flight-only
  pure:['Performance only · always on','仅性能 · 常驻仪表'],window:['Desktop window','桌面窗口'],phone:['Phone or tablet only','仅手机或平板'],
- detect:['Automatic','自动选择'],unplug:['Offline · using a window','未连接 · 暂用窗口'],screen:['Display','副屏'],
+ detect:['Automatic','自动选择'],unplug:['Offline · using a window','未连接 · 暂用窗口'],screen:['Display','副屏'],monitor:['Display','显示器'],
+ left:[' (left)','（左侧）'],right:[' (right)','（右侧）'],above:[' (above)','（上方）'],below:[' (below)','（下方）'],
  sc:['Star Citizen telemetry','星际公民遥测'],edit:['Configure','设置'], // @flight-only
  mobile:['Phone or tablet','手机与平板'],
  off:['QR or six-digit code','扫码或六位码配对'],on:['Pair or reconnect on save','保存时配对或重连'],paired:['Connected','设备已连接'],
@@ -187,7 +188,8 @@ function setTheme(next){
 }
 function fillScreens(){
  const list=el('target'),rows=s.displays.rows;
- const label=r=>(r.label||str('screen')+' '+(rows.indexOf(r)+1))+'  ·  '+r.dimensions;
+ const unnamed=r=>r.number?str('monitor')+' '+r.number+(r.side?str(r.side):''):str('screen')+' '+(rows.indexOf(r)+1);
+ const label=r=>(r.label||unnamed(r))+'  ·  '+r.dimensions;
  const matched=rows.find(r=>r.id===s.displays.auto);
  list.replaceChildren(new Option(str('detect')+'  ·  '+(matched?label(matched):str('window')),'auto'),new Option(str('window'),'window'));
  for(const r of rows)list.add(new Option(label(r),r.id));

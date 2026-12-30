@@ -1,12 +1,13 @@
 'use strict';
 // Portable P3 saves only the preferences owned by the setup window.
-const {physical, pick}=require('./displays.cjs');
+const {physical, pick, displayKey}=require('./displays.cjs');
 function screens(all,primary){
  const rows=all.filter(d=>d.id!==primary.id).map(d=>({
-  id:String(d.id),dimensions:physical(d).join(' × '),label:String(d.label||'').trim().slice(0,60)
+  id:displayKey(d),dimensions:physical(d).join(' × '),label:String(d.label||'').trim().slice(0,60),
+  ...(d.number?{number:d.number,side:d.side}:{})
  }));
  const found=pick(all,primary);
- return {rows,auto:found?String(found.id):''}
+ return {rows,auto:found?displayKey(found):''}
 }
 function accepted(opts,available,previous){
  if(!opts||typeof opts!=='object'||Array.isArray(opts))return null;
