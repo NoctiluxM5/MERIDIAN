@@ -119,3 +119,10 @@ Linux support is being tested separately on [feature/linux](https://github.com/N
 MERIDIAN is an independent fan project for Star Citizen. It has no affiliation with or endorsement from Cloud Imperium Games or Roberts Space Industries. It reads telemetry and never sends commands to the game. Before reporting a problem, remove pairing codes, local addresses, passphrases and personal information.
 
 Original code, documentation and application assets are covered by the [Apache License 2.0](LICENSE). See [Trademark guidelines](TRADEMARK.md) for the MERIDIAN name, twin peaks and brand assets. [Attribution](NOTICE) · [Third-party licenses](THIRD_PARTY.md) · [Sensor runtime](third_party/sensor-runtime/README.md)
+
+---
+
+<p align="center">
+  <a href="https://meridian.moe/"><img src="docs/preview-16/meridia.webp" width="510" alt="Meridia makes a heart over Orison as day turns to night. Visit the MERIDIAN website."></a><br>
+  <em>Just fly. Stay moe.</em>
+</p>

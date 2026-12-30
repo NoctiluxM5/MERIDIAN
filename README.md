@@ -119,3 +119,10 @@ npm run demo
 MERIDIAN 是独立的《星际公民》玩家项目，与 Cloud Imperium Games 和 Roberts Space Industries 无隶属或背书关系。仪表只读取遥测，不向游戏发送控制指令。提交反馈前请遮住配对码、局域网地址、口令和个人信息。
 
 项目原创代码、文档与应用资源采用 [Apache License 2.0](LICENSE)。名称、双峰标志与品牌素材的使用见[商标说明](TRADEMARK.md)。[归属声明](NOTICE) · [第三方许可](THIRD_PARTY.md) · [传感器运行库](third_party/sensor-runtime/README.md)
+
+---
+
+<p align="center">
+  <a href="https://meridian.moe/"><img src="docs/preview-16/meridia.webp" width="510" alt="子午酱在昼夜交替的奥里森比心，点击进入 MERIDIAN 官网"></a><br>
+  <em>Just fly. Stay moe.</em>
+</p>
