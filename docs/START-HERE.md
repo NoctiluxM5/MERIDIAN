@@ -14,6 +14,7 @@ npm --prefix app ci --ignore-scripts
 ```
 
 - 不带参数时，每次启动都会打开设置，并恢复已保存的显示输出。运行期间再次启动脚本可打开设置。直接演示用 `./launch/linux/meridian.sh --demo --full-demo --windowed`，显式传入 `--live` 会跳过设置。
+- 在 Wayland 会话中，脚本默认让 Electron 使用 XWayland，因为 Wayland 应用无法指定显示器。传入 `--ozone-platform=wayland` 可改用原生 Wayland，此时仪表位置由合成器决定。显示器从主屏起编号并标注方位，例如“显示器 2（右侧）”。所选屏幕按方位和横竖方向保存，更改缩放后仍然有效。调整显示器布局后请重新选择。
 - MERIDIAN 原生运行。请在 Wine 或 Proton 中的游戏里启用遥测。程序会在 Wine、Lutris、Bottles 和 Steam 常见目录中查找 `attributes.xml`。自定义安装路径可将 `SC_TELEMETRY_PROFILE_ROOT` 设为包含用户目录的游戏版本目录。遥测仅连接本机 `127.0.0.1:2942`。
 - 自动检测无需密钥环。手动保存需要已解锁的 GNOME Keyring 或 KWallet。请使用支持沙箱的 Electron，启动失败时检查发行版的 Electron 和 AppArmor 配置。
 - CPU 负载和内存由系统提供，NVIDIA 指标依赖 `nvidia-smi`。性能页可显示游戏内最新的客户端和服务器帧率，切到后台时仍可能显示游戏读数。暂不测量其他 Linux 应用的帧率、1% Low、CPU 温度或功耗。开机自启和 SensorBridge 仅用于 Windows。

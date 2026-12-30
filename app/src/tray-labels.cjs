@@ -30,6 +30,7 @@ function labels(chinese){
    hide:t('Hide to tray','隐藏到托盘'),location:t('Display location','显示位置'),
    auto:t('Auto-detect 960 × 640 display','自动识别 960 × 640 副屏'),
    windowed:t('Windowed','窗口模式'),display:t('Display','显示器'),
+   sides:{left:t(' (left)','（左侧）'),right:t(' (right)','（右侧）'),above:t(' (above)','（上方）'),below:t(' (below)','（下方）')},
    theme:t('Desktop theme','桌面主题'),dark:t('Dark','深色'),light:t('Horizon Light','浅色 · HORIZON'),
    steady:t('Steady warning lights','警示灯常亮'),
    // @flight

@@ -4,10 +4,28 @@ function physical(d) {
   if(d.outputPixels)return d.outputPixels;
   return [Math.round(d.bounds.width*(d.scaleFactor||1)),Math.round(d.bounds.height*(d.scaleFactor||1))];
 }
+// The value saved for a chosen display. Windows keeps the Electron display ID.
+const displayKey=d=>d.key||String(d.id);
+// XWayland assigns output IDs dynamically and reports no monitor names. Position and
+// size change with the desktop scaling. Name a Linux display by its side of the primary
+// and save that with its orientation, counting similar displays from left to right.
+function linuxDisplays(displays,primary){
+  const p=primary.bounds,slack=Math.max(p.width,p.height)*.02; // Rounding at fractional scales.
+  const side=({x,y,width,height})=>x>=p.x+p.width-slack?'right':x+width<=p.x+slack?'left':
+    y>=p.y+p.height-slack?'below':y+height<=p.y+slack?'above':'';
+  const order=displays.filter(d=>d.id!==primary.id).sort((a,b)=>a.bounds.x-b.bounds.x||a.bounds.y-b.bounds.y);
+  const seen={},found=new Map();
+  order.forEach((d,i)=>{
+    const at=side(d.bounds),kind=(at||'other')+(d.bounds.height>d.bounds.width?' portrait':' landscape');
+    seen[kind]=(seen[kind]||0)+1;
+    found.set(d.id,{number:i+2,side:at,key:kind+' '+seen[kind]})
+  });
+  return displays.map(d=>({...d,...found.get(d.id)}))
+}
 function pick(displays,primary,preference='auto'){
   const secondary=displays.filter(d=>d.id!==primary.id);
   if(preference==='window')return null;
-  if(preference!=='auto')return secondary.find(d=>String(d.id)===preference)||null;
+  if(preference!=='auto')return secondary.find(d=>displayKey(d)===preference)||null;
   const exact=secondary.filter(d=>{
     const [w,h]=physical(d);
     return Math.abs(w-960)<=2&&Math.abs(h-640)<=2
@@ -21,7 +39,7 @@ function layout(d,primary){
   const height=Math.round(width/1.5);
   return {width,height,x:Math.round(a.x+(a.width-width)/2),y:Math.round(a.y+(a.height-height)/2)-10};
 }
-module.exports={physical,pick,layout};
+module.exports={physical,pick,layout,displayKey,linuxDisplays};
 
 // CSS reports DIPs. One physical pixel of fractional-DPI rounding is legitimate.
 // A 3:2 monitor must also have no letterboxing. Other ratios are fit, never stretched.
@@ -84,7 +102,7 @@ function nativeModes(screen,rows){
  }
  return map
 }
-function outputReader(screen,refresh){
+function outputReader(screen,refresh,linux=false){
  let modes=new Map(),revision=0,timer;
  function scan(){
   if(process.platform!=='win32'||!screen.dipToScreenPoint)return;
@@ -101,6 +119,6 @@ function outputReader(screen,refresh){
   },250)
  }
  const decorate=d=>d&&modes.has(d.id)?{...d,outputPixels:modes.get(d.id)}:d;
- return {scan,decorate,all:()=>screen.getAllDisplays().map(decorate)}
+ return {scan,decorate,all:()=>linux?linuxDisplays(screen.getAllDisplays(),screen.getPrimaryDisplay()):screen.getAllDisplays().map(decorate)}
 }
 Object.assign(module.exports,{nativeModes,outputReader});

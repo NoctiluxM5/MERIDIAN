@@ -144,7 +144,7 @@ test('selected display uses OS fullscreen at 125% scaling, window and pairing st
  const [display]=u.windows();
  assert.deepEqual(display.bounds,aux.bounds);
  assert.equal(display.shownFullscreen,true);
- assert.equal(display.opts.focusable,false);assert.equal(display.opts.frame,false);
+ assert.equal(display.opts.focusable,false);assert.equal(display.opts.resizable,false);assert.equal(display.opts.frame,false);
  assert.equal(display.top,'pop-up-menu');assert.equal(display.clickthrough,true);
  u.item('Display location').submenu[1].click();await flush();
  const normal=u.windows()[0];
@@ -159,6 +159,17 @@ test('selected display uses OS fullscreen at 125% scaling, window and pairing st
  assert.equal(u.windows()[0].shownFullscreen,false);
  await u.second('Start-Mobile');await wait(()=>u.host()?.ticket());
  assert.ok(!u.windows()[0].full)
+});
+test('Linux display | managed, resizable and mapped before fullscreen so the game keeps focus',async t=>{
+ const u=await fixture(t,'Start-Desktop',performance,{platform:'linux'});
+ const [display]=u.windows();
+ assert.deepEqual(display.bounds,aux.bounds);assert.equal(display.full,true);
+ assert.equal(display.opts.focusable,true);assert.equal(display.opts.resizable,true);
+ assert.equal(display.shownFullscreen,false);assert.equal(display.shown,undefined);
+ const entry=u.item('Display location').submenu[2];assert.match(entry.label,/^Display 2 \(right\) /);
+ entry.click();await flush();
+ assert.equal(u.windows()[0].full,true);assert.equal(u.item('Display location').submenu[2].checked,true);
+ assert.equal(display.top,'pop-up-menu');assert.equal(display.clickthrough,true)
 });
 test('sensor guidance appears only while sampling and uses the current bridge state',async t=>{
  const u=await fixture(t,'Start-Live');

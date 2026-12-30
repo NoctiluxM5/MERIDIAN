@@ -100,6 +100,44 @@ test('Linux launcher | first run opens setup and explicit launches preserve thei
   assert.equal(run(args),app+' '+args.join(' '))
  }
 });
+test('Linux launcher | Wayland sessions select a monitor through XWayland unless overridden',t=>{
+ if(process.platform!=='linux'||process.env.MERIDIAN_TEST_APP)return t.skip('Linux source only');
+ const script=path.resolve(__dirname,'../launch/linux/meridian.sh');
+ const run=(args,env)=>execFileSync(script,args,{encoding:'utf8',env:{PATH:'/bin:/usr/bin',MERIDIAN_ELECTRON:'/bin/echo',...env}}).trim();
+ const both={WAYLAND_DISPLAY:'wayland-0',DISPLAY:':0'};
+ assert.equal(run(['--live'],both),'--ozone-platform=x11 '+app+' --live');
+ assert.equal(run([],both),'--ozone-platform=x11 '+app+' --meridian-launcher');
+ assert.equal(run(['--live','--ozone-platform=wayland'],both),'--ozone-platform=wayland '+app+' --live');
+ assert.equal(run(['--live'],{WAYLAND_DISPLAY:'wayland-0'}),app+' --live');
+ assert.equal(run(['--live'],{DISPLAY:':0'}),app+' --live')
+});
+test('Linux displays | numbered from the primary, placed by side and saved independently of IDs and scaling',()=>{
+ const {linuxDisplays,displayKey,pick}=require(path.join(app,'src/displays.cjs'));
+ const {screens}=require(path.join(app,'src/launch-settings.cjs'));
+ const at=(id,x,y,width,height)=>({id,label:'',scaleFactor:1,bounds:{x,y,width,height}});
+ const main=at(65,0,260,3440,1440),right=at(905,3440,0,1080,1920),left=at(70,-1920,0,1920,1080);
+ const all=linuxDisplays([right,main,left],main);
+ assert.deepEqual(screens(all,main).rows.map(({number,side,dimensions})=>[number,side,dimensions]),
+  [[3,'right','1080 × 1920'],[2,'left','1920 × 1080']]);
+ // The output ID changed, and the old ID now belongs to another monitor.
+ const saved=displayKey(all[0]),again=linuxDisplays([{...main},{...right,id:33},{...left,id:905}],main);
+ assert.equal(pick(again,main,saved).id,33);
+ assert.equal(pick(linuxDisplays([main],main),main,saved),null);
+ // Real XWayland layouts of one desktop with its second screen at 100%, 125% and 150%.
+ for(const [scale,x,y,width,height] of [[1,3440,260,1080,1920],[1.25,3440,260,864,1536],[1.5,3440,260,720,1280]]){
+  const bounds={x,y:0,width,height},scaled=linuxDisplays([{...main,scaleFactor:scale,bounds:{...main.bounds,y}},{id:33,scaleFactor:scale,bounds}],main);
+  assert.equal(pick(scaled,main,saved)?.id,33);assert.equal(scaled[1].side,'right')
+ }
+ // Fractional scaling can round neighbours into a small overlap.
+ assert.equal(linuxDisplays([main,{...right,bounds:{...right.bounds,x:3438}}],main)[1].side,'right');
+ const pair=linuxDisplays([main,{...right,id:8,bounds:{...right.bounds,x:4520}},right],main);
+ assert.deepEqual(pair.slice(1).map(displayKey),['right portrait 2','right portrait 1']);
+ const [above,below]=linuxDisplays([at(2,0,-1080,1920,1080),at(3,0,1700,1920,1080)],main);
+ assert.equal(above.side,'above');assert.equal(below.side,'below');
+ // Windows keeps its display IDs and existing names.
+ assert.equal(displayKey(right),'905');assert.deepEqual(screens([main,right],main),
+  {rows:[{id:'905',dimensions:'1080 × 1920',label:''}],auto:'905'})
+});
 test('Live transport | local synthetic gRPC stream maps actual client and server counters', {timeout:15000},async t=>{
  const fromApp=require('node:module').createRequire(path.join(app,'package.json'));
  const grpc=fromApp('@grpc/grpc-js'),loader=fromApp('@grpc/proto-loader');
