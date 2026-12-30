@@ -2,6 +2,7 @@
 // Real local metrics for the daily STANDBY monitor.
 // CPU usage/memory: Node os. GPU load/temp/power/fan: nvidia-smi (works without elevation).
 // CPU package temp/power + CPU fan RPM: elevated read-only SensorBridge writes tools/sensors/runtime/sensor-live.json.
+// Linux reads the CPU temperature from hwmon without elevation. Package power needs root there and stays unavailable.
 const {FrameSource}=require('./frame-source.cjs');
 const os = require('node:os');
 const fs = require('node:fs');
@@ -54,11 +55,39 @@ function resolveGpuPath(platform = process.platform, env = process.env, isExecut
   return null;
 }
 
+// Match the CPU driver by name, because hwmon numbers change between boots.
+// Board and EC sensors can mean anything, so they are never used as a fallback.
+const CPU_SENSORS = {k10temp:['Tdie','Tctl'], zenpower:['Tdie','Tctl'], coretemp:['Package id 0']};
+function readText(file) {
+  try { return fs.readFileSync(file, 'utf8').trim(); } catch { return ''; }
+}
+function readTempC(file) {
+  const text = readText(file), value = Number(text) / 1000;
+  return text && value > 0 && value <= 150 ? value : null;
+}
+function findCpuTemp(root = '/sys/class/hwmon') {
+  let entries;
+  try { entries = fs.readdirSync(root).sort(); } catch { return null; }
+  for (const entry of entries) {
+    const dir = path.join(root, entry), wanted = CPU_SENSORS[readText(path.join(dir, 'name'))];
+    if (!wanted) continue;
+    let files;
+    try { files = fs.readdirSync(dir).filter(f => /^temp\d+_label$/.test(f)); } catch { continue; }
+    const labels = new Map(files.map(f => [readText(path.join(dir, f)), path.join(dir, f.replace('_label', '_input'))]));
+    for (const label of wanted) {
+      if (labels.has(label) && readTempC(labels.get(label)) !== null) return labels.get(label);
+    }
+  }
+  return null;
+}
+const CPU_RESCAN_MS = 30000;
+
 class HardwareSampler {
   constructor(onSample) {
     this.onSample = onSample;
     this.frames=new FrameSource();this.simpleQuery=false;
     this.generation=0;this.coreCount=0;this.sensorAt=0;this.sensor=null;this.full=false;
+    this.cpuTempFile = null;this.cpuScanAt = -Infinity;
     this.timer = null;
     this.prev = null;
     this.cpuPct = null;
@@ -96,6 +125,16 @@ class HardwareSampler {
     } catch { return null; }
   }
 
+  _readLinuxCpu(now) {
+    let cpuTempC = this.cpuTempFile && readTempC(this.cpuTempFile);
+    if (!Number.isFinite(cpuTempC) && Math.abs(now - this.cpuScanAt) >= CPU_RESCAN_MS) {
+      this.cpuScanAt = now;
+      this.cpuTempFile = findCpuTemp();
+      cpuTempC = this.cpuTempFile && readTempC(this.cpuTempFile);
+    }
+    return Number.isFinite(cpuTempC) ? {at:now, cpuTempC} : null;
+  }
+
   _sampleGpu() {
     const now = Date.now();
     if (this.gpuBusy || now - this.gpuLastTryAt < GPU_MIN_INTERVAL_MS) return;
@@ -117,7 +156,7 @@ class HardwareSampler {
 
   _compose() {
     const now = Date.now();
-    if(now-this.sensorAt>=850||now<this.sensorAt){this.sensor=process.platform==='win32'?this._readCpuSensors(now):null;this.sensorAt=now}
+    if(now-this.sensorAt>=850||now<this.sensorAt){this.sensor=process.platform==='win32'?this._readCpuSensors(now):process.platform==='linux'?this._readLinuxCpu(now):null;this.sensorAt=now}
     const sensor=this.sensor&&Math.abs(now-this.sensor.at)<=SENSOR_MAX_AGE_MS?this.sensor:null;
     const frame=this.frames.get(now);
 
@@ -152,6 +191,7 @@ class HardwareSampler {
       cpuSensorOk: !!sensor,
       cpuName: sensor && sensor.cpuName ? sensor.cpuName : null,
       cores:this.coreCount,
+      directSensors: process.platform === 'linux', // No helper to wait for. Hide missing CPU fields.
     };
   }
 
@@ -195,4 +235,4 @@ class HardwareSampler {
   }
 }
 
-module.exports = { HardwareSampler, gpuRow, resolveGpuPath };
+module.exports = { HardwareSampler, gpuRow, resolveGpuPath, findCpuTemp, readTempC };

@@ -44,7 +44,7 @@ function gauges(){
 }
 // @endflight
 function hardware(data){
- let fields='cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB cpuMHz gpuMHz gpuMemoryUsedMB gpuMemoryTotalMB gameFps lowFps frameMs rateRevision sensorState';
+ let fields='cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB cpuMHz gpuMHz gpuMemoryUsedMB gpuMemoryTotalMB gameFps lowFps frameMs rateRevision sensorState directSensors';
  fields+=' serverFps serverLow'; // @flight-only
  return pick(data,fields)
 }

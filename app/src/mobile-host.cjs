@@ -21,7 +21,8 @@ function networks(get=os.networkInterfaces){
   for(const [name,rows] of Object.entries(get()))for(const row of rows||[]){
    const {address,netmask,internal}=row;
    if(internal||!private4(address)||!net.isIPv4(netmask)||!num(netmask))continue;
-   const score=/(vpn|vmware|hyper-v|vbox|virtual|tun|tailscale|vethernet|zerotier|wsl|虚拟)/i.test(name)?9:/wi.?fi|ethernet|wlan|以太网|无线/i.test(name)?0:1;
+   // Linux: physical cards first, VPN and container links last.
+   const score=/^(wg|wt|tun|tap|ppp|zt|nb-|docker|podman|cni|veth|virbr|lxc|br-)/.test(name)?9:/^(en[opsx]|eth|wl)[a-z0-9]*$/.test(name)?0:/(vpn|vmware|hyper-v|vbox|virtual|tun|tailscale|vethernet|zerotier|wsl|虚拟)/i.test(name)?9:/wi.?fi|ethernet|wlan|以太网|无线/i.test(name)?0:1;
    list.push({name,address,netmask,score})
   }
  }catch{}

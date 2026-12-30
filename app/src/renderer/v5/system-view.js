@@ -341,6 +341,7 @@ function present(s,time){
  vr:fixed(gUse!=null?gUse/1024:null),vrCap:String(integer(gMax?gMax/1024:null)),fps:integer(a[3]),
  low:integer(read(s.lowFps,9999)),ms:fixed((s.frameMs>0?read(s.frameMs,2000):null)),freq,
  sensor:['waiting','restarting','timeout','busy','pending','retry1','retry2','stale','failed','missing','denied','ready','shared'].includes(s.sensorState)?s.sensorState:'',
+ direct:s.directSensors===true,
  power:[s.cpuPowerW,s.gpuPowerW].map(x=>integer(read(x,5000))),
  temp:[s.cpuTempC,s.gpuTempC].map(x=>integer(read(x,200)))};
  return {time,v,ms:(s.frameMs>0?read(s.frameMs,2000):null),a}
@@ -1679,6 +1680,8 @@ function footerInk(f,channel){
  const charge=s?cl((mix(s.from,s.to,smoother(s.p))-86)/8):0;
  return color(DIM,SIGNAL,charge)
 }
+// Linux has no sensor helper to wait for, so a CPU field without a reading is left out.
+const absent=(v,key,i)=>i===0&&v?.direct===true&&v[key][0]==='--';
 function sensorBadge(v,x,y){
    if(!v?.sensor)return;
    const issue={waiting:'STARTING',restarting:'RESTARTING',timeout:'NO RESPONSE',busy:'IN USE',pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
@@ -1701,7 +1704,8 @@ function footerText(f,index,channel){
  }else percentage(channel,x,y-size,size,31+room*4);
  const r=x+footerW;
  if(channel<2){
-   detail('watts'+channel,r,486-room*25,24+room*4,'W');detail('temp'+channel,r,523-room*18,26+room*4,'°C')
+   if(!absent(v,'power',channel))detail('watts'+channel,r,486-room*25,24+room*4,'W');
+   if(!absent(v,'temp',channel))detail('temp'+channel,r,523-room*18,26+room*4,'°C')
  }else if(channel===3){
    detail('ms',r,486-room*25,24+room*4,'ms',1);detail('low',r,523-room*18,22+room*3,'',0,'1% LOW')
  }else {
@@ -1828,8 +1832,13 @@ function stats(f,idx,x=LEFT,y=382,scale=1){
    };
    const pipe=x=>ln(x,-28,x,-1,HAIR,1.55);
    if(idx!==2){
-     val('freq'+idx,0,'GHz',34,2);pipe(170);
-     val('temp'+idx,202,'°C');pipe(323);val('watts'+idx,355,'W');
+     // Close the gap when a field is left out. A complete row keeps its positions.
+     let off=0,end=0;
+     for(const [field,key,unit,width,precision] of [['freq','freq','GHz',202,2],['temp','temp','°C',153,0],['power','watts','W',0,0]]){
+       if(absent(v,field,idx))continue;
+       if(off)pipe(end);
+       val(key+idx,off,unit,34,precision);end=off+width-32;off+=width
+     }
    }else{
      val('gb',0,'GB',v.gb.length>5?26:32,1);type('/',148,-1,27,MID); val('cap',181,'GB',v.ramCap.length>3?24:31);
      pipe(301);label('FREE',334,-1,METAL,'left',21,1.5);
@@ -2186,8 +2195,8 @@ function clockSlot(i,capacity,curve=true,values=readingSource){
  if(i===0)sensorBadge(values,x+253,464);
  percentage(i,x,484,46,31,true);
  if(i<2){
-   detail('watts'+i,x+253,490,24,'W');
-   detail('temp'+i,x+253,527,26,'°C')
+   if(!absent(values,'power',i))detail('watts'+i,x+253,490,24,'W');
+   if(!absent(values,'temp',i))detail('temp'+i,x+253,527,26,'°C')
  }else{
    detail('gb',x+253,490,24,'GB',1);
    const total=capacity??integer(hardwareValue('memTotal',signals.demoLocal));

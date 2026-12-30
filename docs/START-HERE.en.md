@@ -4,19 +4,39 @@
 
 ## Linux notes
 
-Run from the repository root with Node.js 24 and a native Linux Electron 45.8.2. Quit any running copy first. Set `MERIDIAN_ELECTRON` to the executable if it is not on PATH.
+Extract the whole Linux package (`MERIDIAN-*-linux-x64.tar.gz`) into a folder you want to keep, then double-click `linux_start.sh`. If your file manager opens it as text, right-click the file, choose Run or allow running it as a program in its properties. You can also start it in a terminal:
 
 ```sh
-npm --prefix app ci --ignore-scripts
-./launch/linux/meridian.sh
+./linux_start.sh
 ```
+
+The package contains everything, so no internet access, Node.js or root is needed. MERIDIAN then appears in your app menu. If you move the folder or extract a newer version, start `linux_start.sh` there once to update the menu entry. `--no-menu` starts without adding it and `--remove-menu` removes it.
+
+The source archive starts the same way. Its first start downloads about 125 MB: Electron 45.8.2 from its official GitHub release into `~/.local/share/meridian` and the pinned packages from npm into the `app` folder. Both are checked against fixed checksums.
+
+For development, use Node.js 24 with `npm --prefix app ci --ignore-scripts` and `./launch/linux/meridian.sh`. Set `MERIDIAN_ELECTRON` to use your own Electron. All options below work with both scripts.
 
 - Launching without arguments opens setup every time and restores any saved displays. Running the script again brings settings to the front. For a direct demo run `./launch/linux/meridian.sh --demo --full-demo --windowed`. Explicit `--live` bypasses setup.
 - In a Wayland session the script runs Electron through XWayland, because Wayland apps cannot choose their monitor. Pass `--ozone-platform=wayland` for native Wayland. The compositor then decides where the dashboard opens. Displays are numbered from the primary with their position, such as “Display 2 (right)”. The choice is saved by side and orientation and survives scaling changes. Select the display again after rearranging monitors.
 - MERIDIAN runs natively. For Star Citizen under Wine or Proton, enable Game Telemetry. The app looks for `attributes.xml` in common Wine, Lutris, Bottles and Steam prefixes. For a custom library, set `SC_TELEMETRY_PROFILE_ROOT` to the game channel directory containing the user folder. The connection stays on `127.0.0.1:2942`.
-- Automatic detection works without a keyring. Saving manually requires an unlocked GNOME Keyring or KWallet backend. Use a sandbox-enabled Electron installation. If startup fails, check your distribution’s Electron and AppArmor configuration.
-- CPU load and memory come from the OS. NVIDIA metrics require `nvidia-smi`. The 1.6 performance view can show fresh game-reported FPS and server FPS while in game, even when tabbed out. It cannot measure other Linux applications, 1% lows, CPU temperature or CPU power. Windows login startup and SensorBridge are Windows-only.
+- Automatic detection works without a keyring. Saving manually requires an unlocked GNOME Keyring or KWallet backend. If startup fails, see [Sandbox on Ubuntu](#sandbox-on-ubuntu).
+- CPU load and memory come from the OS. The CPU temperature comes from the `k10temp`, `zenpower` or `coretemp` kernel driver and needs no root. CPU power is root-only on Linux, so the field is left out. NVIDIA metrics require `nvidia-smi`. The 1.6 performance view can show fresh game-reported FPS and server FPS while in game, even when tabbed out. It cannot measure other Linux applications or 1% lows. Windows login startup and SensorBridge are Windows-only.
 - Use a trusted LAN for mobile pairing. Omit addresses, codes, logs, passphrases and raw telemetry from public reports.
+
+### Sandbox on Ubuntu
+
+Ubuntu 24.04 and later can block the sandbox that Electron uses to isolate its pages. MERIDIAN never turns the sandbox off by itself. If it cannot start, allow it for MERIDIAN's Electron once with an administrator account. The rule applies to packages extracted anywhere in your home folder, so keep the folder name. Save this as `/etc/apparmor.d/meridian-electron`:
+
+```
+abi <abi/4.0>,
+include <tunables/global>
+
+profile meridian-electron @{HOME}/{**/MERIDIAN-*-linux-x64/runtime,.local/share/meridian/electron-*}/electron flags=(unconfined) {
+  userns,
+}
+```
+
+Then run `sudo apparmor_parser -r /etc/apparmor.d/meridian-electron` and start MERIDIAN again.
 
 ## Windows x64 · Second monitor, phone or tablet
 

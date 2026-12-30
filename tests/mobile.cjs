@@ -48,6 +48,8 @@ test('network choice excludes public, link-local and loopback, real NIC before v
  const addr=x=>({address:x,netmask:'255.255.255.0'});
  const picks=networks(()=>({Virtual:[addr('10.0.0.7')],Ethernet:[addr('192.168.8.6')],Bad:['127.0.0.1','172.32.0.1','192.0.2.1','169.254.0.12','::1'].map(addr)}));
  assert.deepEqual(picks.map(p=>p.name),['Ethernet','Virtual']);
+ const linux=networks(()=>Object.fromEntries(['wt0','docker0','br0','enp8s0','tun0','wlan0'].map((n,i)=>[n,[addr('10.0.'+i+'.2')]])));
+ assert.deepEqual(linux.map(p=>p.name),['enp8s0','wlan0','br0','wt0','docker0','tun0']);
  const h=new MobileHost();h.net=picks[0];assert.ok(h.local('192.168.8.97'));assert.ok(!h.local('192.168.9.97'))
 });
 suite('allowlist, live/demo separation and same-origin checks',async(h,s)=>{

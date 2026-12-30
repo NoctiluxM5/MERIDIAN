@@ -110,6 +110,11 @@ test('Standby | complete CPU readings are quiet, stale values still show the act
     assert.ok(!text(state).some(t=>t==='ONLINE'||t==='PARTIAL'));
     assert.ok(text(state,{cpuPowerW:119}).includes('PARTIAL'))
    }
+   // Linux has no helper. Leave out what cannot be read, keep the GPU placeholders.
+   const count=(src,unit)=>text(undefined,{directSensors:true,...src}).filter(s=>s===unit).length;
+   assert.deepEqual([count({},'W'),count({},'°C')],[1,1]);
+   assert.deepEqual([count({cpuTempC:42},'W'),count({cpuTempC:42},'°C')],[1,2]);
+   assert.ok(!text(undefined,{directSensors:true,cpuTempC:42}).includes('PARTIAL'));
    for(const [state,label] of Object.entries({pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',
      denied:'PERMISSION',missing:'HELPER MISSING',failed:'UNAVAILABLE',stale:'NO SIGNAL'})){
     assert.equal(text(state).filter(t=>t===label).length,1)

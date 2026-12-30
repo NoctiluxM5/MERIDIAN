@@ -116,11 +116,10 @@ npm run demo
 
 ## Linux · 源码预览
 
-本分支已将 [solariz 的贡献](https://github.com/NoctiluxM5/MERIDIAN/pull/1) 适配到 MERIDIAN 1.6.1。请使用 Node.js 24，将 Linux 原生 Electron 45.8.2 加入 PATH，或将 `MERIDIAN_ELECTRON` 设为其可执行文件的绝对路径。在仓库根目录运行以下命令。
+本分支已将 [solariz 的贡献](https://github.com/NoctiluxM5/MERIDIAN/pull/1) 适配到 MERIDIAN 1.6.1。如果发布页提供 Linux 包（`MERIDIAN-*-linux-x64.tar.gz`），下载并解压后双击 `linux_start.sh` 即可，无需联网，并会把 MERIDIAN 加入应用菜单。从源码包启动时，同一文件会先下载并校验 Electron 45.8.2 和锁定版本的依赖。
 
 ```sh
-npm --prefix app ci --ignore-scripts
-./launch/linux/meridian.sh
+./linux_start.sh
 ```
 
 不带参数启动会打开设置。未运行游戏时可选「保存并演示」。[查看 Wine、Proton、显卡读数与使用限制](docs/START-HERE.md#linux-说明)

@@ -116,11 +116,10 @@ On Windows, `npm start` opens settings and restores configured displays. The sou
 
 ## Linux · source preview
 
-This branch integrates [solariz’s contribution](https://github.com/NoctiluxM5/MERIDIAN/pull/1) with MERIDIAN 1.6.1. From the repository root, use Node.js 24 and native Electron 45.8.2 on PATH, or set `MERIDIAN_ELECTRON` to its absolute path.
+This branch integrates [solariz’s contribution](https://github.com/NoctiluxM5/MERIDIAN/pull/1) with MERIDIAN 1.6.1. Download the Linux package (`MERIDIAN-*-linux-x64.tar.gz`) if the release has one, extract it and double-click `linux_start.sh`. It works offline and adds MERIDIAN to the app menu. From the source archive the same file first downloads and checks Electron 45.8.2 and the pinned packages.
 
 ```sh
-npm --prefix app ci --ignore-scripts
-./launch/linux/meridian.sh
+./linux_start.sh
 ```
 
 Launching without arguments opens setup. Choose **Save & demo** to preview without a game. [Wine and Proton, GPU readings and known limits](docs/START-HERE.en.md#linux-notes)

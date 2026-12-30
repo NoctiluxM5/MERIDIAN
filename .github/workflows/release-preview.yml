@@ -26,6 +26,8 @@ on:
         value: ${{ jobs.package.outputs.performance_sha256 }}
       source_sha256:
         value: ${{ jobs.package.outputs.source_sha256 }}
+      linux_sha256:
+        value: ${{ jobs.package-linux.outputs.linux_sha256 }}
 
 permissions:
   contents: read
@@ -241,3 +243,66 @@ jobs:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           printf '\n[Download preview](%s) · 3 days · visible to repository readers\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+
+  # Independent of the Windows job. Its archive is a separate artifact.
+  package-linux:
+    needs: [preflight, regression]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      linux_sha256: ${{ steps.build.outputs.linux_sha256 }}
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      LINUX: MERIDIAN-${{ needs.preflight.outputs.version }}-${{ needs.preflight.outputs.flavor }}-linux-x64.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Build the Linux package with the official Electron
+        id: build
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm --prefix app ci --ignore-scripts --no-fund --no-audit
+          flags=()
+          if [[ "$VERSION" == *-dev ]]; then flags+=(--preview); fi
+          python tools/package_linux.py --out "$RUNNER_TEMP/linux/$LINUX" "${flags[@]}"
+          cd "$RUNNER_TEMP/linux"
+          sha256sum "$LINUX" | tee "$LINUX.sha256"
+          digest="$(cut -d ' ' -f 1 "$LINUX.sha256")"
+          echo "linux_sha256=$digest" >> "$GITHUB_OUTPUT"
+          printf '## MERIDIAN %s · Linux x64 preview\n\n`%s` · %s bytes  \n`%s`\n' "$VERSION" "$LINUX" "$(stat -c %s "$LINUX")" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test the extracted app
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/smoke"
+          tar -xzf "$RUNNER_TEMP/linux/$LINUX" -C "$RUNNER_TEMP/smoke"
+          export MERIDIAN_TEST_APP="$RUNNER_TEMP/smoke/${LINUX%.tar.gz}/app"
+          npm --prefix app test
+
+      - name: Start setup, telemetry settings and full demo from the package
+        env:
+          MERIDIAN_RUNNER: ${{ runner.environment }}
+        run: python tools/check-startup.py "$RUNNER_TEMP/linux/$LINUX"
+
+      - name: Retain the verified Linux package
+        if: inputs.upload_preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MERIDIAN-${{ env.VERSION }}-linux-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/linux/${{ env.LINUX }}
+            ${{ runner.temp }}/linux/${{ env.LINUX }}.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
