@@ -27,18 +27,9 @@
 
 ### Ubuntu 沙箱
 
-Ubuntu 24.04 及更高版本可能会阻止 Electron 用于隔离页面的沙箱。MERIDIAN 不会自行关闭沙箱。如果无法启动，请用管理员账户为 MERIDIAN 的 Electron 设置一次许可。规则适用于解压到主目录内任意位置的 Linux 包，请保留文件夹名称。将以下内容保存为 `/etc/apparmor.d/meridian-electron`：
+在 Ubuntu 24.04 及更高版本上，系统可能限制 Electron 沙箱所需的用户命名空间。遇到沙箱错误时，请保持沙箱开启，优先使用发行版支持的 Electron，并将 `MERIDIAN_ELECTRON` 指向该可执行文件。项目测试版本为 45.8.2。
 
-```
-abi <abi/4.0>,
-include <tunables/global>
-
-profile meridian-electron @{HOME}/{**/MERIDIAN-*-linux-x64/runtime,.local/share/meridian/electron-*}/electron flags=(unconfined) {
-  userns,
-}
-```
-
-然后运行 `sudo apparmor_parser -r /etc/apparmor.d/meridian-electron`，再启动 MERIDIAN。
+如确实需要本地 AppArmor 规则，请由系统管理员核对 Electron 版本，并将规则限定在管理员维护的固定安装路径。避免用通配符覆盖用户可写目录。仪表仍以普通用户身份运行。
 
 ## Windows x64　·　桌面副屏与移动设备　·　自动切换页面
 

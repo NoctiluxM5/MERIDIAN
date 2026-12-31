@@ -80,6 +80,12 @@ function findCpuTemp(root = '/sys/class/hwmon') {
   }
   return null;
 }
+function matchesCpuTemp(file) {
+  // The kernel can recycle a hwmon index while MERIDIAN is running.
+  const driver = readText(path.join(path.dirname(file), 'name'));
+  const labels = CPU_SENSORS[driver];
+  return Array.isArray(labels) && labels.includes(readText(file.replace(/_input$/, '_label')));
+}
 const CPU_RESCAN_MS = 30000;
 
 class HardwareSampler {
@@ -125,11 +131,15 @@ class HardwareSampler {
     } catch { return null; }
   }
 
-  _readLinuxCpu(now) {
+  _readLinuxCpu(now, root) {
     let cpuTempC = this.cpuTempFile && readTempC(this.cpuTempFile);
+    if (Number.isFinite(cpuTempC) && !matchesCpuTemp(this.cpuTempFile)) {
+      cpuTempC = null;
+      this.cpuScanAt = -Infinity;
+    }
     if (!Number.isFinite(cpuTempC) && Math.abs(now - this.cpuScanAt) >= CPU_RESCAN_MS) {
       this.cpuScanAt = now;
-      this.cpuTempFile = findCpuTemp();
+      this.cpuTempFile = findCpuTemp(root);
       cpuTempC = this.cpuTempFile && readTempC(this.cpuTempFile);
     }
     return Number.isFinite(cpuTempC) ? {at:now, cpuTempC} : null;

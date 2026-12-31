@@ -5,7 +5,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto'),{execFileSync,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),app=path.resolve(process.env.MERIDIAN_TEST_APP||path.join(root,'app'));
-const {findCpuTemp,readTempC}=require(path.join(app,'src/hardware.cjs'));
+const {HardwareSampler,findCpuTemp,readTempC}=require(path.join(app,'src/hardware.cjs'));
 const skip=process.platform!=='linux'||!!process.env.MERIDIAN_TEST_APP;
 function temp(t,name='meridian start-'){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),name));
@@ -27,6 +27,20 @@ test('Linux CPU | driver and label decide, never the hwmon number or a board sen
  for(const bad of ['','0','-5000','999000','abc']){
   put(path.join(dir,'hwmon2','temp2_input'),bad);assert.equal(findCpuTemp(dir),null)
  }
+});
+test('Linux CPU | do not reuse a sensor path after hwmon re-enumeration',t=>{
+ const dir=temp(t),sampler=new HardwareSampler();
+ const chip=(n,name,label,value)=>{
+  const root=path.join(dir,'hwmon'+n);
+  put(path.join(root,'name'),name);put(path.join(root,'temp1_label'),label);put(path.join(root,'temp1_input'),value);
+ };
+ chip(0,'k10temp','Tdie','57750');
+ assert.equal(sampler._readLinuxCpu(1000,dir).cpuTempC,57.75);
+ chip(0,'acpitz','CPU','24000');
+ chip(1,'k10temp','Tdie','62875');
+ assert.equal(sampler._readLinuxCpu(2000,dir).cpuTempC,62.875);
+ chip(1,'k10temp','Tccd1','49000');
+ assert.equal(sampler._readLinuxCpu(3000,dir),null);
 });
 // A copy of the checkout's launch files with a tiny app.
 function checkout(t){
@@ -126,6 +140,27 @@ test('Linux packages | only the pinned registry files are installed, all or noth
  for(const bad of [{'node_modules/../x':row},{'node_modules/a':{...row,resolved:'https://example.org/a.tgz'}},{'node_modules/a':{...row,integrity:'sha1-x'}}]){
   assert.throws(()=>packages({packages:bad}),/Unexpected lockfile entry/)
  }
+});
+test('Linux packages | wait for the other downloads before cleaning a failed install',{skip},async t=>{
+ const {install}=require('../launch/linux/install-packages.cjs'),dir=temp(t);
+ put(path.join(dir,'src/package/index.js'),'ok');
+ const data=execFileSync('tar',['-cz','-C',path.join(dir,'src'),'package']);
+ const app=path.join(dir,'app'),integrity='sha512-'+createHash('sha512').update(data).digest('base64');
+ const rows=Array.from({length:10},(_,i)=>['node_modules/pkg'+i,{resolved:'https://registry.npmjs.org/pkg'+i,integrity}]);
+ put(path.join(app,'package-lock.json'),JSON.stringify({packages:Object.fromEntries(rows)}));
+ let started=0,settled=0;
+ const get=async url=>{
+  started++;
+  if(url.endsWith('pkg0'))throw Error('fixture timeout');
+  await new Promise(done=>setImmediate(done));
+  settled++;
+  return data
+ };
+ await assert.rejects(install(app,get),/fixture timeout/);
+ assert.equal(settled,started-1);
+ assert.deepEqual(fs.readdirSync(app),['package-lock.json']);
+ assert.equal(await install(app,async()=>data),10);
+ assert.deepEqual(fs.readdirSync(app).sort(),['node_modules','package-lock.json'])
 });
 test('Linux package | every script pins the same Electron',{skip:!!process.env.MERIDIAN_TEST_APP},()=>{
  const read=f=>fs.readFileSync(path.join(root,f),'utf8'),sums=['tools/package_linux.py','tools/check-startup.py','launch/linux/download.sh']

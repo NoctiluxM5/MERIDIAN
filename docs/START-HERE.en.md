@@ -25,18 +25,9 @@ For development, use Node.js 24 with `npm --prefix app ci --ignore-scripts` and 
 
 ### Sandbox on Ubuntu
 
-Ubuntu 24.04 and later can block the sandbox that Electron uses to isolate its pages. MERIDIAN never turns the sandbox off by itself. If it cannot start, allow it for MERIDIAN's Electron once with an administrator account. The rule applies to packages extracted anywhere in your home folder, so keep the folder name. Save this as `/etc/apparmor.d/meridian-electron`:
+On Ubuntu 24.04 and later, the system can restrict the user namespaces Electron needs for its sandbox. If MERIDIAN reports a sandbox error, keep sandboxing enabled. Use an Electron installation supported by your distribution and point `MERIDIAN_ELECTRON` to the executable. The tested version is 45.8.2.
 
-```
-abi <abi/4.0>,
-include <tunables/global>
-
-profile meridian-electron @{HOME}/{**/MERIDIAN-*-linux-x64/runtime,.local/share/meridian/electron-*}/electron flags=(unconfined) {
-  userns,
-}
-```
-
-Then run `sudo apparmor_parser -r /etc/apparmor.d/meridian-electron` and start MERIDIAN again.
+If a local AppArmor policy is required, ask the system administrator to review the installed Electron build and use a specific administrator-controlled path. Avoid wildcard rules covering user-writable directories. The dashboard itself runs as a normal user.
 
 ## Windows x64 · Second monitor, phone or tablet
 

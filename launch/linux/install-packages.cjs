@@ -24,15 +24,22 @@ async function install(app,get=download){
  const stage=fs.mkdtempSync(path.join(app,'.packages-'));
  try{
   const queue=[...rows];
+  // Drain in-flight requests before cleanup so no late worker can recreate the staging folder.
+  let failure;
   await Promise.all(Array.from({length:6},async()=>{
-   for(let row;row=queue.shift();){
-    const data=await get(row.url);
-    if(createHash('sha512').update(data).digest('base64')!==row.digest)throw Error('Checksum mismatch: '+row.name);
-    const folder=path.join(stage,row.name);
-    fs.mkdirSync(folder,{recursive:true});
-    execFileSync('tar',['-xz','--strip-components=1','--no-same-owner','-C',folder],{input:data,stdio:['pipe','ignore','inherit']})
-   }
+   try{
+    while(!failure && queue.length){
+     const row=queue.shift();
+     const data=await get(row.url);
+     if(failure)return;
+     if(createHash('sha512').update(data).digest('base64')!==row.digest)throw Error('Checksum mismatch: '+row.name);
+     const folder=path.join(stage,row.name);
+     fs.mkdirSync(folder,{recursive:true});
+     execFileSync('tar',['-xz','--strip-components=1','--no-same-owner','-C',folder],{input:data,stdio:['pipe','ignore','inherit']})
+    }
+   }catch(error){failure??=error||new Error('Download failed')}
   }));
+  if(failure)throw failure;
   const target=path.join(app,'node_modules');
   if(fs.existsSync(target))throw Error('node_modules already exists');
   fs.renameSync(path.join(stage,'node_modules'),target)
