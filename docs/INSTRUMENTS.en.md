@@ -1,4 +1,4 @@
-# MERIDIAN 1.6.2-dev · Instrument guide
+# MERIDIAN 1.6.2-dev R2 · Instrument guide
 
 **Independent displays** · Select Independent in settings, keep Phone or tablet enabled, then choose Desktop and Mobile separately. For example, set Desktop to Performance + SC server FPS and Mobile to Star Citizen only. Save and pair. Sync uses the desktop selection. Demos remain shared.
 

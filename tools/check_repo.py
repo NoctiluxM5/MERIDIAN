@@ -3,9 +3,11 @@ from pathlib import Path, PurePosixPath
 import json
 import re
 import subprocess
+import sys
 import tempfile
 from editions import PRODUCTS, PERFORMANCE
 from package import ROOT, APP, APP_DIR, file_list, shipped_bytes, PIN, EXTRAS, LAUNCHERS, VERSION
+subprocess.run([sys.executable, str(ROOT/"tools/test_signing.py")], check=True)
 files=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().rstrip('\0').split('\0'))
 if not files or '' in files:
     raise SystemExit('Run in a checkout with tracked source files')

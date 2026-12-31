@@ -59,11 +59,11 @@ test('Stale settings and legacy switches cannot select a game or change the shar
  }
 });
 
-test('Performance | Windows permission wait, manual retry and private phone readings',async()=>{
+for(const login of [false,true])test('Performance | Windows permission and private phone readings · '+(login?'sign-in':'manual'),async()=>{
  const timers=[],children=[];
  let feed,menu,details,wire;
- const sensor={check:()=>false,delay:fn=>timers.push(fn),start(){
-  const child=Object.assign(new EventEmitter(),{stdout:new EventEmitter(),unref:noop,
+ const sensor={check:()=>false,delay:fn=>timers.push(fn),start(force,atLogin){
+  const child=Object.assign(new EventEmitter(),{stdout:new EventEmitter(),unref:noop,force,atLogin,
    restart:()=>assert.fail('Cannot restart an unconfirmed helper')});
   children.push(child);return child
  }};
@@ -81,13 +81,27 @@ test('Performance | Windows permission wait, manual retry and private phone read
  const mocks={electron,'node:fs':{mkdirSync:noop,existsSync:()=>false,appendFileSync:noop,readFileSync:()=>'{"desktop":false}'},
   './hardware.cjs':{HardwareSampler:class{constructor(cb){feed=cb}start(full){this.full=full}stop(){}}},
   './sensor-manager.cjs':{create:opts=>load('./sensor-manager.cjs').create({...opts,...sensor})}};
- const env=vm.createContext({__dirname:path.dirname(main),process:{argv:[],platform:'win32'},phone,
+ const env=vm.createContext({__dirname:path.dirname(main),process:{argv:login?['--meridian-login']:[],platform:'win32'},phone,
   require:key=>mocks[key]||load(key)});
  await vm.runInContext(read('src/main.cjs'),env);
  vm.runInContext('bridge=phone;sync()',env);
  const item=s=>menu.find(row=>row.label?.startsWith(s)),cpu=()=>item('CPU '),diag=()=>item('SensorBridge diagnostics');
  const sample=values=>feed({at:Date.now(),cpuSensorOk:!!values,zone:'internet',signature:'unsigned',
   errorCode:123,diagnostics:{path:'private'},...values});
+ if(login){
+  assert.equal(children.length,0);timers.shift()();
+  assert.equal(children[0].atLogin,true);
+  children[0].stdout.emit('data','SENSOR/1 trust internet unknown\n');children[0].emit('close',11);
+  while(timers.length)timers.shift()();
+  sample();assert.deepEqual(wire,{rateRevision:1,sensorState:'review'});
+  const start=cpu();assert.match(start.label,/Start SensorBridge/);start.click();start.click();
+  assert.equal(children.length,2);assert.equal(children[1].atLogin,false);assert.equal(children[1].force,false);
+  children[1].emit('close',10);sample();
+  assert.deepEqual(wire,{rateRevision:1,sensorState:'integrity'});assert.match(cpu().label,/file check failed/);
+  await diag().click();assert.match(details.detail,/No permission was requested/);
+  return
+ }
+ assert.equal(children[0].atLogin,false);
  children[0].stdout.emit('data','SENSOR/1 trust internet unsigned\nSENSOR/1 requesting\n');
  while(timers.length)timers.shift()();
  sample();

@@ -1,6 +1,17 @@
 name: MERIDIAN release preview
 
 on:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/release-preview.yml'
+      - 'app/tools/sensors/**'
+      - 'app/src/sensor-manager.cjs'
+      - 'launch/**'
+      - 'tools/*.py'
+      - 'tools/signing/**'
+      - 'tools/base-runtime.json'
+      - 'tools/test-portable.ps1'
   workflow_dispatch:
     inputs:
       version:
@@ -35,6 +46,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      build: ${{ steps.validate.outputs.build }}
       version: ${{ steps.validate.outputs.version }}
       flavor: ${{ steps.validate.outputs.flavor }}
     steps:
@@ -52,15 +64,20 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 - <<'PY'
           import os
-          from tools.windows_version import checked_version
+          from tools.windows_version import build_revision, checked_version
 
           version = checked_version()
-          if version != os.environ["EXPECTED"]:
+          revision = build_revision()
+          if os.environ["GITHUB_EVENT_NAME"] == "push" and not os.environ["EXPECTED"]:
+              if os.environ["GITHUB_REF"] != "refs/heads/dev" or not version.endswith("-dev"):
+                  raise SystemExit("Automatic checks require a development build on dev")
+          elif version != os.environ["EXPECTED"]:
               raise SystemExit("Input must match app and both lockfile versions")
           preview = version.endswith("-dev")
           if os.environ["GITHUB_REF_TYPE"] == "tag" and (preview or os.environ["GITHUB_REF_NAME"] != "v" + version):
               raise SystemExit("Tags must match a stable version")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("build=" + version + ("-" + revision if revision else ""), file=out)
               print("version=" + version, file=out)
               print("flavor=" + ("PREVIEW" if preview else "LIVE"), file=out)
           PY
@@ -85,9 +102,9 @@ jobs:
       BASE_VERSION: '1.4.2'
       BASE_SHA256: 'b6e42d7bd288be453987f1a3b39dcb978e65e936c6c941e04bc8b27e96a27097'
       VERSION: ${{ needs.preflight.outputs.version }}
-      LIVE: MERIDIAN-${{ needs.preflight.outputs.version }}-${{ needs.preflight.outputs.flavor }}-win-x64.zip
-      PERFORMANCE: MERIDIAN-Performance-${{ needs.preflight.outputs.version }}-${{ needs.preflight.outputs.flavor }}-win-x64.zip
-      SOURCE: MERIDIAN-${{ needs.preflight.outputs.version }}-Source.zip
+      LIVE: MERIDIAN-${{ needs.preflight.outputs.build }}-${{ needs.preflight.outputs.flavor }}-win-x64.zip
+      PERFORMANCE: MERIDIAN-Performance-${{ needs.preflight.outputs.build }}-${{ needs.preflight.outputs.flavor }}-win-x64.zip
+      SOURCE: MERIDIAN-${{ needs.preflight.outputs.build }}-Source.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -170,7 +187,20 @@ jobs:
           python tools/verify.py "$out/$PERFORMANCE" --edition performance
           python -m zipfile -e "$out/$PERFORMANCE" "$temp/Windows smoke"
           root="$temp/Windows smoke/${PERFORMANCE%.zip}"
-          node tools/test-performance.cjs "$(cygpath -aw "$root/runtime/resources/app")"
+          export MERIDIAN_TEST_APP="$(cygpath -aw "$root/runtime/resources/app")"
+          node tools/test-performance.cjs "$MERIDIAN_TEST_APP"
+          node --test tests/sensor-launch.cjs tests/sensor-recovery.cjs
+          python tools/test_sensor_bridge.py "$root/runtime/resources/app/tools/sensors/runtime/LibreHardwareMonitorLib.dll"
+
+      - name: Rebuild the three first-party signing inputs without submitting them
+        run: |
+          set -euo pipefail
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          python tools/prepare_signing.py "$temp/preview/$LIVE" "$temp/preview/$PERFORMANCE" --out "$temp/signing-rehearsal"
+
+      - name: Check PE identity and unsigned status on Windows
+        shell: pwsh
+        run: ./tools/signing/check-inputs.ps1 -Root (Join-Path $env:RUNNER_TEMP 'signing-rehearsal')
 
       - name: Check both Windows launchers, setup, live dashboards and Tools demos
         shell: pwsh
@@ -221,7 +251,7 @@ jobs:
           awk 'NR==1 {print "live_sha256=" $1} NR==2 {print "source_sha256=" $1} NR==3 {print "performance_sha256=" $1}' SHA256SUMS.txt >> "$GITHUB_OUTPUT"
 
       - name: Retain only verified archives and checksums
-        if: inputs.upload_preview
+        if: github.event_name != 'push' && inputs.upload_preview
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -236,7 +266,7 @@ jobs:
           retention-days: 3
 
       - name: Link the optional download
-        if: inputs.upload_preview
+        if: github.event_name != 'push' && inputs.upload_preview
         env:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |

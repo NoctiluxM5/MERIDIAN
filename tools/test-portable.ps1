@@ -26,12 +26,12 @@ if ((Test-Path -LiteralPath $settingsDir) -or (Test-Path -LiteralPath (Join-Path
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($launcher)
 $numeric = ($version -replace '-dev$', '') + '.0'
 if ($info.ProductVersion -ne $version -or $info.FileVersion -ne $numeric -or
-    $info.ProductName -ne $product -or $info.FileDescription -ne "$product $version" -or $info.IsPreRelease -ne $version.EndsWith('-dev')) {
+    $info.ProductName -ne 'MERIDIAN' -or $info.FileDescription -ne "$product $version" -or $info.IsPreRelease -ne $version.EndsWith('-dev')) {
     throw "Incorrect Win32 version resources ($($info.ProductVersion), $($info.FileVersion), $($info.IsPreRelease))"
 }
 Write-Host "Windows resources OK ($version, $numeric, prerelease=$($info.IsPreRelease))"
 $check = & (Join-Path $Root 'Tools\Check-Startup.cmd') --no-pause
-if ($LASTEXITCODE -ne 0 -or !($check -match '^OK  [1-9][0-9]* files') -or !($check -match '^Frame reader  OK')) { throw 'Check-Startup.cmd failed' }
+if ($LASTEXITCODE -ne 0 -or !($check -match '^OK  [1-9][0-9]* files') -or !($check -match '^SENSOR/1 integrity ok') -or !($check -match '^Frame reader  OK')) { throw 'Check-Startup.cmd failed' }
 Write-Host 'Tools/Check-Startup.cmd and frame reader compilation OK'
 
 function Get-PortableProcess {

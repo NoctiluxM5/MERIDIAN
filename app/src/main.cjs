@@ -13,9 +13,9 @@ const outputs=require('./displays.cjs').outputReader(screen,()=>{
  if(!firstRun&&desktop)send('control',{visible:localVisible(),steady});
  updateTray()
 });
-const {productName,version,edition}=require('../package.json');
+const {productName,version,edition,buildRevision}=require('../package.json');
 const performanceOnly=edition==='performance';
-const name=productName+' '+version,root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+const name=[productName,version,buildRevision].filter(Boolean).join(' '),root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
 app.setName(name);
 const appId=performanceOnly?'Meridian.Performance.Desktop':'Meridian.FlightInstruments.Desktop';
 app.setAppUserModelId(appId);
@@ -503,6 +503,7 @@ function sensorDetails(zh){
  const notes={
   consent:t('Check for a Windows permission prompt. While the request is open, MERIDIAN will wait without starting a second copy.','请查看 Windows 授权窗口。请求未结束时，仪表会继续等待，不会重复启动。'),
   marked:t('Check for a Windows prompt and verify the download source. The marker alone does not establish that Windows blocked the file.','请查看 Windows 提示，并核对下载来源。存在下载标记并不能确定文件遭到系统拦截。'),
+  review:t('Windows marked this file as downloaded. Sign-in startup paused before requesting permission. After verifying the source, choose Start SensorBridge in the tray to request Windows permission.','检测到网络下载标记，登录自启时已暂缓申请权限。请核对来源，确认可信后，从托盘选择「启动 SensorBridge」并查看 Windows 授权提示。'),
   launchTimeout:t('The startup script has not confirmed a launch. Check Windows Security and folder permissions.','启动脚本尚未确认启动请求，请检查 Windows 安全中心及目录权限。'),
   pending:t('Please wait for Windows to respond. There is no need to launch the helper again.','请等待 Windows 响应，无需重复启动助手。'),
   waiting:t('SensorBridge starts shortly after sign-in.','登录完成后，SensorBridge 会稍后启动。'),
@@ -510,6 +511,7 @@ function sensorDetails(zh){
   busy:t('Check for a pending Windows prompt or exit the previous copy from its tray, then check again. Other copies will not be stopped.','请检查是否有未处理的 Windows 提示，或从托盘退出旧版，再重新检测。仪表不会关闭其他副本。'),
   denied:t('The last request was cancelled. Retry from the tray when you want to use these sensors.','上一次请求已取消。需要使用传感器时，可从托盘重新申请。'),
   blocked:t('Check Windows Security or contact your system administrator. Keep system protections enabled.','请查看 Windows 安全中心或联系系统管理员，保留现有安全防护。'),
+  integrity:t('The sensor files or checksum list are incomplete or inconsistent. No permission was requested. Verify the download source and extract the full ZIP into a new folder.','传感器文件或校验清单缺失、损坏或不一致，未申请管理员权限。请核对下载来源，完整解压到新目录后再试。'),
   missing:t('Check the complete ZIP and extract it into a new writable folder.','请核对完整压缩包并解压到新的可写目录。')
  };
  const guidance=notes[sensorManager.state]||t('Check hardware and driver support, then run Tools/Check-Startup.cmd from this copy to verify the files.','请检查硬件与驱动支持情况，并使用当前目录的 Tools/Check-Startup.cmd 校验文件。');
@@ -533,7 +535,9 @@ function cpuMenu(zh,text){
  const retry=sensorManager.canRetry&&(!complete||!!reason);
  const status=reason||(complete?text.cpuConnected:
   lastSample.cpuTempC>0||lastSample.cpuPowerW>0?text.cpuPartial:(zh?'CPU · 暂无读数':'CPU · No readings'));
- const action=['busy','shared'].includes(sensorManager.state)?(zh?' · 重新检测…':' · Check again…'):
+ const action=sensorManager.state==='review'?(zh?' · 启动 SensorBridge…':' · Start SensorBridge…'):
+  sensorManager.state==='integrity'?(zh?' · 重新校验并启动…':' · Recheck and start…'):
+  ['busy','shared'].includes(sensorManager.state)?(zh?' · 重新检测…':' · Check again…'):
   sensorManager.diagnostics.owned?(zh?' · 重启 SensorBridge…':' · Restart SensorBridge…'):(zh?' · 重试…':' · Retry…');
  const items=[{label:retry?status+action:status,enabled:retry,click:()=>sensorManager.retry()}];
  if(!complete||reason)items.push({label:zh?'SensorBridge 诊断…':'SensorBridge diagnostics…',click:()=>sensorDetails(zh)});
@@ -943,7 +947,7 @@ else{
     // @flight
     if(playbackStates.has(s?.playback)){lastPlayback=s.playback;sendPlayback()}
     // @endflight
-    if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.2-dev '+s.diag);
+    if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log(name+' '+s.diag);
     if(s?.renderSize&&Array.isArray(s.renderSize)&&s.renderSize.length===4&&s.renderSize.every(v=>Number.isSafeInteger(v)&&v>0&&v<=65536)){
      const [w,h,x,y]=s.renderSize;
      log('desktop / output '+(target?physical(target).join('x'):'window')+' / logical '+w+'x'+h+' / render '+x+'x'+y)

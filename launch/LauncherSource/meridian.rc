@@ -17,7 +17,7 @@ BEGIN
    VALUE "FileVersion", "@NUMERIC@"
    VALUE "InternalName", "MERIDIAN"
    VALUE "OriginalFilename", "MERIDIAN.exe"
-   VALUE "ProductName", "@NAME@"
+   VALUE "ProductName", "MERIDIAN"
    VALUE "ProductVersion", "@PRODUCT@"
   END
  END

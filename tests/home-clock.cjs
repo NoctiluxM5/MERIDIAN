@@ -87,7 +87,7 @@ test('CPU sensor status survives the native 3:2 shelf and the responsive shelf e
 });
 test('SensorBridge | desktop and phone show one launch diagnostic, cleared on recovery',()=>{
  const labels={consent:'CHECK UAC',marked:'CHECK FILE',starting:'STARTING',nodata:'NO DATA',
-  blocked:'BLOCKED',launchTimeout:'CHECK OS'};
+  blocked:'BLOCKED',launchTimeout:'CHECK OS',integrity:'CHECK ZIP',review:'CHECK TRAY'};
  const badges=[...Object.values(labels),'PARTIAL'];
  const full={cpuPowerW:119,cpuTempC:63};
  for(const mobile of [null,[844,390],[390,844]]){

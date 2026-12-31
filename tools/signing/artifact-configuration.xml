@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Proposed policy only. No provider connection or upload is configured. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="meridian/MERIDIAN.exe" product-name="MERIDIAN" product-version="${version}" original-filename="MERIDIAN.exe">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="performance/MERIDIAN.exe" product-name="MERIDIAN" product-version="${version}" original-filename="MERIDIAN.exe">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="shared/SensorBridge.exe" product-name="MERIDIAN" product-version="${version}" original-filename="SensorBridge.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

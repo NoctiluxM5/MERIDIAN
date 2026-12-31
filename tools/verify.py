@@ -5,19 +5,21 @@ import hashlib
 import json
 import re
 from windows_version import verify_launcher
+from sensor_bridge import build_sensor_bridge, verify_sensor_bridge
 from zipfile import ZipFile
 from editions import DEFAULT, PERFORMANCE, PRODUCTS
 from package import (APP_DIR, SENSOR_LICENSE_DIR, file_list, VERSION, EXTRAS, label,
+                     BRIDGE, BRIDGE_SOURCE, SENSOR_LIB, build_launcher,
                      launchers, runtime, shipped_bytes)
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def verify(archive, edition=DEFAULT):
+def verify(archive, edition=DEFAULT, *, rebuild=False):
     pinned=runtime(edition)
     perf=edition == PERFORMANCE
-    expected=set(pinned)|{name for name,_ in file_list(edition)}|{'MERIDIAN.exe','INTEGRITY-SHA256.txt'}
+    expected=set(pinned)|{name for name,_ in file_list(edition)}|{BRIDGE,'MERIDIAN.exe','INTEGRITY-SHA256.txt'}
     with ZipFile(archive) as z:
         paths=z.namelist()
         require(len(paths)==len(set(k.lower() for k in paths)), 'Duplicate entries')
@@ -47,6 +49,12 @@ def verify(archive, edition=DEFAULT):
             require(read(name)==b,'Does not match source: '+name)
         require(read('runtime/MERIDIAN.exe')[:2]==b'MZ','Missing Windows runtime')
         verify_launcher(read('MERIDIAN.exe'), VERSION, PRODUCTS[edition])
+        verify_sensor_bridge(read(BRIDGE),VERSION)
+        if rebuild:
+            require(read(BRIDGE)==build_sensor_bridge(BRIDGE_SOURCE,read(SENSOR_LIB),VERSION),
+                    'SensorBridge differs from this source build')
+            require(read('MERIDIAN.exe')==build_launcher(edition),
+                    'Launcher differs from this source build')
         for name in launchers(edition):
             cmd=read('Tools/'+name)
             require(b'\r\n' in cmd and b'%~dp0..' in cmd, f'Bad Tools launcher {name}')
@@ -85,13 +93,17 @@ def verify(archive, edition=DEFAULT):
                 require(base+script in names,f'Missing script {script}')
             require(('v5/feed.js' in html)==(entry in ('demo','setup')),'Mixed entry points')
         print(f'OK {len(names)} files, {len(pinned)+len(EXTRAS)} pinned dependencies, version {app["version"]}')
+        if rebuild:
+            # Return verified bytes directly, without reopening either archive.
+            return read('MERIDIAN.exe'),read(BRIDGE)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('zip',type=Path)
     p.add_argument('--edition',choices=PRODUCTS,help='Require this product instead of detecting it')
+    p.add_argument('--rebuild',action='store_true',help='Recompile and byte-compare both first-party EXEs using the same toolchain')
     args=p.parse_args()
     with ZipFile(args.zip) as z:
         root=z.namelist()[0].split('/')[0] if z.namelist() else ''
     selected=args.edition or (PERFORMANCE if root==label(PERFORMANCE) else DEFAULT)
-    verify(args.zip,selected)
+    verify(args.zip,selected,rebuild=args.rebuild)

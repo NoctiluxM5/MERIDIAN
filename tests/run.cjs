@@ -255,10 +255,11 @@ test('MERIDIAN LIVE metadata, window names and the dual peak master agree',()=>{
  assert.match(appInfo.version,/^\d+\.\d+\.\d+(-dev)?$/);assert.equal(appInfo.productName,'MERIDIAN');
  assert.equal(lock.version,appInfo.version);assert.equal(lock.name,appInfo.name);
  assert.equal(lock.packages[''].name,appInfo.name);assert.equal(lock.packages[''].version,appInfo.version);
- assert.ok(read('index.html').includes('<title>MERIDIAN '+appInfo.version+' LIVE</title>'));
- assert.ok(read('demo.html').includes('<title>MERIDIAN '+appInfo.version+' DEMO</title>'));
- assert.ok(read('settings.html').includes('MERIDIAN '+appInfo.version+' LIVE'));
- assert.ok(read('setup.html').includes('MERIDIAN '+appInfo.version));
+ const displayVersion=[appInfo.version,appInfo.buildRevision].filter(Boolean).join(' ');
+ assert.ok(read('index.html').includes('<title>MERIDIAN '+displayVersion+' LIVE</title>'));
+ assert.ok(read('demo.html').includes('<title>MERIDIAN '+displayVersion+' DEMO</title>'));
+ assert.ok(read('settings.html').includes('MERIDIAN '+displayVersion+' LIVE'));
+ assert.ok(read('setup.html').includes('MERIDIAN '+displayVersion));
  const vector=fs.readFileSync(path.join(app,'assets/mark.svg'),'utf8');
  const m=vm.runInNewContext(read('v5/meridian.js')+';Meridian',{Path2D:class{}});
  assert.equal(m.letters().map(x=>x.c).join(''),'MERIDIAN');

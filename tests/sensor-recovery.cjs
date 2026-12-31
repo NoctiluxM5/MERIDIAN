@@ -66,6 +66,16 @@ test('partial readings permit manual repair, full readings turn the action off',
  const {s,children}=setup();s.ensure();children[0].stdout.write('SENSOR/1 started\n');s.observe(true,100001,true);assert.equal(s.canRetry,true);
  s.observe(true,100002,false);assert.equal(s.canRetry,false)
 });
+test('R2 | damaged sensor package requires a new check before manual recovery',()=>{
+ const {s,children,tick,report}=setup();s.ensure();children[0].emit('close',10);
+ assert.equal(s.state,'integrity');assert.ok(s.canRetry);
+ assert.match(s.message('en'),/file check/);assert.match(s.message('zh-CN'),/校验/);
+ report(true);s.ensure();tick(60000);
+ assert.equal(s.state,'integrity');assert.equal(children.length,1);
+ report(false);s.retry();s.retry();assert.equal(children.length,2);
+ stage(children[1],'requesting','started');report(true);
+ assert.equal(s.state,'ready');assert.equal(s.canRetry,false)
+});
 
 function stage(proc,...lines){
  proc.stdout.write(lines.map(s=>'SENSOR/1 '+s+'\r\n').join(''))

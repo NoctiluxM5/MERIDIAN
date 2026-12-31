@@ -1,7 +1,8 @@
 # Ensure the read-only elevated sensor bridge is alive.
 # It writes tools\sensors\runtime\sensor-live.json once per second with CPU temp / package power / CPU fan RPM.
 # The bridge only reads sensors. It does not change fan curves, clocks, voltages or any firmware setting.
-param([int]$OwnerId = 0, [Guid]$ControlId = [Guid]::Empty, [switch]$Restart)
+param([int]$OwnerId = 0, [Guid]$ControlId = [Guid]::Empty,
+      [switch]$Restart, [switch]$CheckOnly, [switch]$AtLogin)
 $ErrorActionPreference = 'Stop'
 
 # The desktop app reads a small, fixed vocabulary. A closed pipe must never
@@ -40,9 +41,77 @@ function Get-BridgeZone {
     return 'unknown'
 }
 
+# Check portable files once per launch, never in the sampling loop. A checksum
+# catches damaged/mixed extractions. Publisher identity is a separate check.
+function Get-BridgeIntegrity {
+    if (![IO.File]::Exists($exe)) { return 3 }
+    $folder = $PSScriptRoot.Replace('\','/')
+    $prefix = 'runtime/resources/app/tools/sensors/'
+    if (!($folder + '/').EndsWith('/' + $prefix, [StringComparison]::OrdinalIgnoreCase)) {
+        # A source checkout has no distribution manifest.
+        if ($CheckOnly) { return 10 }
+        return 0
+    }
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try {
+        $root = $folder.Substring(0, $folder.Length + 1 - $prefix.Length)
+        $manifest = [IO.FileInfo]::new($root + 'INTEGRITY-SHA256.txt')
+        if (!$manifest.Exists -or $manifest.Length -gt 4194304 -or
+            ($manifest.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 10 }
+        $expected = @{}
+        foreach ($line in [IO.File]::ReadLines($manifest.FullName)) {
+            if ($line -notmatch '^([0-9a-f]{64})  (.+)$') { return 10 }
+            $key = $Matches[2]
+            if (!$key.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { continue }
+            $name = $key.Substring($prefix.Length)
+            if ($name -ne 'ensure-sensor-helper.ps1' -and $name -notlike 'runtime/*') { continue }
+            if ($expected.ContainsKey($name)) { return 10 }
+            $expected[$name] = $Matches[1]
+        }
+        foreach ($file in 'ensure-sensor-helper.ps1','runtime/SensorBridge.exe','runtime/LibreHardwareMonitorLib.dll') {
+            if (!$expected.ContainsKey($file)) { return 10 }
+        }
+        # Walk actual files. Never open a path supplied by the manifest.
+        $queue = [Collections.Queue]::new()
+        $queue.Enqueue([IO.FileInfo]::new($PSCommandPath))
+        $queue.Enqueue([IO.DirectoryInfo]::new($runtime))
+        while ($queue.Count) {
+            $item = $queue.Dequeue()
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return 10 }
+            if ($item -is [IO.DirectoryInfo]) {
+                foreach ($entry in $item.GetFileSystemInfos()) { $queue.Enqueue($entry) }
+                continue
+            }
+            $name = $item.FullName.Substring($folder.Length + 1).Replace('\','/')
+            if (!$expected.ContainsKey($name)) {
+                # Allow live reports, stop flags and logs, never extra code.
+                if ($name -match '\.(exe|dll|config|manifest|sys)$') { return 10 }
+                continue
+            }
+            $stream = $item.OpenRead()
+            try { $digest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','') }
+            finally { $stream.Dispose() }
+            if ($digest -ne $expected[$name]) { return 10 }
+            $expected.Remove($name)
+        }
+        if ($expected.Count) { return 10 }
+        return 0
+    } catch { return 10 }
+    finally { $hash.Dispose() }
+}
+
 trap {
     Send-BridgeStatus ('error ' + (Get-BridgeErrorCode $_.Exception))
     exit 1
+}
+$runtime = Join-Path $PSScriptRoot 'runtime'
+$exe = Join-Path $runtime 'SensorBridge.exe'
+$live = Join-Path $runtime 'sensor-live.json'
+if ($CheckOnly) {
+    $code = Get-BridgeIntegrity
+    if (!$code) { [Console]::Out.WriteLine('SENSOR/1 integrity ok') }
+    else { [Console]::Out.WriteLine('SENSOR/1 integrity failed') }
+    exit $code
 }
 Send-BridgeStatus 'preflight'
 if ($OwnerId) {
@@ -50,9 +119,6 @@ if ($OwnerId) {
     if (!$owner) { exit 6 }
     $null = $owner.Handle
 }
-$runtime = Join-Path $PSScriptRoot 'runtime'
-$exe = Join-Path $runtime 'SensorBridge.exe'
-$live = Join-Path $runtime 'sensor-live.json'
 
 function Test-FreshSensor([int]$maxAgeSeconds) {
     if (-not (Test-Path -LiteralPath $live)) { return $false }
@@ -97,14 +163,20 @@ try {
         exit 8
     }
 
-    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        if (!$OwnerId) { Write-Host 'SensorBridge.exe is missing. Re-extract the portable ZIP.' }
-        exit 3
+    $code = Get-BridgeIntegrity
+    if ($code) {
+        if (!$OwnerId) { Write-Host 'SensorBridge files are missing or inconsistent. Verify the download and extract to a new folder.' }
+        exit $code
     }
 
-    if ($OwnerId) {
+    if ($OwnerId -or $AtLogin) {
         $zone = Get-BridgeZone
         Send-BridgeStatus ('trust ' + $zone + ' unknown')
+        # A downloaded helper may need visible Windows interaction. End the
+        # background request and release the lock until the user starts it.
+        if ($AtLogin -and $zone -eq 'internet') { exit 11 }
+    }
+    if ($OwnerId) {
         # Certificate revocation checks can take much longer than a UAC prompt.
         # Publish a later update from a private runspace. Never wait for the
         # lookup on the launch path or synchronously dispose a running pipeline.

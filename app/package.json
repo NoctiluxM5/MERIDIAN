@@ -2,6 +2,7 @@
   "name": "meridian-flight-instruments",
   "productName": "MERIDIAN",
   "version": "1.6.2-dev",
+  "buildRevision": "R2",
   "private": true,
   "license": "Apache-2.0",
   "description": "MERIDIAN · Flight and performance dashboards",

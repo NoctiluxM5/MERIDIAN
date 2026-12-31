@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Diagnostics;
@@ -132,7 +133,23 @@ class SensorBridge
         }
     }
 
-    static void Main(string[] args)
+    // Keep the packaging probe outside Run so it never acquires the mutex,
+    // opens hardware, requests elevation or touches a sensor report.
+    static int Main(string[] args)
+    {
+        if (Array.IndexOf(args, "--self-test") >= 0)
+        {
+            if (args.Length != 1 || !Environment.Is64BitProcess || Num(12.5) != "12.5") return 2;
+            var title = typeof(SensorBridge).Assembly.GetCustomAttribute<AssemblyTitleAttribute>();
+            if (title == null) return 3;
+            Console.WriteLine(title.Title + " OK");
+            return 0;
+        }
+        Run(args);
+        return 0;
+    }
+
+    static void Run(string[] args)
     {
         bool once = false;
         bool dump = false;

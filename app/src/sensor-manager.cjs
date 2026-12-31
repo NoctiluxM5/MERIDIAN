@@ -12,12 +12,13 @@ function fresh(since){
  try{return usable(JSON.parse(fs.readFileSync(path.join(runtime,'sensor-live.json'),'utf8')),Date.now(),since)}
  catch{return false}
 }
-function launch(force){
+function launch(force,atLogin){
  const exe=path.join(process.env.SystemRoot||'C:\\Windows','System32/WindowsPowerShell/v1.0/powershell.exe');
  const key=require('node:crypto').randomUUID();
  // Keep the supervising console out of the way. Windows owns the permission prompt.
  const child=spawn(exe,['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',
-  path.join(folder,'ensure-sensor-helper.ps1'),'-OwnerId',String(process.pid),'-ControlId',key,...(force?['-Restart']:[])],
+  path.join(folder,'ensure-sensor-helper.ps1'),'-OwnerId',String(process.pid),'-ControlId',key,
+  ...(force?['-Restart']:[]),...(atLogin?['-AtLogin']:[])],
   {cwd:folder,windowsHide:true,stdio:['ignore','pipe','ignore']});
  const request=path.join(runtime,'restart-'+key+'.flag');
  child.restart=()=>fs.writeFileSync(request,'restart',{flag:'wx'});
@@ -70,7 +71,7 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
   },n===1?1600:3800)
  }
  function observe(ok,stamp=now(),incomplete=false){
-  if(restarting)return;
+  if(restarting||state==='integrity')return;
   if(ok&&stamp>=since){
    const changedPartial=partial!==incomplete;
    partial=incomplete;
@@ -79,7 +80,7 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
   }else if(!checking&&['ready','shared'].includes(state))recover(generation)
  }
  function ensure(){
-  if(checking||restarting)return;
+  if(checking||restarting||state==='integrity')return;
   if(check(since)){ready();return}
   if(['ready','shared'].includes(state)){recover(generation);return}
   if(child||state)return;
@@ -95,7 +96,7 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
   }
   begin(false)
  }
- function begin(force){
+ function begin(force,atLogin=login&&!force){
   const id=++generation;
   checking=restarting=partial=received=false;
   phase='launch';zone=signature='unknown';errorCode=null;began=now();since=force?began:0;
@@ -135,7 +136,7 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
    else {set('pending');watch(16)}
   }
   try{
-   const proc=child=start(force);proc.unref();
+   const proc=child=start(force,atLogin);proc.unref();
    function finish(code){
     if(id!==generation)return;
     const requested=restarting;
@@ -150,8 +151,10 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
      },650);
      return
     }
-    if(code===8)set('busy');
+    if(code===10)set('integrity');
+    else if(code===8)set('busy');
     else if(check(since))ready();
+    else if(code===11)set('review');
     else if([0,2,5].includes(code))recover(generation);
     else set(({3:'missing',4:'denied',9:'blocked'})[code]||'failed')
    }
@@ -170,8 +173,9 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
  function retry(){
   if(!canRetry()||!needed())return;
   if(!child){
-   if(!partial&&check(since)){ready();return}
-   begin(true);return
+   if(state!=='integrity'&&!partial&&check(since)){ready();return}
+   // Explicitly start a deferred helper. No restart flag and no saved consent.
+   begin(state!=='review',false);return
   }
   const id=generation;
   try{child.restart()}catch{set('failed');return}
@@ -192,10 +196,12 @@ exports.create=({log,changed,check=fresh,start=launch,delay=setTimeout,now=Date.
    pending:['CPU · Starting SensorBridge…','CPU · 正在启动 SensorBridge…'],
    consent:['CPU · Check the Windows permission prompt','CPU · 请查看 Windows 授权提示'],
    marked:['CPU · Check Windows prompt and file source','CPU · 请检查 Windows 提示及文件来源'],
+   review:['CPU · Verify file origin','CPU · 请核对文件来源'],
    launchTimeout:['CPU · No launcher response','CPU · 启动脚本未响应'],
    starting:['CPU · Waiting for the first reading','CPU · 等待首份传感器读数'],
    nodata:['CPU · Helper running, no valid readings','CPU · 助手已启动，暂无有效读数'],
    blocked:['CPU · Windows policy blocked the helper','CPU · 系统策略阻止了助手启动'],
+   integrity:['CPU · Sensor file check failed','CPU · 传感器文件校验失败'],
    denied:['CPU · Permission declined','CPU · 未授权'],
    missing:['CPU · Extract the full package again','CPU · 助手缺失，请重新完整解压'],
    failed:['CPU · Check helper and folder permissions','CPU · 请检查助手和目录权限'],

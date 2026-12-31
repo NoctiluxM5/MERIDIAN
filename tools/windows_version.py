@@ -32,6 +32,15 @@ def checked_version():
     return version
 
 
+def build_revision():
+    """Revision identifies a preview without changing npm or PE ProductVersion."""
+    meta = json.loads((ROOT/'app/package.json').read_text(encoding='utf8'))
+    rev = meta.get('buildRevision', '')
+    if rev and (not meta['version'].endswith('-dev') or not re.fullmatch(r'R[1-9][0-9]{0,2}', rev)):
+        raise ValueError('Only development builds accept a preview revision (R1 to R999)')
+    return rev
+
+
 def render(version, product='MERIDIAN'):
     parts = version_parts(version)
     numeric = '.'.join(map(str, parts))
@@ -58,7 +67,7 @@ def verify_launcher(data, version, product='MERIDIAN'):
     if pos < 0 or (data[pos+28] & 2) != (2 if version.endswith('-dev') else 0):
         raise ValueError('File/product version or prerelease flag mismatch')
     numeric = f'{major}.{minor}.{patch}.{revision}'
-    for token in ('--meridian-launcher', product, product+' '+version, numeric, version):
+    for token in ('--meridian-launcher', 'MERIDIAN', product+' '+version, numeric, version):
         if (token+'\0').encode('utf-16le') not in data:
             raise ValueError('Missing launcher metadata: '+token)
     if f'<description>{product}</description>'.encode() not in data:

@@ -8,16 +8,25 @@ import hashlib
 import json
 import re
 import tempfile
-from windows_version import checked_version, compile_launcher
+from windows_version import build_revision, checked_version, compile_launcher
+from sensor_bridge import build_sensor_bridge
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'app'
 VERSION = checked_version()
-LABEL = 'MERIDIAN-' + VERSION + ('-PREVIEW-win-x64' if VERSION.endswith('-dev') else '-LIVE-win-x64')
+REVISION = build_revision()
+DISPLAY_VERSION = (VERSION + ' ' + REVISION).strip()
+LABEL = 'MERIDIAN-' + DISPLAY_VERSION.replace(' ', '-') + ('-PREVIEW-win-x64' if VERSION.endswith('-dev') else '-LIVE-win-x64')
 APP_DIR = 'runtime/resources/app/'
+SENSOR_DIR = APP_DIR + 'tools/sensors/runtime/'
+BRIDGE = SENSOR_DIR + 'SensorBridge.exe'
+SENSOR_LIB = SENSOR_DIR + 'LibreHardwareMonitorLib.dll'
+BRIDGE_SOURCE = APP / 'tools/sensors/SensorBridge.cs'
 PIN = json.loads((ROOT/'tools/base-runtime.json').read_text(encoding='utf8'))
+if BRIDGE in PIN or SENSOR_LIB not in PIN:
+    raise ValueError('Pin the sensor library only. SensorBridge.exe must be compiled from source.')
 EXTRAS = json.loads((ROOT/'tools/mobile-runtime.json').read_text(encoding='utf8'))
 ADDED = {'node_modules/ws':'8.23.4', 'node_modules/qrcode-terminal':'0.12.0'}
 LAUNCHERS = (
@@ -47,7 +56,9 @@ LAUNCHERS = (
     'Start-Random-Boarding.cmd',
     'Start-SensorBridge.cmd',
 )
-DOCS = {'docs/START-HERE.en.md':'START-HERE.en.md','docs/INSTRUMENTS.en.md':'FEATURE-GUIDE.en.md',
+DOCS = {'third_party/starcitizen-sdk/LICENSE':'licenses/starcitizen-sdk/LICENSE',
+        'third_party/starcitizen-sdk/NOTICE':'licenses/starcitizen-sdk/NOTICE',
+        'docs/START-HERE.en.md':'START-HERE.en.md','docs/INSTRUMENTS.en.md':'FEATURE-GUIDE.en.md',
         'docs/START-HERE.html':'START-HERE.html','docs/START-HERE.md':'START-HERE.md', 'docs/INSTRUMENTS.md':'FEATURE-GUIDE.md',
         'CHANGELOG.md':'CHANGELOG.md','SECURITY.md':'SECURITY.md', 'THIRD_PARTY.md':'THIRD_PARTY.md',
         'LICENSE':'LICENSE', 'NOTICE':'NOTICE', 'TRADEMARK.md':'TRADEMARK.md'}
@@ -71,7 +82,7 @@ def portable_package(data):
 def portable_guide(data):
     """Keep the illustrated guides, with paths relative to the extracted ZIP."""
     text = data.decode('utf8').replace('MERIDIAN-1.5.0-LIVE-win-x64', LABEL)
-    text = text.replace('1.5.0 LIVE', VERSION + (' PREVIEW' if VERSION.endswith('-dev') else ' LIVE'))
+    text = text.replace('1.5.0 LIVE', DISPLAY_VERSION + (' PREVIEW' if VERSION.endswith('-dev') else ' LIVE'))
     text = re.sub(r'(?<!/)(?:Start-|Check-|Configure-)[A-Za-z0-9.-]+\.cmd',
                   lambda m: 'Tools/' + m.group(), text)
     zh = ('双击根目录的 MERIDIAN.exe 打开设置，首次启动时选择显示方式。保留同级的 runtime 和 Tools 文件夹。'
@@ -132,7 +143,7 @@ def shipped_bytes(name,path,edition=DEFAULT):
     elif not name.startswith(APP_DIR+'node_modules/') and path.suffix in ('.css','.md','.js','.cjs','.html','.json','.proto','.txt','.ps1','.cs'):
         data=data.replace(b'\r\n',b'\n')
     if edition == PERFORMANCE:
-        data=performance_file(name.removeprefix(APP_DIR),data,VERSION)
+        data=performance_file(name.removeprefix(APP_DIR),data,DISPLAY_VERSION if name == 'START-HERE.md' else VERSION)
     elif name.startswith(('START-HERE', 'FEATURE-GUIDE')):
         data=portable_guide(data)
     return data
@@ -168,6 +179,12 @@ def assemble(base, dest, preview=False, edition=DEFAULT):
                 continue
             if name and old['packages'].get(name,{}).get('version')!=record.get('version'):
                 raise ValueError(f'Runtime dependencies changed, refresh the runtime first: {name}')
+        # Never read the helper from the base ZIP or local runtime. Only the
+        # pinned library is used as a compiler reference. Both products use it.
+        library=original.read(prefix+SENSOR_LIB)
+        if digest(library)!=PIN[SENSOR_LIB]:
+            raise ValueError('Base sensor library mismatch before compilation')
+        bridge=build_sensor_bridge(BRIDGE_SOURCE,library,VERSION)
         bootstrap=build_launcher(edition)
         with ZipFile(dest,'x',compression=ZIP_DEFLATED,compresslevel=6) as z:
             def add(name,data):
@@ -179,6 +196,7 @@ def assemble(base, dest, preview=False, edition=DEFAULT):
                 z.writestr(entry,data,compress_type=ZIP_DEFLATED,compresslevel=6)
                 checks[name.lower()]=f'{digest(data)}  {name}\n'
             add('MERIDIAN.exe',bootstrap)
+            add(BRIDGE,bridge)
             for name,expected in sorted(runtime(edition).items()):
                 if not name.startswith('runtime/'):
                     raise ValueError('Invalid runtime pin')

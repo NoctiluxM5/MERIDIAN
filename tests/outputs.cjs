@@ -448,3 +448,39 @@ test('Windows tray | pending download shows diagnostics without a bogus restart 
  assert.match(u.item('CPU sensor').label,/Connected/);assert.equal(u.item('SensorBridge diagnostics'),undefined);
  assert.equal(procs.length,1)
 });
+
+for(const n of ['Start-Full-Demo','Start-System-Demo','Start-Demo','Start-Fleet-Demo','Start-Horizon-Demo',
+ 'Start-Random-Boarding','Start-1.1-Demo','Start-Demo-Screen','Start-Horizon-Screen','Start-Random-Boarding-Screen']){
+ test('Offline desktop shortcut | '+n+' ignores saved phone output',async t=>{
+  const saved={launcherSetup:1,desktop:false,mobile:true,fullMode:'system',target:'window'};
+  const u=await fixture(t,n,performance,{saved,trust:'online',sensors:{start(){assert.fail('unexpected sensor request')}}});
+  assert.equal(u.host(),undefined);
+  assert.equal(u.data().total,0);
+  assert.deepEqual(u.windows().map(w=>w.file),['demo.html']);
+  const profile=path.join(u.home,'MERIDIAN Flight Instruments','display.json');
+  assert.deepEqual(JSON.parse(fs.readFileSync(profile)),saved)
+ })
+}
+
+test('Windows tray | sign-in review stays actionable until the user starts the helper',async t=>{
+ const timers=[],procs=[];
+ const sensors={check:()=>false,delay(fn){timers.push(fn);return {}},start(force,atLogin){
+  const child=Object.assign(new EventEmitter(),{stdout:new (require('node:stream').PassThrough)(),unref(){},force,atLogin});
+  procs.push(child);return child
+ }};
+ const u=await fixture(t,login,performance,{saved:configured,sensors});
+ u.sample({at:Date.now(),cpuSensorOk:false});
+ assert.equal(procs.length,0);
+ timers.shift()();
+ assert.equal(procs[0].atLogin,true);assert.equal(procs[0].force,false);
+ procs[0].stdout.write('SENSOR/1 trust internet unknown\n');procs[0].emit('close',11);
+ while(timers.length)timers.shift()();
+ u.sample({at:Date.now(),cpuSensorOk:false});
+ const item=u.item('CPU · Verify file origin');
+ assert.match(item.label,/Start SensorBridge/);assert.ok(item.enabled);
+ assert.equal(procs.length,1);item.click();item.click();
+ assert.equal(procs.length,2);assert.equal(procs[1].atLogin,false);assert.equal(procs[1].force,false);
+ procs[1].stdout.write('SENSOR/1 requesting\n');procs[1].emit('close',4);
+ while(timers.length)timers.shift()();
+ assert.ok(u.item('CPU · Permission declined').enabled);assert.equal(procs.length,2)
+});

@@ -1,6 +1,11 @@
 # MERIDIAN 更新记录 · Changelog
 
-## 1.6.2-dev PREVIEW · Windows x64
+## 1.6.2-dev R2 PREVIEW · Windows x64
+
+- 两版均从源码编译 SensorBridge，申请权限前检查助手和依赖。登录自启遇到带网络下载标记的助手时，仪表提示 CHECK TRAY，核对来源后可从托盘启动。CHECK ZIP 表示传感器文件校验失败。桌面演示不再沿用手机输出设置。
+- Both editions build SensorBridge from source and check its files before requesting permission. At sign-in, CHECK TRAY lets you review an Internet-marked helper before starting it. CHECK ZIP indicates a failed sensor file check. Desktop demos stay on the desktop. These preview executables are unsigned.
+
+### Earlier 1.6.2-dev changes · 前期改动
 
 - 两版均修复了 SensorBridge 等待 Windows 授权时仍可触发无效重启的问题。桌面与手机会分别提示授权等待、其他实例占用或助手尚无数据。右键托盘图标，打开「SensorBridge 诊断…」查看文件来源、签名状态和可用的系统错误码。
 - Both editions now prevent duplicate SensorBridge requests while waiting for Windows. Desktop and mobile distinguish pending permission, another instance and a running helper with no readings. Open SensorBridge diagnostics from the tray to check file origin, signature status and any available Windows error code.

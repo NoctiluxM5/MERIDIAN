@@ -334,7 +334,7 @@ const sensorBadges=Object.freeze({
  pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',
  stale:'NO SIGNAL',missing:'HELPER MISSING',failed:'UNAVAILABLE',ready:'',shared:'',
  consent:'CHECK UAC',marked:'CHECK FILE',starting:'STARTING',nodata:'NO DATA',
- blocked:'BLOCKED',launchTimeout:'CHECK OS'
+ blocked:'BLOCKED',launchTimeout:'CHECK OS',integrity:'CHECK ZIP',review:'CHECK TRAY'
 });
 function present(s,time){
  const mem=read(s.mem,1),gUse=read(s.gpuMemoryUsedMB),gMax=read(s.gpuMemoryTotalMB);
