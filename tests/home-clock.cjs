@@ -5,8 +5,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=path.resolve(process.env.MERIDIAN_TEST_APP||path.join(__dirname,'../app'));
 const read=file=>fs.readFileSync(path.join(app,'src/renderer',file),'utf8');
+const {hardware}=require(path.join(app,'src/mobile-model.cjs'));
 
-function fixture(){
+function fixture(mobile){
  const text=[],tips=[],dots=[],arcs=[],digits=[],stack=[];
  const ctx=new Proxy({
   globalAlpha:1,
@@ -21,16 +22,27 @@ function fixture(){
  for(const [,file] of read('index.html').matchAll(/script src="(.*?)"/g)){
   if(file!=='v5/player.js')vm.runInContext(read(file),env,{filename:file})
  }
+ if(mobile){
+  const noop=()=>{};
+  Object.assign(env.window,{addEventListener:noop,screen:{}});
+  Object.assign(document,{addEventListener:noop,getElementById:()=>null});
+  Object.assign(env,{innerWidth:mobile[0],innerHeight:mobile[1],navigator:{},devicePixelRatio:1,
+   matchMedia:()=>({}),getComputedStyle:()=>({})});
+  vm.runInContext('c.style={}',env);
+  for(const file of ['screen-layout.js','v5/mobile-view.js'])vm.runInContext(read(file),env,{filename:file})
+ }
  const api=vm.runInContext(`
   const drawRoll=roll;
   roll=function(...args){if(args[5]===47)digitsSeen.push(args.slice(0,3));return drawRoll(...args)};
   ({SystemDisplay,signals,DisplayTheme,Meridian,form,ornament})`,env);
  const {SystemDisplay:display,signals}=api;
+ const phone=mobile&&vm.runInContext('MobileView',env);
  const clock={key:'clock',v:{model:{}},at:0};
  function paint(sec,p=0,width=960,height=640,status='failed',flight=false,readings={}){
   text.length=tips.length=dots.length=arcs.length=digits.length=0;
   signals.time=60*60*17+28*60+sec;
-  display.sample({...readings,sensorState:status,cpuLoadPct:22,gpuLoadPct:31,mem:.4});
+  const sample={...readings,sensorState:status,cpuLoadPct:22,gpuLoadPct:31,mem:.4};
+  display.sample(phone?hardware(sample):sample);
   const base=display.select(10000,'clock',false,false,0);
   const f=display.resolve(10000,base,{},false,'clock',null,false);
   if(flight){
@@ -38,7 +50,7 @@ function fixture(){
    api.ornament(clock,10);
   }else{
    if(p>0)Object.assign(f,{a:'stand',b:'game',p,u:p,dialSec:sec-60,sleep:true});
-   display.draw(f,width,height)
+   if(phone)phone.system(f);else display.draw(f,width,height)
   }
   assert.equal(stack.length,0);
   return {text,tips,dots,arcs,digits}
@@ -70,6 +82,28 @@ test('CPU sensor status survives the native 3:2 shelf and the responsive shelf e
   for(const [sensor,badge] of [['failed','UNAVAILABLE'],['missing','HELPER MISSING'],['ready','PARTIAL']]){
    const {text}=paint(7.33,0,w,h,sensor);
    assert.equal(text.filter(s=>s===badge).length,1,w+'×'+h+' '+badge)
+  }
+ }
+});
+test('SensorBridge | desktop and phone show one launch diagnostic, cleared on recovery',()=>{
+ const labels={consent:'CHECK UAC',marked:'CHECK FILE',starting:'STARTING',nodata:'NO DATA',
+  blocked:'BLOCKED',launchTimeout:'CHECK OS'};
+ const badges=[...Object.values(labels),'PARTIAL'];
+ const full={cpuPowerW:119,cpuTempC:63};
+ for(const mobile of [null,[844,390],[390,844]]){
+  const {paint,DisplayTheme,SystemDisplay}=fixture(mobile);
+  for(const theme of ['dark','light']){
+   DisplayTheme.set(theme);
+   const show=(state,readings,p=0)=>paint(7.33,p,960,640,state,false,readings).text.filter(t=>badges.includes(t));
+   for(const [state,label] of Object.entries(labels)){
+    assert.deepEqual(show(state,{}),[label]);
+    // A cached sample cannot mask the new diagnosis on the performance page.
+    assert.deepEqual(show(state,full,1),[label]);
+    assert.equal(SystemDisplay.select(10000,'flight',false,false,0),null)
+   }
+   assert.deepEqual(show('ready',{cpuTempC:63}),['PARTIAL']);
+   assert.deepEqual(show('ready',full),[]);
+   assert.deepEqual(show('constructor',{}),[])
   }
  }
 });

@@ -1,10 +1,10 @@
-# MERIDIAN 1.6.1-dev PREVIEW · Quick start
+# MERIDIAN 1.6.2-dev PREVIEW · Quick start
 
 **Independent displays** · Select Independent in settings, keep Phone or tablet enabled, then choose Desktop and Mobile separately. For example, set Desktop to Performance + SC server FPS and Mobile to Star Citizen only. Save and pair. Sync uses the desktop selection. Demos remain shared.
 
 **Windows x64 · Second monitor, phone or tablet**
 
-Quit the previous version from the Windows tray. Extract the whole `MERIDIAN-1.6.1-dev-PREVIEW-win-x64.zip` into a new local folder you can write to. Keep the folder structure intact. The runtime is included. Double-click `MERIDIAN.exe` in the top folder and keep `runtime` and `Tools` beside it. Double-click again to reopen settings. Closing settings keeps the dashboard running. Windows sign-in restores saved outputs silently. To pair again, enable the phone in settings and save.
+Quit the previous version from the Windows tray. Extract the whole `MERIDIAN-1.6.2-dev-PREVIEW-win-x64.zip` into a new local folder you can write to. Keep the folder structure intact. The runtime is included. Double-click `MERIDIAN.exe` in the top folder and keep `runtime` and `Tools` beside it. Double-click again to reopen settings. Closing settings keeps the dashboard running. Windows sign-in restores saved outputs silently. To pair again, enable the phone in settings and save.
 
 ## See the instruments first
 
@@ -48,7 +48,7 @@ Both start in **Dark**. On Windows, right-click the tray icon and open **Desktop
 | Nothing opens | Run `Tools/Check-Startup.cmd` from the extracted folder. It lists Windows permissions and checks file hashes without editing settings. Keep the output private. If the files match, extract the original ZIP into another writable local folder outside the restricted parent. |
 | Clock in the pilot's seat | Check the tray status, game telemetry and passphrase, then choose **Reconnect**. A temporary gap shows LINK HOLD. After about 2.5 seconds the display returns to standby. |
 | Desktop output pauses | After repeated renderer exits the tray remains available. Check the local log and enable **Desktop display** again. |
-| Missing CPU temperature or power | These sensors are optional. Check the tray first. If needed, start `Tools/Start-SensorBridge.cmd` from this build and review the Windows prompt. Support depends on hardware and drivers. |
+| Missing CPU temperature or power | Open SensorBridge diagnostics from the tray. For CHECK UAC, look for a Windows prompt. For CHECK FILE, also verify the download source. A download marker alone does not prove Windows blocked the file. Wait for the pending request. For IN USE, check for an open prompt or exit the previous copy from its tray, then select Check again. For NO DATA, check hardware and drivers. Keep Windows protections enabled. |
 | Browser cannot connect | Check the network adapter, guest or client isolation and private firewall rules. Request a fresh pairing code on the PC. |
 
 For more detail see `FEATURE-GUIDE.en.md` in the portable folder or `docs/INSTRUMENTS.en.md` in the source. To roll back, quit from the tray and launch the previous copy from its own folder.

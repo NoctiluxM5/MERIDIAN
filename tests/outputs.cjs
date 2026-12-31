@@ -55,7 +55,7 @@ async function fixture(t,name,clock=performance,{saved,single,trust,sensors}={})
    get saved(){return {address:'127.0.0.1',adapter:trust==='offline'?'Offline':'Loopback',until:Date.now()+60000,
      get port(){return trust==='moved'?1:port}}}
   }};
-  if(id==='./hardware.cjs')return {HardwareSampler:class{constructor(cb){sampler=cb}start(){sampling=true}stop(){sampling=false}}};
+  if(id==='./hardware.cjs')return {HardwareSampler:class{constructor(cb){sampler=cb}start(full){this.full=full;sampling=true}stop(){this.full=false;sampling=false}}};
   if(id==='./telemetry/live-service.cjs')return {LiveService:class{
     constructor(x){callbacks=x;assert.equal(x.address,'127.0.0.1:2942')}
     start(){total++;running++;assert.equal(running,1)}
@@ -342,16 +342,17 @@ test('reject malformed settings',()=>{
 test('Windows tray restarts an owned silent bridge, ignores double clicks and returns to connected',async t=>{
  const timers=[],procs=[];
  const sensors={check:()=>false,delay(fn){timers.push(fn);return {}},start(){
-  const child=Object.assign(new EventEmitter(),{unref(){},requests:0,restart(){this.requests++}});
+  const child=Object.assign(new EventEmitter(),{stdout:new (require('node:stream').PassThrough)(),unref(){},requests:0,restart(){this.requests++}});
   procs.push(child);return child
  }};
  const u=await fixture(t,'Start-Live',performance,{sensors});
  u.sample({at:Date.now(),cpuSensorOk:true,cpuPowerW:null,cpuTempC:null});
+ procs[0].stdout.write('SENSOR/1 started\n');
  while(timers.length)timers.shift()();
- const item=u.item('CPU · No valid readings');assert.equal(item.enabled,true);
+ const item=u.item('CPU · Helper running, no valid readings');assert.equal(item.enabled,true);
  item.click();item.click();assert.equal(procs[0].requests,1);
  assert.equal(u.item('CPU · Restarting').enabled,false);
- procs[0].emit('exit',7);while(timers.length)timers.shift()();
+ procs[0].emit('close',7);while(timers.length)timers.shift()();
  assert.equal(procs.length,2);
  u.sample({at:Date.now(),cpuSensorOk:true,cpuPowerW:65,cpuTempC:41});
  assert.match(u.item('CPU sensor').label,/Connected/);
@@ -427,4 +428,23 @@ for(const [source,native] of [
  u.status('connected');u.feed(live(125,22));u.sample(raw);
  const next=values(out,'hardware').at(-1);
  assert.deepEqual([next.gameFps,next.serverFps,next.serverLow],[native.gameFps??125,22,false])
+});
+
+test('Windows tray | pending download shows diagnostics without a bogus restart action',async t=>{
+ const timers=[],procs=[];
+ const sensors={check:()=>false,delay(fn){timers.push(fn);return {}},start(){
+  const child=Object.assign(new EventEmitter(),{stdout:new (require('node:stream').PassThrough)(),unref(){},restart(){assert.fail('unconfirmed helper')}});
+  procs.push(child);return child
+ }};
+ const u=await fixture(t,'Start-Live',performance,{sensors});
+ u.sample({at:Date.now(),cpuSensorOk:false});
+ const p=procs[0];p.stdout.write('SENSOR/1 trust internet unsigned\nSENSOR/1 requesting\n');
+ while(timers.length)timers.shift()();
+ const item=u.item('CPU · Check Windows prompt');assert.equal(item.enabled,false);
+ assert.doesNotMatch(item.label,/Restart/);assert.ok(u.item('SensorBridge diagnostics'));
+ p.stdout.write('SENSOR/1 started\n');
+ u.sample({at:Date.now(),cpuSensorOk:true,cpuTempC:52,cpuPowerW:39});
+ while(timers.length)timers.shift()();
+ assert.match(u.item('CPU sensor').label,/Connected/);assert.equal(u.item('SensorBridge diagnostics'),undefined);
+ assert.equal(procs.length,1)
 });

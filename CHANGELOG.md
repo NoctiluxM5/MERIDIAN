@@ -1,5 +1,22 @@
 # MERIDIAN 更新记录 · Changelog
 
+## 1.6.2-dev PREVIEW · Windows x64
+
+- 两版均修复了 SensorBridge 等待 Windows 授权时仍可触发无效重启的问题。桌面与手机会分别提示授权等待、其他实例占用或助手尚无数据。右键托盘图标，打开「SensorBridge 诊断…」查看文件来源、签名状态和可用的系统错误码。
+- Both editions now prevent duplicate SensorBridge requests while waiting for Windows. Desktop and mobile distinguish pending permission, another instance and a running helper with no readings. Open SensorBridge diagnostics from the tray to check file origin, signature status and any available Windows error code.
+
+## [1.6.1 LIVE · Windows x64](https://github.com/NoctiluxM5/MERIDIAN/releases/tag/v1.6.1)
+
+- **独立显示**　完整版可以让桌面常驻性能监控和服务器 FPS，手机或平板同时显示飞行仪表。切回同步显示时，两端跟随桌面选择。
+- **量子目的地预报**　目标能唯一匹配地面站、服务器时间和 ETA 有效时，站名上方会显示量子结束时的当地时间和光照预报。新增 1,167 个地面站的名称与标识匹配表。顶栏仅在确认当前位置和时间后显示当地时间，取消 REF 参考时钟与参考时间弹页。
+- **飞行仪表**　改善切屏和移动端重连后的量子进度恢复。进近时保留加力余量，优化低空校准与起降仪表的切换。修复 PULL UP 箭头停止闪动、NAV 转 SCM 动画偶发缺失及步行时低服务器帧率提示被遮挡的问题。
+- **两个版本**　新增节能、均衡、高清、原生四档桌面渲染，默认均衡。改善高刷新率和混合缩放副屏的显示。修复拖动窗口时标题栏闪烁，增强登录后 CPU 温度和功耗采集的自动恢复。
+
+- **Independent displays** in the full edition let you keep PC stats and server FPS on the desktop while a phone or tablet shows flight instruments. Switch back to Sync to mirror the desktop selection.
+- **Destination forecast** shows local time and daylight at quantum exit when a surface target, server time and live ETA are available. Added name and ID matching for 1,167 surface sites. Local time appears only with a confirmed site and reliable time. Removed the REF clock and reference-time panel.
+- **Flight instruments** recover quantum progress across display changes and mobile reconnects when the same journey can be identified. Boost stays visible on approach. Improved low-altitude calibration transitions, continuous PULL UP arrows, NAV to SCM cues and low server FPS warnings on foot.
+- **Both editions** offer Eco, Balanced (default), High and Native desktop rendering. Improved frame pacing and mixed-DPI placement, fixed title bar flicker during dragging and improved recovery of CPU temperature and power readings after sign-in.
+
 ## 1.6.0 LIVE · Windows x64
 
 - 完整版包含《星际公民》飞行仪表和本机性能监控。MERIDIAN Performance 专注本机性能。两版分别保存桌面、手机和开机自启动设置。

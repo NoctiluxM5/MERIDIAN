@@ -1,7 +1,7 @@
 'use strict';
 // Run against the generated Performance tree, never against the full checkout.
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {once}=require('node:events');
+const {EventEmitter,once}=require('node:events');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(process.argv[2]),main=path.join(root,'src/main.cjs');
 const load=require('node:module').createRequire(main);
@@ -57,6 +57,53 @@ test('Stale settings and legacy switches cannot select a game or change the shar
   assert.equal(await run("panelRequest(event,'telemetry')"),'denied');
   for(const k of ['auto','sc','pin'])assert.equal(await run("panelRequest(event,'save',{mode:'"+k+"'})"),'invalid')
  }
+});
+
+test('Performance | Windows permission wait, manual retry and private phone readings',async()=>{
+ const timers=[],children=[];
+ let feed,menu,details,wire;
+ const sensor={check:()=>false,delay:fn=>timers.push(fn),start(){
+  const child=Object.assign(new EventEmitter(),{stdout:new EventEmitter(),unref:noop,
+   restart:()=>assert.fail('Cannot restart an unconfirmed helper')});
+  children.push(child);return child
+ }};
+ const electron={
+  app:{on:noop,getPath:()=>'/mock',setName:noop,setPath:noop,setAppUserModelId:noop,
+   requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve()},
+  ipcMain:{on:noop,handle:noop},screen:{on:noop,getPrimaryDisplay:()=>({id:1}),getAllDisplays:()=>[]},
+  nativeImage:{createFromPath:()=>({isEmpty:()=>true})},Menu:{buildFromTemplate:items=>items},
+  Tray:class{on(){}setToolTip(){}setContextMenu(items){menu=items}},
+  dialog:{showMessageBox:async box=>{details=box;return {response:0}},showErrorBox:assert.fail}
+ };
+ // Drive the generated sampler callback and the real phone projection without opening a port.
+ const phone={active:true,idle:true,sample:load('./mobile-host.cjs').MobileHost.prototype.sample,
+  send:(type,data)=>{assert.equal(type,'hardware');wire=data}};
+ const mocks={electron,'node:fs':{mkdirSync:noop,existsSync:()=>false,appendFileSync:noop,readFileSync:()=>'{"desktop":false}'},
+  './hardware.cjs':{HardwareSampler:class{constructor(cb){feed=cb}start(full){this.full=full}stop(){}}},
+  './sensor-manager.cjs':{create:opts=>load('./sensor-manager.cjs').create({...opts,...sensor})}};
+ const env=vm.createContext({__dirname:path.dirname(main),process:{argv:[],platform:'win32'},phone,
+  require:key=>mocks[key]||load(key)});
+ await vm.runInContext(read('src/main.cjs'),env);
+ vm.runInContext('bridge=phone;sync()',env);
+ const item=s=>menu.find(row=>row.label?.startsWith(s)),cpu=()=>item('CPU '),diag=()=>item('SensorBridge diagnostics');
+ const sample=values=>feed({at:Date.now(),cpuSensorOk:!!values,zone:'internet',signature:'unsigned',
+  errorCode:123,diagnostics:{path:'private'},...values});
+ children[0].stdout.emit('data','SENSOR/1 trust internet unsigned\nSENSOR/1 requesting\n');
+ while(timers.length)timers.shift()();
+ sample();
+ assert.match(cpu().label,/Check Windows prompt/);assert.equal(cpu().enabled,false);
+ cpu().click();assert.equal(children.length,1);
+ await diag().click();assert.match(details.detail,/Internet marker present/);assert.match(details.detail,/Unsigned/);
+ assert.deepEqual(wire,{rateRevision:1,sensorState:'marked'});
+ children[0].emit('close',4);
+ const retry=cpu();assert.match(retry.label,/Permission declined.*Retry/);assert.equal(retry.enabled,true);
+ retry.click();retry.click();assert.equal(children.length,2);
+ children[1].stdout.emit('data','SENSOR/1 started\n');
+ sample({cpuTempC:52});assert.match(cpu().label,/Partial readings/);
+ assert.deepEqual(wire,{rateRevision:1,sensorState:'ready',cpuTempC:52});
+ sample({cpuTempC:54,cpuPowerW:39});assert.match(cpu().label,/Connected/);
+ assert.equal(cpu().enabled,false);assert.equal(diag(),undefined);
+ assert.deepEqual(wire,{rateRevision:1,sensorState:'ready',cpuTempC:54,cpuPowerW:39})
 });
 
 test('Local samples retain foreground FPS and discard process and server fields',()=>{

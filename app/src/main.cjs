@@ -495,6 +495,35 @@ function startupMenu(zh){
      updateTray()
    }}
 }
+function sensorDetails(zh){
+ const {zone,signature,errorCode}=sensorManager.diagnostics;
+ const t=(en,cn)=>zh?cn:en;
+ const source={internet:t('Internet marker present','检测到网络下载标记'),local:t('No Internet marker detected','未检测到网络下载标记'),unknown:t('Unknown','未知')};
+ const signer={valid:t('Valid','有效'),unsigned:t('Unsigned','未签名'),other:t('Not validated','验证未通过'),unknown:t('Unknown','未知')};
+ const notes={
+  consent:t('Check for a Windows permission prompt. While the request is open, MERIDIAN will wait without starting a second copy.','请查看 Windows 授权窗口。请求未结束时，仪表会继续等待，不会重复启动。'),
+  marked:t('Check for a Windows prompt and verify the download source. The marker alone does not establish that Windows blocked the file.','请查看 Windows 提示，并核对下载来源。存在下载标记并不能确定文件遭到系统拦截。'),
+  launchTimeout:t('The startup script has not confirmed a launch. Check Windows Security and folder permissions.','启动脚本尚未确认启动请求，请检查 Windows 安全中心及目录权限。'),
+  pending:t('Please wait for Windows to respond. There is no need to launch the helper again.','请等待 Windows 响应，无需重复启动助手。'),
+  waiting:t('SensorBridge starts shortly after sign-in.','登录完成后，SensorBridge 会稍后启动。'),
+  starting:t('The helper has started. Waiting for the first temperature or power reading.','助手已启动，正在等待首份温度或功耗读数。'),
+  busy:t('Check for a pending Windows prompt or exit the previous copy from its tray, then check again. Other copies will not be stopped.','请检查是否有未处理的 Windows 提示，或从托盘退出旧版，再重新检测。仪表不会关闭其他副本。'),
+  denied:t('The last request was cancelled. Retry from the tray when you want to use these sensors.','上一次请求已取消。需要使用传感器时，可从托盘重新申请。'),
+  blocked:t('Check Windows Security or contact your system administrator. Keep system protections enabled.','请查看 Windows 安全中心或联系系统管理员，保留现有安全防护。'),
+  missing:t('Check the complete ZIP and extract it into a new writable folder.','请核对完整压缩包并解压到新的可写目录。')
+ };
+ const guidance=notes[sensorManager.state]||t('Check hardware and driver support, then run Tools/Check-Startup.cmd from this copy to verify the files.','请检查硬件与驱动支持情况，并使用当前目录的 Tools/Check-Startup.cmd 校验文件。');
+ const lines=[guidance,'',t('File origin · ','文件来源 · ')+source[zone],t('Signature · ','数字签名 · ')+signer[signature]];
+ if(errorCode>0)lines.push('Windows · '+errorCode);
+ const exe=path.join(root,'tools','sensors','runtime','SensorBridge.exe');
+ const reveal=fs.existsSync(exe);
+ const buttons=[t('Close','关闭')];
+ if(reveal)buttons.push(t('Show file','查看文件'));
+ return dialog.showMessageBox({type:'info',title:'MERIDIAN · SensorBridge',buttons,defaultId:0,cancelId:0,
+  message:sensorManager.message(trayLanguage())||t('CPU sensor readings','CPU 传感器读数'),detail:lines.join('\n')})
+  .then(({response})=>{if(response===1&&reveal)shell.showItemInFolder(exe)})
+  .catch(()=>log('SensorBridge diagnostics unavailable'))
+}
 function cpuMenu(zh,text){
  if(demo||process.platform!=='win32')return [{label:lastSample.cpuSensorOk?
   (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
@@ -504,9 +533,11 @@ function cpuMenu(zh,text){
  const retry=sensorManager.canRetry&&(!complete||!!reason);
  const status=reason||(complete?text.cpuConnected:
   lastSample.cpuTempC>0||lastSample.cpuPowerW>0?text.cpuPartial:(zh?'CPU · 暂无读数':'CPU · No readings'));
- const action=['busy','shared'].includes(sensorManager.state)?(zh?' · 重新检测…':' · Check again…'):(zh?' · 重启 SensorBridge…':' · Restart SensorBridge…');
- return [{label:retry?status+action:status,
-  enabled:retry,click:()=>sensorManager.retry()}]
+ const action=['busy','shared'].includes(sensorManager.state)?(zh?' · 重新检测…':' · Check again…'):
+  sensorManager.diagnostics.owned?(zh?' · 重启 SensorBridge…':' · Restart SensorBridge…'):(zh?' · 重试…':' · Retry…');
+ const items=[{label:retry?status+action:status,enabled:retry,click:()=>sensorManager.retry()}];
+ if(!complete||reason)items.push({label:zh?'SensorBridge 诊断…':'SensorBridge diagnostics…',click:()=>sensorDetails(zh)});
+ return items
 }
 function updateTray(){
  if(!tray||closing)return;
@@ -912,7 +943,7 @@ else{
     // @flight
     if(playbackStates.has(s?.playback)){lastPlayback=s.playback;sendPlayback()}
     // @endflight
-    if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.1-dev '+s.diag);
+    if(typeof s?.diag==='string'&&/^[a-zA-Z0-9.,/_ -]{1,220}$/.test(s.diag))log('1.6.2-dev '+s.diag);
     if(s?.renderSize&&Array.isArray(s.renderSize)&&s.renderSize.length===4&&s.renderSize.every(v=>Number.isSafeInteger(v)&&v>0&&v<=65536)){
      const [w,h,x,y]=s.renderSize;
      log('desktop / output '+(target?physical(target).join('x'):'window')+' / logical '+w+'x'+h+' / render '+x+'x'+y)

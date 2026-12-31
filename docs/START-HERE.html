@@ -192,8 +192,8 @@ table{width:100%;border-collapse:collapse;font-size:.94rem}tr{border-bottom:1px 
 </tbody>
 </table>
 <h2 id="s6">可选传感器</h2>
-<p>基础监控和游戏遥测无需额外组件即可运行，显卡扩展数据依赖本机可用的 NVIDIA 工具。只有需要 CPU 温度、封装功耗等额外数据时，才需要启动沿用旧版入口的 <code>Start-SensorBridge.cmd</code>。启动时 Windows 会请求管理员权限，具体能读取哪些数据取决于本机硬件和驱动。传感器桥是独立进程，退出 MERIDIAN 后仍可能继续运行，如需停止，可在任务管理器中结束本次启动的 SensorBridge.exe。</p>
-<p>CPU 温度和封装功耗缺失时，先在待机页查看托盘提示。重启电脑或换到新目录后，从当前解压目录运行一次 <code>Start-SensorBridge.cmd</code> 并确认 Windows 权限请求。若旧版桥仍在运行，先在任务管理器核对它的文件位置，仅结束自己旧版目录中的 <code>SensorBridge.exe</code>。本版不会自动结束其他进程或创建开机任务。</p>
+<p>基础监控与游戏遥测无需传感器助手。CPU 温度和封装功耗取决于硬件及驱动。启用性能监控时，MERIDIAN 会按需启动 SensorBridge，Windows 可能要求管理员授权。</p>
+<p>读数缺失时，右键托盘图标，打开「SensorBridge 诊断…」。CHECK UAC 提醒你查看 Windows 授权窗口，CHECK FILE 还提示核对文件来源。下载标记本身不能证明文件被拦截。等待期间无需重复启动。若显示 IN USE，先检查是否有授权请求未完成，或从托盘退出旧版，再点击「重新检测」。若显示 NO DATA，助手已启动，请检查硬件与驱动。保留系统安全防护。</p>
 <h2 id="s7">更新与回退</h2>
 <ul>
 <li>全新安装使用 <code>%APPDATA%\MERIDIAN Flight Instruments</code>。如果新目录尚不存在，但检测到旧目录 <code>%APPDATA%\StarDeck Signal v3 Portable</code>，程序会继续使用旧目录，两个目录都存在时使用新目录。程序不会复制或删除旧配置。同一时间只运行一个版本即可。</li>
@@ -282,7 +282,7 @@ table{width:100%;border-collapse:collapse;font-size:.94rem}tr{border-bottom:1px 
 </tr>
 <tr class="even">
 <td>Missing CPU temperature or power</td>
-<td>These sensors are optional. Check the tray first. If needed, start <code>Start-SensorBridge.cmd</code> from this build and review the Windows prompt. Support depends on hardware and drivers.</td>
+<td>Open SensorBridge diagnostics from the tray. For CHECK UAC, look for a Windows prompt. For CHECK FILE, also verify the download source. A download marker alone does not prove Windows blocked the file. Wait for the pending request. For IN USE, check for an open prompt or exit the previous copy from its tray, then select Check again. For NO DATA, check hardware and drivers. Keep Windows protections enabled.</td>
 </tr>
 <tr class="odd">
 <td>Browser cannot connect</td>

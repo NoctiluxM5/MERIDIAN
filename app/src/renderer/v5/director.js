@@ -35,7 +35,7 @@ const qtDuration=state=>state==='COOLDOWN'?CFG.planet:3660;
 class AutoDirector {
  constructor(){this.leg=0;this.trace=[];this.reset()}
  record(now,from,to,r,reason){
-   const item={build:'1.6.1-dev',leg:this.leg,from,to,reason,known:!!r?.dest,matched:r?.dest==='Levski',
+   const item={build:'1.6.2-dev',leg:this.leg,from,to,reason,known:!!r?.dest,matched:r?.dest==='Levski',
     eta:finite(r?.eta),range:finite(r?.remain),age:finite(r?.at)?Math.round(now-r.at):0};
    if(this.trace.length>=32)this.trace.shift();
    this.trace.push(item);

@@ -3,6 +3,48 @@
 # The bridge only reads sensors. It does not change fan curves, clocks, voltages or any firmware setting.
 param([int]$OwnerId = 0, [Guid]$ControlId = [Guid]::Empty, [switch]$Restart)
 $ErrorActionPreference = 'Stop'
+
+# The desktop app reads a small, fixed vocabulary. A closed pipe must never
+# prevent supervision or leave an owned helper running when the app exits.
+function Send-BridgeStatus([string]$message) {
+    if (!$OwnerId) { return }
+    try {
+        [Console]::Out.WriteLine('SENSOR/1 ' + $message)
+        [Console]::Out.Flush()
+    } catch {}
+}
+
+function Get-BridgeErrorCode($exception) {
+    # Do not send raw exception text (it may contain a path or a user name).
+    while ($null -ne $exception) {
+        if ($exception.NativeErrorCode -gt 0) { return [int]$exception.NativeErrorCode }
+        # HRESULT_FROM_WIN32, including wrapped ShellExecute failures.
+        if (($exception.HResult -shr 16) -eq -32761) { return ($exception.HResult -band 65535) }
+        $exception = $exception.InnerException
+    }
+    return 0
+}
+
+function Get-BridgeZone {
+    # Presence of a download marker is context only. Never change the file,
+    # copy the referring URL to logs, or infer a Windows policy decision.
+    try {
+        $streams = @(Get-Item -LiteralPath $exe -Stream '*' -ErrorAction Stop)
+        if (!$streams.Count) { return 'unknown' }
+        if ($streams.Stream -notcontains 'Zone.Identifier') { return 'local' }
+        foreach ($line in (Get-Content -LiteralPath $exe -Stream Zone.Identifier -TotalCount 16 -ErrorAction Stop)) {
+            if ($line -match '^\s*ZoneId\s*=\s*([34])\s*$') { return 'internet' }
+            if ($line -match '^\s*ZoneId\s*=\s*[012]\s*$') { return 'local' }
+        }
+    } catch {}
+    return 'unknown'
+}
+
+trap {
+    Send-BridgeStatus ('error ' + (Get-BridgeErrorCode $_.Exception))
+    exit 1
+}
+Send-BridgeStatus 'preflight'
 if ($OwnerId) {
     $owner = Get-Process -Id $OwnerId -ErrorAction SilentlyContinue
     if (!$owner) { exit 6 }
@@ -26,37 +68,93 @@ function Test-FreshSensor([int]$maxAgeSeconds) {
 
 if (!$Restart -and (Test-FreshSensor 5)) { exit 0 }
 
-# Same-session bridges share a mutex, including ones in older extractions.
-$session = (Get-Process -Id $PID).SessionId
-$running = @(Get-Process -Name 'SensorBridge' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
-if ($running.Count -gt 0) {
-    if ($Restart -and $OwnerId) { exit 8 }
-    $until = (Get-Date).AddSeconds(4)
-    while ((Get-Date) -lt $until) {
-        if (Test-FreshSensor 5) { exit 0 }
-        Start-Sleep -Milliseconds 300
-    }
-    Write-Host 'Another SensorBridge is running. Check the previous MERIDIAN folder or close that copy first.'
-    exit 8
-}
-
-if (-not (Test-Path -LiteralPath $exe)) {
-    Write-Host 'SensorBridge.exe is missing. Re-extract the portable ZIP.'
-    exit 3
-}
-
+# Both editions and the manual command share this short launch lock. The
+# bridge's own mutex only exists after the Windows prompt has been answered.
+$launchLock = [System.Threading.Mutex]::new($false, 'Local\MERIDIAN.SensorBridge.Launch')
+$acquired = $false
 try {
-    # A single Windows UAC confirmation is needed after reboot / first launch.
-    $owned = Start-Process -FilePath $exe -WorkingDirectory $runtime -Verb RunAs -WindowStyle Hidden -PassThru
-} catch {
-    if ($_.Exception.NativeErrorCode -eq 1223 -or $_.Exception.InnerException.NativeErrorCode -eq 1223) { exit 4 }
-    exit 1
+    try { $acquired = $launchLock.WaitOne(0) }
+    catch [System.Threading.AbandonedMutexException] {
+        # WaitOne has transferred ownership. Recheck the process list below.
+        $acquired = $true
+    }
+    if (!$acquired) {
+        if (!$OwnerId) { Write-Host 'Another SensorBridge launch is in progress. Check the Windows prompt.' }
+        exit 8
+    }
+
+    # Same-session bridges share a mutex, including ones in older extractions.
+    $session = (Get-Process -Id $PID).SessionId
+    $running = @(Get-Process -Name 'SensorBridge' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+    if ($running.Count -gt 0) {
+        if ($Restart -and $OwnerId) { exit 8 }
+        $until = (Get-Date).AddSeconds(4)
+        while ((Get-Date) -lt $until) {
+            if (Test-FreshSensor 5) { exit 0 }
+            Start-Sleep -Milliseconds 300
+        }
+        if (!$OwnerId) { Write-Host 'Another SensorBridge is running. Check the previous MERIDIAN folder or close that copy first.' }
+        exit 8
+    }
+
+    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+        if (!$OwnerId) { Write-Host 'SensorBridge.exe is missing. Re-extract the portable ZIP.' }
+        exit 3
+    }
+
+    if ($OwnerId) {
+        $zone = Get-BridgeZone
+        Send-BridgeStatus ('trust ' + $zone + ' unknown')
+        # Certificate revocation checks can take much longer than a UAC prompt.
+        # Publish a later update from a private runspace. Never wait for the
+        # lookup on the launch path or synchronously dispose a running pipeline.
+        try {
+            $signature = [PowerShell]::Create()
+            $null = $signature.AddScript({
+                param($path, $zone)
+                try {
+                    $result = Get-AuthenticodeSignature -LiteralPath $path -ErrorAction Stop
+                    $status = switch ($result.Status) {
+                        'Valid' { 'valid' }
+                        'NotSigned' { 'unsigned' }
+                        default { 'other' }
+                    }
+                    [Console]::Out.WriteLine('SENSOR/1 trust ' + $zone + ' ' + $status)
+                    [Console]::Out.Flush()
+                } catch {}
+            }).AddArgument($exe).AddArgument($zone)
+            $lookup = $signature.BeginInvoke()
+        } catch {}
+        if ($owner.HasExited) { exit 6 }
+    }
+
+    try {
+        Send-BridgeStatus 'requesting'
+        $owned = Start-Process -FilePath $exe -WorkingDirectory $runtime -Verb RunAs -PassThru
+    } catch {
+        $code = Get-BridgeErrorCode $_.Exception
+        Send-BridgeStatus ('error ' + $code)
+        if ($code -eq 1223) { exit 4 }
+        if ($code -in 786, 1260) { exit 9 }
+        if ($code -in 2, 3) { exit 3 }
+        exit 1
+    }
+    if ($null -eq $owned -or $owned.HasExited) { exit 5 }
+    Send-BridgeStatus 'started'
+} finally {
+    try { if ($acquired) { $launchLock.ReleaseMutex() } }
+    finally { $launchLock.Dispose() }
 }
+
 if ($OwnerId) {
     $request = Join-Path $runtime ('restart-' + $ControlId.ToString() + '.flag')
     $stop = Join-Path $runtime 'sensor-stop.flag'
     while (-not $owner.WaitForExit(500)) {
         if ($owned.HasExited) { exit 5 }
+        if ($null -ne $lookup -and $lookup.IsCompleted) {
+            try { $signature.Dispose() } catch {}
+            $lookup = $null
+        }
         if ($ControlId -eq [Guid]::Empty -or !(Test-Path -LiteralPath $request)) { continue }
         Remove-Item -LiteralPath $request -ErrorAction SilentlyContinue
         if ($owned.HasExited) { exit 5 }

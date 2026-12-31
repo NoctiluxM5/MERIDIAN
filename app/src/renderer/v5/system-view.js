@@ -328,6 +328,14 @@ let board='auto',pin=false,active=null,structure=[],current=null,planning=null,l
 const fixed=(n,k=1)=>finite(n)?n.toFixed(k):'--';
 const integer=x=>finite(x)?round(x):'--';
 const read=(x,limit=1e6)=>finite(x)&&x>=0&&x<=limit?x:null;
+// Only known states can appear on the CPU shelf. Never paint a raw launcher message.
+const sensorBadges=Object.freeze({
+ waiting:'STARTING',restarting:'RESTARTING',timeout:'NO RESPONSE',busy:'IN USE',
+ pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',
+ stale:'NO SIGNAL',missing:'HELPER MISSING',failed:'UNAVAILABLE',ready:'',shared:'',
+ consent:'CHECK UAC',marked:'CHECK FILE',starting:'STARTING',nodata:'NO DATA',
+ blocked:'BLOCKED',launchTimeout:'CHECK OS'
+});
 function present(s,time){
  const mem=read(s.mem,1),gUse=read(s.gpuMemoryUsedMB),gMax=read(s.gpuMemoryTotalMB);
  const a=[read(s.cpuLoadPct,100),read(s.gpuLoadPct,100),mem==null?null:100*mem,
@@ -340,7 +348,7 @@ function present(s,time){
  u:a.map(integer),loads:a,gb:fixed(used),ramCap:String(integer(cap)),free:fixed(cap&&used!=null?max(0,cap-used):null),
  vr:fixed(gUse!=null?gUse/1024:null),vrCap:String(integer(gMax?gMax/1024:null)),fps:integer(a[3]),
  low:integer(read(s.lowFps,9999)),ms:fixed((s.frameMs>0?read(s.frameMs,2000):null)),freq,
- sensor:['waiting','restarting','timeout','busy','pending','retry1','retry2','stale','failed','missing','denied','ready','shared'].includes(s.sensorState)?s.sensorState:'',
+ sensor:typeof s.sensorState==='string'&&Object.hasOwn(sensorBadges,s.sensorState)?s.sensorState:'',
  power:[s.cpuPowerW,s.gpuPowerW].map(x=>integer(read(x,5000))),
  temp:[s.cpuTempC,s.gpuTempC].map(x=>integer(read(x,200)))};
  return {time,v,ms:(s.frameMs>0?read(s.frameMs,2000):null),a}
@@ -1681,8 +1689,7 @@ function footerInk(f,channel){
 }
 function sensorBadge(v,x,y){
    if(!v?.sensor)return;
-   const issue={waiting:'STARTING',restarting:'RESTARTING',timeout:'NO RESPONSE',busy:'IN USE',pending:'CONNECTING',retry1:'RETRY  01',retry2:'RETRY  02',denied:'PERMISSION',stale:'NO SIGNAL',
-     missing:'HELPER MISSING',failed:'UNAVAILABLE'}[v.sensor];
+   const issue=sensorBadges[v.sensor];
    // Both readings already communicate a healthy connection. Keep errors
    // visible even while a previous power or temperature sample is retained.
    if(!issue&&v.power[0]!=='--'&&v.temp[0]!=='--')return;
