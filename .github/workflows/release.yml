@@ -1,0 +1,116 @@
+name: MERIDIAN release
+
+# Builds, tests and verifies every archive, then leaves a draft release to publish by hand.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the version and require its release notes
+        id: version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if ! test -s "docs/releases/$version.md"; then
+            echo "::error::Missing docs/releases/$version.md"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # The preview checks that the tag matches the app and both lockfile versions.
+  build:
+    needs: tag
+    uses: ./.github/workflows/release-preview.yml
+    with:
+      version: ${{ needs.tag.outputs.version }}
+      upload_preview: true
+
+  draft:
+    needs: [tag, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      LIVE: MERIDIAN-${{ needs.tag.outputs.version }}-LIVE-win-x64.zip
+      PERFORMANCE: MERIDIAN-Performance-${{ needs.tag.outputs.version }}-LIVE-win-x64.zip
+      SOURCE: MERIDIAN-${{ needs.tag.outputs.version }}-Source.zip
+      LINUX: MERIDIAN-${{ needs.tag.outputs.version }}-LIVE-linux-x64.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Collect the tested archives and compare them with the build hashes
+        env:
+          WINDOWS_ID: ${{ needs.build.outputs.artifact_id }}
+          LINUX_ID: ${{ needs.build.outputs.linux_artifact_id }}
+          LIVE_SHA256: ${{ needs.build.outputs.live_sha256 }}
+          PERFORMANCE_SHA256: ${{ needs.build.outputs.performance_sha256 }}
+          SOURCE_SHA256: ${{ needs.build.outputs.source_sha256 }}
+          LINUX_SHA256: ${{ needs.build.outputs.linux_sha256 }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          for id in "$WINDOWS_ID" "$LINUX_ID"; do
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > "$id.zip"
+            unzip -q "$id.zip" -d "artifact-$id"
+          done
+          diff <(cd "artifact-$WINDOWS_ID" && find . -type f | sort) \
+            <(printf './%s\n' "$LIVE" "$PERFORMANCE" "$SOURCE" SHA256SUMS.txt | sort)
+          diff <(cd "artifact-$LINUX_ID" && find . -type f | sort) \
+            <(printf './%s\n' "$LINUX" "$LINUX.sha256" | sort)
+          mkdir release
+          mv "artifact-$WINDOWS_ID"/*.zip "artifact-$LINUX_ID/$LINUX" release/
+          cd release
+          printf '%s  %s\n' "$LIVE_SHA256" "$LIVE" "$PERFORMANCE_SHA256" "$PERFORMANCE" \
+            "$SOURCE_SHA256" "$SOURCE" "$LINUX_SHA256" "$LINUX" > SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
+
+      - name: Create the draft release and check its uploaded files
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/tags/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          existing="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == env.TAG) | .html_url')"
+          if test -n "$existing"; then
+            echo "::error::$TAG already has a release or draft: $existing"
+            exit 1
+          fi
+          cp "docs/releases/$VERSION.md" "$RUNNER_TEMP/notes.md"
+          cd "$RUNNER_TEMP/release"
+          {
+            printf '\n\n### SHA-256 · 文件校验\n\n```text\n'
+            cat SHA256SUMS.txt
+            printf '```\n'
+          } >> "$RUNNER_TEMP/notes.md"
+          url="$(gh release create "$TAG" --draft --verify-tag --title "MERIDIAN $VERSION LIVE" \
+            --notes-file "$RUNNER_TEMP/notes.md" "$LIVE" "$PERFORMANCE" "$SOURCE" "$LINUX" SHA256SUMS.txt)"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/fetched"
+          cd "$RUNNER_TEMP/fetched"
+          test "$(find . -type f | wc -l)" = 5
+          cmp SHA256SUMS.txt "$RUNNER_TEMP/release/SHA256SUMS.txt"
+          sha256sum --check --strict SHA256SUMS.txt
+          printf '## MERIDIAN %s · Draft release\n\n[Review and publish](%s)\n\n```text\n%s\n```\n' \
+            "$VERSION" "$url" "$(cat SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"

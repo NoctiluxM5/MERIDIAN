@@ -26,7 +26,9 @@ python tools/check_repo.py
 
 预览固定使用触发时的提交。Windows 和 Linux 检查通过后，工作流校验底包，分别组装、验证并解压两个便携包，再针对解压目录运行测试。Windows 虚拟机检查版本资源和文件清单，用根目录的 EXE 分别打开首次设置和已配置的实时仪表，再用 Tools 脚本启动演示，检查窗口响应和加载日志。此流程不连接真实游戏。源码包从同一提交导出，检查提交号、文件清单和 CRC。允许重复预览同一版本，不创建标签或 Release。
 
-独立的 Ubuntu 任务用 `tools/package_linux.py` 生成 `MERIDIAN-<版本>-LIVE-linux-x64.tar.gz`，测试解压后的应用，并从包内启动设置和演示。它作为单独的附件 `MERIDIAN-<版本>-linux-preview-…` 上传，哈希由 `linux_sha256` 返回。三个 ZIP 及其附件不变。发布 Linux 包时，请在发布工作流中加入该附件，并相应调整任务数和文件数的检查。
+独立的 Ubuntu 任务用 `tools/package_linux.py` 生成 `MERIDIAN-<版本>-LIVE-linux-x64.tar.gz`，测试解压后的应用，并从包内启动设置和演示。它作为单独的附件 `MERIDIAN-<版本>-linux-preview-…` 上传，哈希由 `linux_sha256` 返回。三个 ZIP 及其附件不变。
+
+推送正式版标签 `vX.Y.Z` 会启动 **MERIDIAN release**。标签所在提交须包含 `docs/releases/X.Y.Z.md`。该工作流调用上述预览流程，任一系统的检查或构建失败都会中止发布。只有最后一个任务拥有写入权限：它按 ID 下载两个附件，只接受预期的文件，并将三个 ZIP 和 Linux 包与构建任务返回的哈希逐一比对，随后创建包含这四个文件和一份 `SHA256SUMS.txt` 的 Release **草稿**，再重新下载核对。请检查草稿后手动发布。重新运行前请先删除草稿。
 
 也可在 Windows 上生成此包，无需 Linux 电脑。完成锁定依赖安装后运行 `python tools/package_linux.py`。首次运行会把官方 Electron 45.8.2 下载到 `dist` 并核对 SHA-256，生成后自动校验。实际启动只能在 Linux 上测试，由工作流完成。
 
