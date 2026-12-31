@@ -6,19 +6,39 @@
 
 ## Linux 说明
 
-先退出其他版本，使用 Node.js 24 和 Linux 原生 Electron 45.8.2。若 PATH 中没有 Electron，请将 `MERIDIAN_ELECTRON` 设为可执行文件的绝对路径。在仓库根目录运行以下命令。
+将 Linux 包（`MERIDIAN-*-linux-x64.tar.gz`）完整解压到要长期保留的文件夹，然后双击 `linux_start.sh`。如果文件管理器把它当作文本打开，请右键选择运行，或在属性中允许作为程序执行。也可以在终端中启动：
 
 ```sh
-npm --prefix app ci --ignore-scripts
-./launch/linux/meridian.sh
+./linux_start.sh
 ```
+
+包内已包含全部内容，无需联网、Node.js 或 root 权限。之后 MERIDIAN 会出现在应用菜单中。移动文件夹或解压新版本后，请在新位置运行一次 `linux_start.sh` 以更新菜单项。`--no-menu` 不添加菜单项，`--remove-menu` 移除菜单项。
+
+源码包的启动方式相同。首次启动会下载约 125 MB：从官方 GitHub 发布页下载 Electron 45.8.2 到 `~/.local/share/meridian`，从 npm 下载锁定版本的依赖到 `app` 目录，两者都会核对固定的校验值。
+
+开发时可使用 Node.js 24，运行 `npm --prefix app ci --ignore-scripts` 和 `./launch/linux/meridian.sh`。将 `MERIDIAN_ELECTRON` 设为可执行文件路径即可使用自己的 Electron。以下选项对两个脚本都有效。
 
 - 不带参数时，每次启动都会打开设置，并恢复已保存的显示输出。运行期间再次启动脚本可打开设置。直接演示用 `./launch/linux/meridian.sh --demo --full-demo --windowed`，显式传入 `--live` 会跳过设置。
 - 在 Wayland 会话中，脚本默认让 Electron 使用 XWayland，因为 Wayland 应用无法指定显示器。传入 `--ozone-platform=wayland` 可改用原生 Wayland，此时仪表位置由合成器决定。显示器从主屏起编号并标注方位，例如“显示器 2（右侧）”。所选屏幕按方位和横竖方向保存，更改缩放后仍然有效。调整显示器布局后请重新选择。
 - MERIDIAN 原生运行。请在 Wine 或 Proton 中的游戏里启用遥测。程序会在 Wine、Lutris、Bottles 和 Steam 常见目录中查找 `attributes.xml`。自定义安装路径可将 `SC_TELEMETRY_PROFILE_ROOT` 设为包含用户目录的游戏版本目录。遥测仅连接本机 `127.0.0.1:2942`。
-- 自动检测无需密钥环。手动保存需要已解锁的 GNOME Keyring 或 KWallet。请使用支持沙箱的 Electron，启动失败时检查发行版的 Electron 和 AppArmor 配置。
-- CPU 负载和内存由系统提供，NVIDIA 指标依赖 `nvidia-smi`。性能页可显示游戏内最新的客户端和服务器帧率，切到后台时仍可能显示游戏读数。暂不测量其他 Linux 应用的帧率、1% Low、CPU 温度或功耗。开机自启和 SensorBridge 仅用于 Windows。
+- 自动检测无需密钥环。手动保存需要已解锁的 GNOME Keyring 或 KWallet。启动失败时请参阅 [Ubuntu 沙箱](#ubuntu-沙箱)。
+- CPU 负载和内存由系统提供。CPU 温度来自内核驱动 `k10temp`、`zenpower` 或 `coretemp`，无需 root 权限。Linux 上读取 CPU 功耗需要 root，因此不显示该项。NVIDIA 指标依赖 `nvidia-smi`。性能页可显示游戏内最新的客户端和服务器帧率，切到后台时仍可能显示游戏读数。暂不测量其他 Linux 应用的帧率或 1% Low。开机自启和 SensorBridge 仅用于 Windows。
 - 手机配对请使用可信局域网。公开反馈时请勿附上地址、配对码、日志、口令或原始遥测。
+
+### Ubuntu 沙箱
+
+Ubuntu 24.04 及更高版本可能会阻止 Electron 用于隔离页面的沙箱。MERIDIAN 不会自行关闭沙箱。如果无法启动，请用管理员账户为 MERIDIAN 的 Electron 设置一次许可。规则适用于解压到主目录内任意位置的 Linux 包，请保留文件夹名称。将以下内容保存为 `/etc/apparmor.d/meridian-electron`：
+
+```
+abi <abi/4.0>,
+include <tunables/global>
+
+profile meridian-electron @{HOME}/{**/MERIDIAN-*-linux-x64/runtime,.local/share/meridian/electron-*}/electron flags=(unconfined) {
+  userns,
+}
+```
+
+然后运行 `sudo apparmor_parser -r /etc/apparmor.d/meridian-electron`，再启动 MERIDIAN。
 
 ## Windows x64　·　桌面副屏与移动设备　·　自动切换页面
 

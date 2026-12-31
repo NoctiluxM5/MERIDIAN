@@ -4,7 +4,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createRequire}=require('node:module');
 const {EventEmitter,once}=require('node:events');
 const root=path.resolve(process.env.MERIDIAN_TEST_APP||path.join(__dirname,'../app'));
-const dir=process.env.MERIDIAN_TEST_APP?path.resolve(root,'../../../Tools'):path.resolve(root,'../launch');
+// The Linux package has no Windows shortcuts. Read those from the checkout.
+const portable=process.env.MERIDIAN_TEST_APP&&!fs.existsSync(path.join(root,'../linux_start.sh'));
+const dir=portable?path.resolve(root,'../../../Tools'):path.resolve(__dirname,'../launch');
 const source=path.resolve(root,'src/main.cjs'),load=createRequire(source),WS=load('ws');
 const noop=()=>{},flush=()=>new Promise(done=>setImmediate(done));
 const primary={id:1,bounds:{width:1920,height:1080,x:0,y:0},workArea:{width:1920,height:1080,x:0,y:0}};

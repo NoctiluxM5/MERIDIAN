@@ -512,8 +512,9 @@ function uprightClock(s,t){
   smallRead(l.base[i][0],l.base[i][1],LEFT,y+H*.033,'%',size,26);
   trace(i,t,328,y+H*.087,310,H*.058);
   const format=(v,dec,unit)=>finite(v)?numeric(v,dec)+unit:'--';
-  type(format(a,i===2?1:0,i===2?' GB':' W'),RIGHT,y+H*.048,34,METAL,'right',.1,500,'B',220);
-  type(format(b,0,i===2?' GB':' °C'),RIGHT,y+H*.086,39,INK,'right',.1,500,'B',220)
+  const show=v=>finite(v)||i!==0||!directSensors();
+  if(show(a))type(format(a,i===2?1:0,i===2?' GB':' W'),RIGHT,y+H*.048,34,METAL,'right',.1,500,'B',220);
+  if(show(b))type(format(b,0,i===2?' GB':' °C'),RIGHT,y+H*.086,39,INK,'right',.1,500,'B',220)
  }
 }
 function grid(rows,top,bottom,back=null){
@@ -739,6 +740,7 @@ function standby(s,t){
 function readings(s,t){
  const m=s.v.model;
  if(!m||s.key==='clock')return [
+  directSensors()&&!finite(hardwareValue('cpuPower',t))?['CPU TEMP',numeric(hardwareValue('cpuTemp',t)),'°C']:
   ['CPU POWER',numeric(hardwareValue('cpuPower',t)),'W'],
   ['GPU POWER',numeric(hardwareValue('gpuPower',t)),'W'],
   ['MEM USED',numeric(hardwareValue('memUsed',t),1),'GB'],

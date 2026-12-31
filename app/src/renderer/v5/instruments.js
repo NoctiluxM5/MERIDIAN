@@ -15,7 +15,7 @@ function localClock(){
 }
 function sampleHardware(s,sec=performance.now()/1000){
  if(!s)return;
- const entry={sec,values:[s.cpuLoadPct,s.gpuLoadPct,finite(s.mem)?s.mem*100:null],gpuTemp:s.gpuTempC,cpuTemp:s.cpuTempC,cpuPower:s.cpuPowerW,gpuPower:s.gpuPowerW,memUsed:s.memUsedGB,memTotal:s.memTotalGB};
+ const entry={sec,values:[s.cpuLoadPct,s.gpuLoadPct,finite(s.mem)?s.mem*100:null],gpuTemp:s.gpuTempC,cpuTemp:s.cpuTempC,cpuPower:s.cpuPowerW,direct:s.directSensors===true,gpuPower:s.gpuPowerW,memUsed:s.memUsedGB,memTotal:s.memTotalGB};
  const a=signals.hardware;
  // Keep the timestamp of the last accepted point. Replacing it on each
  // 250 ms update would keep postponing the next 450 ms slot indefinitely.
@@ -42,6 +42,8 @@ function hardwareField(index,t){
  }
  return null
 }
+// Linux: leave out CPU fields without a reading instead of drawing a placeholder.
+const directSensors=()=>signals.hardware.at(-1)?.direct===true;
 function trace(index,t,x,y,w,h){
  // 32 seconds on screen. Empty history and unavailable sensors have no curve.
  const a=signals.hardware;let prev;

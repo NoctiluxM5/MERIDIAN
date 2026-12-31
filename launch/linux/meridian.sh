@@ -1,33 +1,34 @@
 #!/usr/bin/env bash
-# Native Linux launcher for MERIDIAN from a source checkout.
+# Native Linux launcher for MERIDIAN.
 # Usage: ./launch/linux/meridian.sh [--live|--demo|--windowed|--desktop-only|--mobile-only|--configure|...]
+# For a one-click start with everything it needs, use linux_start.sh in the top folder.
 # Electron 45.8.2 for Linux: MERIDIAN_ELECTRON=/path/to/electron, or "electron" on PATH.
 # Set MERIDIAN_NO_SANDBOX=1 to pass --no-sandbox explicitly.
 # Wayland sessions use XWayland by default. Pass --ozone-platform=wayland to opt out.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# Resolve links, so that a symlink on PATH still finds the app.
+SCRIPT_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 APP_DIR="$(cd -- "$SCRIPT_DIR/../../app" && pwd)"
 if [[ ! -f "$APP_DIR/src/main.cjs" ]]; then
   echo "MERIDIAN app files not found at $APP_DIR" >&2
   exit 1
 fi
 
-ELECTRON_BIN="${MERIDIAN_ELECTRON:-}"
-if [[ -z "$ELECTRON_BIN" ]] && command -v electron >/dev/null 2>&1; then
-  ELECTRON_BIN="$(command -v electron)"
-fi
-if [[ -z "$ELECTRON_BIN" && -x "$APP_DIR/node_modules/electron/dist/electron" ]]; then
-  ELECTRON_BIN="$APP_DIR/node_modules/electron/dist/electron"
-fi
-if [[ -z "$ELECTRON_BIN" || ! -x "$ELECTRON_BIN" ]]; then
-  echo "Electron 45.8.2 for Linux not found. Set MERIDIAN_ELECTRON=/path/to/electron or put electron on PATH." >&2
+# shellcheck source=launch/linux/electron.sh
+source "$SCRIPT_DIR/electron.sh"
+found=0
+ELECTRON_BIN="$(find_electron "$APP_DIR")" || found=$?
+if [[ -z "$ELECTRON_BIN" ]]; then
+  echo "Electron $ELECTRON_VERSION for Linux not found. Run linux_start.sh to install it, set MERIDIAN_ELECTRON=/path/to/electron or put electron on PATH." >&2
   exit 1
 fi
-ELECTRON_BIN="$(readlink -f -- "$ELECTRON_BIN")"
+if [[ $found -eq 2 ]]; then
+  echo "Using Electron $(electron_version "$ELECTRON_BIN"). MERIDIAN is tested with $ELECTRON_VERSION. Run linux_start.sh to install it." >&2
+fi
 
 if [[ ! -d "$APP_DIR/node_modules/@grpc/grpc-js" || ! -d "$APP_DIR/node_modules/ws" ]]; then
-  echo "Install dependencies first: npm --prefix \"$APP_DIR\" ci --ignore-scripts" >&2
+  echo "Install dependencies first with linux_start.sh or: npm --prefix \"$APP_DIR\" ci --ignore-scripts" >&2
   exit 1
 fi
 
@@ -74,7 +75,7 @@ if [[ $no_sandbox -eq 0 ]]; then
   if [[ $restricted -eq 1 && $setuid_root -eq 0 ]]; then
     # System-wide sysctls do not account for per-app profiles. Chromium
     # makes the final decision and must never be silently relaunched unsandboxed.
-    echo "Sandbox restrictions detected. If startup fails, use a sandbox-enabled Electron installation or ask your administrator about its AppArmor profile." >&2
+    echo "Sandbox restrictions detected. If startup fails, see \"Sandbox on Ubuntu\" in docs/START-HERE.en.md for the one-time setup." >&2
   fi
 fi
 

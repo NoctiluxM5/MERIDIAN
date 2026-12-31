@@ -504,7 +504,7 @@ function startupMenu(zh){
 }
 function cpuMenu(zh,text){
  if(demo||process.platform!=='win32')return [{label:lastSample.cpuSensorOk?
-  (Number.isFinite(lastSample.cpuTempC)&&Number.isFinite(lastSample.cpuPowerW)?text.cpuConnected:text.cpuPartial):
+  (Number.isFinite(lastSample.cpuTempC)&&(linux||Number.isFinite(lastSample.cpuPowerW))?text.cpuConnected:text.cpuPartial):
   text.cpuUnavailable,enabled:false}];
  const complete=lastSample.cpuTempC>0&&lastSample.cpuPowerW>0;
  const reason=sensorManager.message(trayLanguage());

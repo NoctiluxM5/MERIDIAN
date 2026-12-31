@@ -26,6 +26,10 @@ python tools/check_repo.py
 
 预览固定使用触发时的提交。Windows 和 Linux 检查通过后，工作流校验底包，分别组装、验证并解压两个便携包，再针对解压目录运行测试。Windows 虚拟机检查版本资源和文件清单，用根目录的 EXE 分别打开首次设置和已配置的实时仪表，再用 Tools 脚本启动演示，检查窗口响应和加载日志。此流程不连接真实游戏。源码包从同一提交导出，检查提交号、文件清单和 CRC。允许重复预览同一版本，不创建标签或 Release。
 
+独立的 Ubuntu 任务用 `tools/package_linux.py` 生成 `MERIDIAN-<版本>-LIVE-linux-x64.tar.gz`，测试解压后的应用，并从包内启动设置和演示。它作为单独的附件 `MERIDIAN-<版本>-linux-preview-…` 上传，哈希由 `linux_sha256` 返回。三个 ZIP 及其附件不变。发布 Linux 包时，请在发布工作流中加入该附件，并相应调整任务数和文件数的检查。
+
+也可在 Windows 上生成此包，无需 Linux 电脑。完成锁定依赖安装后运行 `python tools/package_linux.py`。首次运行会把官方 Electron 45.8.2 下载到 `dist` 并核对 SHA-256，生成后自动校验。实际启动只能在 Linux 上测试，由工作流完成。
+
 默认只在运行摘要显示提交号、底包信息、文件名、大小与 SHA-256。勾选 `upload_preview` 后会保留 3 天的 Actions 附件，公开仓库的已登录读者可下载。解开外层附件后，在三个 ZIP 所在目录运行 `sha256sum --check SHA256SUMS.txt`。核对时以运行摘要中的三个哈希为准，外层附件有独立的哈希。
 
 预览的底包版本与目标版本相互独立。可长期沿用兼容的底包。更换时一并审阅工作流中的 `BASE_VERSION`、`BASE_SHA256` 和下文的运行时清单。历史版本的本地重建仍使用对应的原始底包。

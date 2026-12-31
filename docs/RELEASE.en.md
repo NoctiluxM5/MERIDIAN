@@ -35,9 +35,19 @@ The Performance allowlist in `tools/editions.py` includes 71 pinned runtime file
 
 Extract the full ZIP to a new directory. To test that exact app, set `MERIDIAN_TEST_APP` to the absolute path of the extracted `runtime/resources/app`, then run `npm --prefix app test` at the **source root**. On Windows, `Tools/Check-Startup.cmd` checks local files and shows permissions. Keep diagnostics private.
 
+## Linux package
+
+`tools/package_linux.py` builds `MERIDIAN-1.6.1-LIVE-linux-x64.tar.gz`. It runs on Windows as well and needs no Linux computer. After the locked npm install:
+
+```sh
+python tools/package_linux.py
+```
+
+It downloads the official Electron 45.8.2 for Linux into `dist` once and checks its SHA-256. The npm files are checked against the same pins as the Windows build. The finished archive is verified in the same step. To use a local copy of Electron, pass its path. Starting the package can only be tested on Linux, which the workflow does.
+
 ## GitHub Actions
 
-**MERIDIAN release preview** accepts the version without a leading v. The app version and both lockfile values must agree. Use a branch for X.Y.Z-dev. Tags must be stable `vX.Y.Z`. Windows and Linux run the regression suite before assembly. The Windows runner tests the extracted build, checks the Win32 metadata and file hashes, launches setup and LIVE via the root EXE and opens DEMO via Tools. The workflow checks the source ZIP's commit, path list and CRC, and reports all three SHA-256 values. Its optional preview artifact lasts three days. The reusable workflow returns `live_sha256`, `performance_sha256` and `source_sha256` and has read-only repository access. Publishing is a separate operation.
+**MERIDIAN release preview** accepts the version without a leading v. The app version and both lockfile values must agree. Use a branch for X.Y.Z-dev. Tags must be stable `vX.Y.Z`. Windows and Linux run the regression suite before assembly. The Windows runner tests the extracted build, checks the Win32 metadata and file hashes, launches setup and LIVE via the root EXE and opens DEMO via Tools. The workflow checks the source ZIP's commit, path list and CRC, and reports all three SHA-256 values. Its optional preview artifact lasts three days. The reusable workflow returns `live_sha256`, `performance_sha256` and `source_sha256` and has read-only repository access. A separate Ubuntu job builds the Linux package, tests the extracted app and opens setup and the demo from it. Its archive is a separate artifact named `MERIDIAN-<version>-linux-preview-…` and its hash is returned as `linux_sha256`. The three ZIPs and their artifact are unchanged. To publish the Linux package, add its artifact to the release workflow and allow for the additional job and asset in its counts. Publishing is a separate operation.
 
 For a release, verify the tag target and the digests of all uploaded assets. A source snapshot should come only from the reviewed Git tree. Exclude credentials, pairing information, profiles, logs, raw telemetry, generated recordings and installed dependencies. Follow [SECURITY.md](../SECURITY.md) for private reporting.
 
